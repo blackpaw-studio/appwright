@@ -1,0 +1,62 @@
+import EditRunKit
+import SwiftUI
+
+/// The iOS SDK screen as the sheet offered at launch while the SDK is missing. It closes itself once the SDK is
+/// installed; "Not now" leaves building off until the person comes back through Settings or a project's notice.
+struct SDKSetupSheet: View {
+    @Environment(SDKSetupModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            IOSSDKView()
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        if case .installed = model.phase { Button("Done") { dismiss() } } else { Button("Not now") { dismiss() } }
+                    }
+                }
+        }
+    }
+}
+
+/// The strip a project shows while building is off: why, and a way to get the SDK.
+struct SDKMissingNotice: View {
+    @Environment(SDKSetupModel.self) private var model
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { message; Spacer(minLength: 0); button }
+            VStack(alignment: .leading, spacing: 6) { message; button }
+        }
+        .font(.caption)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.orange.opacity(0.08))
+    }
+
+    private var message: some View {
+        Label { Text("Building needs the iOS SDK.") } icon: { Image(systemName: "shippingbox").foregroundStyle(.orange) }
+    }
+
+    private var button: some View {
+        Button("Get the iOS SDK") { model.isPresentingSetup = true }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+    }
+}
+
+extension SDKSetupModel {
+    /// The Settings row's status.
+    var rowStatus: RowStatus {
+        switch phase {
+        case .missing: RowStatus(text: "Not installed", tone: .warning, symbol: "exclamationmark.triangle.fill")
+        case .outdated: RowStatus(text: "Update needed", tone: .warning, symbol: "exclamationmark.triangle.fill")
+        case let .downloading(completed, total, isPaused):
+            isPaused ? RowStatus(text: "Paused") : RowStatus(text: total > 0 ? "\(completed * 100 / total)%" : "Downloading", isBusy: true)
+        case .importing: RowStatus(text: "Importing", isBusy: true)
+        case .failed: RowStatus(text: "Needs attention", tone: .warning, symbol: "exclamationmark.triangle.fill")
+        case .installed(let version, _): RowStatus(text: version.map { "iOS \($0)" } ?? "Included")
+        }
+    }
+}

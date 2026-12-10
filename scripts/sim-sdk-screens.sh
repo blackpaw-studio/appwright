@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# iOS SDK screenshots via the `-settings-demo sdk-*` scenes (see SettingsDemoScenario): the first-launch sheet, an out
+# of date SDK, a download and a paused one, three failures, the installed screen and its Signing & Runtime row, each in
+# light, dark and light at AX5 text. The SDK model is in memory, so nothing downloads.
+# Writes work/dist/screens/sdk-<scene>-{light,dark,ax5}.png (or $SHOTS_DIR) and one contact sheet per scene,
+# sdk-<scene>-sheet.png, with ImageMagick's montage.
+#
+# usage: sim-sdk-screens.sh [scene ...]   (default: every scene; expects the Debug app installed on work/sim-udid)
+set -euo pipefail
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+SCENES=(sdk-missing sdk-outdated sdk-downloading sdk-paused sdk-error-session sdk-error-storage sdk-error-import
+        sdk-installed sdk-installed-row sdk-missing-row)
+# Plus the editor without the SDK (Run off, "Get the iOS SDK" strip) as settings-sdk-project-notice-*.png, unless scenes are named.
+NOTICE=1
+if [ $# -gt 0 ]; then  # sdk-project-notice may be named alongside settings scenes
+  NOTICE=0; SCENES=()
+  for scene in "$@"; do [ "$scene" = sdk-project-notice ] && NOTICE=1 || SCENES+=("$scene"); done
+fi
+SHOTS=${SHOTS_DIR:-"$ROOT/work/dist/screens"}
+export SHOTS_DIR="$SHOTS"
+[ ${#SCENES[@]} -gt 0 ] && "$ROOT/scripts/sim-settings-screens.sh" "${SCENES[@]}"
+if [ "$NOTICE" = 1 ]; then
+  UDID=$(cat "$ROOT/work/sim-udid"); BUNDLE=studio.blackpaw.appwright
+  for look in "light large light" "dark large dark" "light accessibility-extra-extra-extra-large ax5"; do
+    set -- $look
+    xcrun simctl ui "$UDID" appearance "$1" >/dev/null; xcrun simctl ui "$UDID" content_size "$2" >/dev/null
+    xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
+    xcrun simctl launch "$UDID" "$BUNDLE" -ui-demo editor -sdk-missing >/dev/null
+    sleep "${SETTLE:-8}"
+    xcrun simctl io "$UDID" screenshot "$SHOTS/settings-sdk-project-notice-$3.png" >/dev/null 2>&1
+    echo "settings-sdk-project-notice-$3.png"
+  done
+  xcrun simctl ui "$UDID" appearance light >/dev/null; xcrun simctl ui "$UDID" content_size large >/dev/null
+  xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
+  SCENES+=(sdk-project-notice)
+fi
+command -v montage >/dev/null || { echo "montage (ImageMagick) not found; skipping contact sheets" >&2; exit 0; }
+FONT=/System/Library/Fonts/Supplemental/Arial.ttf  # montage needs a font even without labels
+for scene in "${SCENES[@]}"; do
+  montage +set label -font "$FONT" "$SHOTS/settings-$scene-light.png" "$SHOTS/settings-$scene-dark.png" "$SHOTS/settings-$scene-ax5.png" \
+    -tile 3x1 -geometry +24+0 -background '#808080' -resize 50% "$SHOTS/$scene-sheet.png"
+  echo "$scene-sheet.png"
+done

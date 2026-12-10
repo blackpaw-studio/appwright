@@ -1,0 +1,318 @@
+#!/usr/bin/env python3
+"""Build the SDK index (format 1) for one Xcode .xip: where each slice file sits in the archive.
+
+usage: build_sdk_index.py --xip <local .xip> --url <download url> --slice-dir <dir> --out <json>
+           [--workers 8]
+
+The slice dir defines the entry set: every file, dir and symlink under it (lstat, so
+the slice's own symlinks stay symlinks). Each file is found in the archive by walking
+its path from the SDK root through the archive's symlinks (and hardlinks to the entry
+that carries the data), hashed after the arm64 .tbd transform, and checked against the
+slice copy byte for byte. The output is canonical JSON (sorted keys, no whitespace); its
+sha256 is printed and is what the app pins. See docs/sdk-index-format.md.
+"""
+from __future__ import annotations
+
+import argparse
+import concurrent.futures as cf
+import hashlib
+import importlib.util
+import json
+import os
+import plistlib
+import posixpath
+import re
+import sys
+import unicodedata
+from collections import deque
+from pathlib import Path
+from typing import Callable, Iterator, Optional
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import xip_format as X  # noqa: E402
+
+
+def _load_slice_module():
+    path = Path(__file__).resolve().parents[1] / "make-sdk-slice.py"
+    spec = importlib.util.spec_from_file_location("make_sdk_slice", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+add_arm64_to_tbd_targets = _load_slice_module().add_arm64_to_tbd_targets
+
+FORMAT = 1
+TBD_TRANSFORM = "tbd-arm64"
+DEFAULT_EXCLUDE = (".slice-files.txt",)
+SDK_DIR_RE = re.compile(r"iPhoneOS(\d+(?:\.\d+)*)\.sdk")
+SDKS_SUBPATH = "Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs"
+KEEP_MARKER = "/iPhoneOS.platform/"
+DIR_MODE = 0o755
+XZ_CHECKS = {0: "none", 1: "crc32", 4: "crc64", 10: "sha256"}
+
+
+class IndexError_(Exception):
+    pass
+
+
+# --------------------------------------------------------------------------
+# archive scan
+
+
+def iter_decoded(reader: X.RangeReader, table: X.ChunkTable, ids: list[int],
+                 workers: int) -> Iterator[tuple[int, bytes]]:
+    """Decode chunks on a thread pool (lzma releases the GIL), yielding (uoff, data) in order."""
+    ids_iter, pending = iter(ids), deque()
+    with cf.ThreadPoolExecutor(max(1, workers)) as ex:
+        def submit() -> None:
+            i = next(ids_iter, None)
+            if i is not None:
+                pending.append((i, ex.submit(X.decode_chunk, reader, table.chunks[i])))
+        for _ in range(max(1, workers) * 2):
+            submit()
+        while pending:
+            i, fut = pending.popleft()
+            data = fut.result()
+            submit()
+            yield table.chunks[i].uoff, data
+
+
+def scan_archive(reader, table, workers, log) -> tuple[dict[str, X.Entry], dict[tuple, X.Entry]]:
+    """Every entry under iPhoneOS.platform plus every symlink, and each inode's first hardlink."""
+    kept: dict[str, X.Entry] = {}
+    carriers: dict[tuple, X.Entry] = {}
+    n = 0
+    for e in X.iter_entries(iter_decoded(reader, table, list(range(len(table.chunks))), workers)):
+        n += 1
+        if e.name == X.TRAILER:
+            break
+        if KEEP_MARKER in f"/{e.name}/" or e.kind == X.S_IFLNK or e.name.endswith("Contents/version.plist"):
+            kept[e.name] = e
+        if e.nlink > 1 and e.kind == X.S_IFREG:
+            carriers.setdefault(e.link_key, e)  # Apple's cpio keeps the data on the first link only
+        if n % 100_000 == 0:
+            log(f"  scanned {n} entries")
+    log(f"  scanned {n} entries; kept {len(kept)}")
+    return kept, carriers
+
+
+def pick_sdk_root(entries: dict[str, X.Entry]) -> tuple[str, str]:
+    """(real SDK dir, version) from the newest iPhoneOS<version>.sdk name, resolved through symlinks
+    (Xcode ships the real dir as iPhoneOS.sdk with the versioned name as a symlink to it)."""
+    best, best_ver = None, ()
+    for name in entries:
+        parent, base = posixpath.split(name)
+        m = SDK_DIR_RE.fullmatch(base)
+        if not m or not parent.endswith(SDKS_SUBPATH):
+            continue
+        real = X.resolve_path(name, entries)
+        ver = tuple(int(x) for x in m.group(1).split("."))
+        if real in entries and entries[real].kind == X.S_IFDIR and ver > best_ver:
+            best, best_ver = real, ver
+    if best is None:
+        raise IndexError_("no iPhoneOS<version>.sdk directory in the archive")
+    return best, ".".join(str(v) for v in best_ver)
+
+
+class ChunkCache:
+    """Decoded chunks for a forward walk over increasing stream offsets."""
+
+    def __init__(self, reader, table: X.ChunkTable):
+        self.reader, self.table, self._cache = reader, table, {}
+
+    def bytes(self, start: int, end: int) -> bytes:
+        if end <= start:
+            return b""
+        first, last = self.table.chunk_at(start), self.table.chunk_at(end - 1)
+        for i in [k for k in self._cache if k < first]:
+            del self._cache[i]
+        parts = []
+        for i in range(first, last + 1):
+            if i not in self._cache:
+                self._cache[i] = X.decode_chunk(self.reader, self.table.chunks[i])
+            c = self.table.chunks[i]
+            parts.append(self._cache[i][max(start - c.uoff, 0):min(end - c.uoff, c.usize)])
+        return b"".join(parts)
+
+
+# --------------------------------------------------------------------------
+# slice walk
+
+
+def check_rel_path(rel: str) -> None:
+    if (rel.startswith("/") or not rel or any(p in ("", ".", "..") for p in rel.split("/"))
+            or unicodedata.normalize("NFC", rel) != rel):
+        raise IndexError_(f"bad slice path {rel!r}")
+
+
+def walk_slice(root: Path, exclude: tuple[str, ...]) -> list[tuple[str, str, Optional[str]]]:
+    """(rel path, kind, symlink target) for everything under root, lstat-based."""
+    out = []
+    for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+        rel_dir = os.path.relpath(dirpath, root)
+        rel_dir = "" if rel_dir == "." else rel_dir
+        for name in sorted(dirnames + filenames):
+            rel = f"{rel_dir}/{name}" if rel_dir else name
+            if rel in exclude:
+                continue
+            p = root / rel
+            if p.is_symlink():
+                target = os.readlink(p)
+                resolved = posixpath.normpath(posixpath.join(posixpath.dirname(rel), target))
+                if target.startswith("/") or resolved == ".." or resolved.startswith("../"):
+                    raise IndexError_(f"slice symlink {rel} escapes the root")
+                out.append((rel, "symlink", target))
+            elif p.is_dir():
+                out.append((rel, "dir", None))
+            elif p.is_file():
+                out.append((rel, "file", None))
+            else:
+                raise IndexError_(f"unsupported slice entry {rel}")
+        dirnames[:] = [d for d in dirnames if not (Path(dirpath) / d).is_symlink()]
+    for rel, _, _ in out:
+        check_rel_path(rel)
+    return out
+
+
+# --------------------------------------------------------------------------
+# build
+
+
+def transform_bytes(rel: str, data: bytes) -> tuple[bytes, Optional[str]]:
+    if not rel.endswith(".tbd"):
+        return data, None
+    text = data.decode("utf-8")
+    fixed = add_arm64_to_tbd_targets(text)
+    return (fixed.encode("utf-8"), TBD_TRANSFORM) if fixed != text else (data, None)
+
+
+def source_entry(rel: str, prefix: str, entries, carriers) -> X.Entry:
+    real = X.resolve_path(f"{prefix}/{rel}", entries)
+    e = entries.get(real) if real else None
+    if e is None or e.kind != X.S_IFREG:
+        raise IndexError_(f"slice file not in the archive as a regular file: {rel}")
+    if e.nlink > 1 and e.link_key in carriers:
+        e = carriers[e.link_key]  # later links hold a "NULLcanary" placeholder, not the data
+    return e
+
+
+def xz_stream_info(raw: bytes) -> str:
+    """'<check>/<filter ids>' from an xz stream and first block header."""
+    if raw[:6] != b"\xfd7zXZ\x00":
+        return "not-xz"
+    check = XZ_CHECKS.get(raw[7] & 0x0F, f"check{raw[7] & 0x0F}")
+    flags, pos, ids = raw[13], 14, []
+
+    def varint() -> int:
+        nonlocal pos
+        v, shift = 0, 0
+        while True:
+            b = raw[pos]
+            pos += 1
+            v |= (b & 0x7F) << shift
+            shift += 7
+            if not b & 0x80:
+                return v
+    if flags & 0x40:
+        varint()
+    if flags & 0x80:
+        varint()
+    for _ in range((flags & 3) + 1):
+        ids.append(hex(varint()))
+        pos += varint()
+    return f"{check}/{'+'.join(ids)}"
+
+
+def build_index(reader: X.RangeReader, url: str, slice_dir: Path,
+                exclude: tuple[str, ...] = DEFAULT_EXCLUDE, workers: int = 1,
+                log: Callable[[str], None] = lambda _m: None) -> dict:
+    content = X.read_xar_files(reader).get("Content")
+    if content is None:
+        raise IndexError_("xar TOC has no Content file")
+    table = X.walk_chunks(reader, content)
+    log(f"  {len(table.chunks)} chunks, {sum(c.raw for c in table.chunks)} raw")
+    entries, carriers = scan_archive(reader, table, workers, log)
+    prefix, version = pick_sdk_root(entries)
+    app = prefix.split("/")[0]
+    cache = ChunkCache(reader, table)
+
+    plan = walk_slice(Path(slice_dir), exclude)
+    files = sorted(((rel, source_entry(rel, prefix, entries, carriers)) for rel, k, _ in plan if k == "file"),
+                   key=lambda t: (t[1].header_off, t[0]))
+    out_entries, needed, installed = [], set(), 0
+    for rel, e in files:
+        if cache.bytes(e.header_off + X.ODC_LEN, e.data_off - 1) != f"./{e.name}".encode():
+            raise IndexError_(f"cpio name at {e.header_off} is not './{e.name}' (the app assumes './' names)")
+        data, transform = transform_bytes(rel, cache.bytes(e.data_off, e.data_end))
+        digest = hashlib.sha256(data).hexdigest()
+        if digest != hashlib.sha256((Path(slice_dir) / rel).read_bytes()).hexdigest():
+            raise IndexError_(f"archive bytes differ from the slice copy: {rel}")
+        first = table.chunk_at(e.header_off)
+        needed |= set(range(first, table.chunk_at(max(e.data_end, e.header_off + 1) - 1) + 1))
+        row = {"path": rel, "kind": "file", "mode": e.mode & 0o777, "chunk": first,
+               "hdr": e.header_off, "size": e.size, "sha256": digest}
+        if e.name != f"{prefix}/{rel}":
+            row["src"] = e.name
+        if transform:
+            row["transform"] = transform
+        out_entries.append(row)
+        installed += len(data)
+    out_entries += [{"path": rel, "kind": "dir", "mode": DIR_MODE} for rel, k, _ in plan if k == "dir"]
+    out_entries += [{"path": rel, "kind": "symlink", "target": t} for rel, k, t in plan if k == "symlink"]
+
+    chunks = [table.chunks[i] for i in sorted(needed)]
+    log("  xz check/filters in needed chunks: " + ", ".join(sorted(
+        {xz_stream_info(reader.read_range(c.offset, min(c.csize, 64))) for c in chunks if not c.raw})))
+    vp = entries.get(f"{app}/Contents/version.plist")
+    if vp is None:
+        raise IndexError_("no Contents/version.plist in the archive")
+    build = plistlib.loads(ChunkCache(reader, table).bytes(vp.data_off, vp.data_end))["ProductBuildVersion"]
+    return {
+        "format": FORMAT, "sdkName": "iphoneos", "sdkVersion": version, "xcodeBuild": build,
+        "sdkPrefix": prefix,
+        "xip": {"url": url, "size": reader.total_size, "contentOffset": content.offset,
+                "contentLength": content.length},
+        "totals": {"downloadBytes": sum(c.csize for c in chunks), "installedBytes": installed,
+                   "files": len(files)},
+        "chunks": [{"i": c.idx, "off": c.offset, "clen": c.csize, "ulen": c.usize, "uoff": c.uoff,
+                    "raw": c.raw} for c in chunks],
+        "entries": sorted(out_entries, key=lambda r: (r.get("hdr", -1), r["path"])),
+    }
+
+
+def canonical_bytes(index: dict) -> bytes:
+    return json.dumps(index, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--xip", required=True)
+    ap.add_argument("--url", required=True)
+    ap.add_argument("--slice-dir", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--workers", type=int, default=8)
+    args = ap.parse_args(argv)
+
+    def log(msg: str) -> None:
+        print(msg, file=sys.stderr, flush=True)
+
+    reader = X.LocalFile(args.xip)
+    try:
+        index = build_index(reader, args.url, Path(args.slice_dir), workers=args.workers, log=log)
+    except (IndexError_, X.FormatError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    finally:
+        reader.close()
+    data = canonical_bytes(index)
+    Path(args.out).write_bytes(data)
+    t = index["totals"]
+    log(f"  entries={len(index['entries'])} files={t['files']} chunks={len(index['chunks'])} "
+        f"download={t['downloadBytes']} installed={t['installedBytes']} bytes={len(data)}")
+    print(hashlib.sha256(data).hexdigest())
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

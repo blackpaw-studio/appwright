@@ -1,0 +1,308 @@
+[
+  {
+    "version": "0.44",
+    "buildVersion": "44",
+    "date": "2026-12-10T23:16:16Z",
+    "localizedDescription": "First-run welcome, clearer API key setup, and a note when background runs aren't available.",
+    "downloadURL": "ipa/Appwright-0.44-44.ipa",
+    "size": 62182833,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "0.43",
+    "buildVersion": "43",
+    "date": "2026-12-10T18:10:46Z",
+    "localizedDescription": "Per-app Build Settings (Swift 6, concurrency checking, Release builds, custom flags). Apps can now use APIs up to your iPhone's iOS without availability checks.",
+    "downloadURL": "ipa/Appwright-0.43-43.ipa",
+    "size": 62140539,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "0.42",
+    "buildVersion": "42",
+    "date": "2026-12-10T12:28:16Z",
+    "localizedDescription": "Get the iOS SDK from Apple in the app (Settings → Signing & Runtime → iOS SDK) or import it from a Mac. The app is about 12 MB smaller.",
+    "downloadURL": "ipa/Appwright-0.42-42.ipa",
+    "size": 62096886,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "0.41",
+    "buildVersion": "41",
+    "date": "2026-12-10T00:19:56Z",
+    "localizedDescription": "Agent copy no longer names Claude for other providers; chat rows wrap cleanly at the largest text sizes.",
+    "downloadURL": "ipa/Appwright-0.41-41.ipa",
+    "size": 74512560,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "0.40",
+    "buildVersion": "40",
+    "date": "2026-12-09T22:18:02Z",
+    "localizedDescription": "AltStore Classic support: import the certificate from AltStore, SideStore or a .p12 file",
+    "downloadURL": "ipa/Appwright-0.40-40.ipa",
+    "size": 74504170,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "0.39",
+    "buildVersion": "39",
+    "date": "2026-12-09T21:01:30Z",
+    "localizedDescription": "Choose the model when starting a new chat",
+    "downloadURL": "ipa/Appwright-0.39-39.ipa",
+    "size": 74472111,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "0.38",
+    "buildVersion": "38",
+    "date": "2026-12-09T19:56:31Z",
+    "localizedDescription": "Running cost total in the chat header",
+    "downloadURL": "ipa/Appwright-0.38-38.ipa",
+    "size": 74465478,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "0.37",
+    "buildVersion": "37",
+    "date": "2026-12-09T18:48:18Z",
+    "localizedDescription": "Settings redesign: Settings-style hub, one key screen for every provider, plainer wording",
+    "downloadURL": "ipa/Appwright-0.37-37.ipa",
+    "size": 74455469,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "0.36",
+    "buildVersion": "36",
+    "date": "2026-12-09T03:05:59Z",
+    "localizedDescription": "Agent providers: OpenAI, DeepSeek, OpenRouter, custom endpoint",
+    "downloadURL": "ipa/Appwright-0.36-36.ipa",
+    "size": 74435901,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "0.35",
+    "buildVersion": "35",
+    "date": "2026-12-08T23:45:40Z",
+    "localizedDescription": "Agent: edit_file, build errors with code, context trimming, steering, eval upgrades",
+    "downloadURL": "ipa/Appwright-0.35-35.ipa",
+    "size": 74246559,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "0.34",
+    "buildVersion": "34",
+    "date": "2026-12-08T14:28:38Z",
+    "localizedDescription": "Fix these button and accessibility-size layout fixes",
+    "downloadURL": "ipa/Appwright-0.34-34.ipa",
+    "size": 74139220,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "0.33",
+    "buildVersion": "33",
+    "date": "2026-12-08T04:08:01Z",
+    "localizedDescription": "Review button on requests that changed files: a fresh-context review lists real problems, and Fix these sends the ones you pick to the agent.",
+    "downloadURL": "ipa/Appwright-0.33-33.ipa",
+    "size": 74142159,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "0.32",
+    "buildVersion": "32",
+    "date": "2026-12-08T02:59:23Z",
+    "localizedDescription": "The agent's replies now show on each request, and questions get a text answer without a build. Retry button on failed requests. Apps you build can schedule local notifications.",
+    "downloadURL": "ipa/Appwright-0.32-32.ipa",
+    "size": 74067330,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "0.31",
+    "buildVersion": "31",
+    "date": "2026-12-08T01:07:21Z",
+    "localizedDescription": "Fix: every agent request failed with 'Too many strict tools (22)'. The agent works again, including in existing chats.",
+    "downloadURL": "ipa/Appwright-0.31-31.ipa",
+    "size": 73941276,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "0.30",
+    "buildVersion": "30",
+    "date": "2026-12-07T22:58:00Z",
+    "localizedDescription": "The agent now drives your app while checking it: it taps, scrolls, types and goes back, with a screenshot after steps. Runs last up to 30 s and report logs, hangs and peak memory.",
+    "downloadURL": "ipa/Appwright-0.30-30.ipa",
+    "size": 73943876,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "0.29",
+    "buildVersion": "29",
+    "date": "2026-12-07T21:50:17Z",
+    "localizedDescription": "Project tools: starter templates (List, Timer, Game), checkpoints you can save and restore, project notes the agent remembers across chats, agent code search, and Share Source.",
+    "downloadURL": "ipa/Appwright-0.29-29.ipa",
+    "size": 73842966,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "0.28",
+    "buildVersion": "28",
+    "date": "2026-12-07T19:51:47Z",
+    "localizedDescription": "The agent can rename your app when you ask (\"call it Tides\"), even after you've renamed it yourself.",
+    "downloadURL": "ipa/Appwright-0.28-28.ipa",
+    "size": 73732816,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "0.27",
+    "buildVersion": "27",
+    "date": "2026-12-07T18:05:47Z",
+    "localizedDescription": "Export to SideStore now offers Open in SideStore and Save to Files instead of the share sheet, which SideStore ignored.",
+    "downloadURL": "ipa/Appwright-0.27-27.ipa",
+    "size": 73725833,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "0.26",
+    "buildVersion": "26",
+    "date": "2026-12-07T16:36:42Z",
+    "localizedDescription": "Hardening: Export is off while the app runs; leftover install copies are cleaned up; the empty agent chat scrolls clear of the composer at large text sizes; the signing password is cleared after use.",
+    "downloadURL": "ipa/Appwright-0.26-26.ipa",
+    "size": 73725054,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "0.25",
+    "buildVersion": "25",
+    "date": "2026-12-07T05:18:34Z",
+    "localizedDescription": "Swift packages: the agent (or you, under project ⋯ → Packages) can add pure-Swift GitHub packages like swift-algorithms. They compile on the phone and are cached.",
+    "downloadURL": "ipa/Appwright-0.25-25.ipa",
+    "size": 73718867,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "0.24",
+    "buildVersion": "24",
+    "date": "2026-12-07T03:24:13Z",
+    "localizedDescription": "Fixes Export to SideStore failing with 'This build can't be exported' for apps you've run. Rebuild an app once, then export.",
+    "downloadURL": "ipa/Appwright-0.24-24.ipa",
+    "size": 73389242,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "0.23",
+    "buildVersion": "23",
+    "date": "2026-12-07T02:23:09Z",
+    "localizedDescription": "Export any app you built to SideStore as a real home screen app. A camera button in the run bar sends the app's screen to the agent. Paste images into the chat. Line counts now show only what changed.",
+    "downloadURL": "ipa/Appwright-0.23-23.ipa",
+    "size": 73381993,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "0.22",
+    "buildVersion": "22",
+    "date": "2026-12-07T00:32:05Z",
+    "localizedDescription": "The agent can screenshot the app it built to check layout and colors. More frameworks: SwiftData, Charts, CoreMotion, Contacts, EventKit, WebKit, SpriteKit, SceneKit, NaturalLanguage, CoreHaptics.",
+    "downloadURL": "ipa/Appwright-0.22-22.ipa",
+    "size": 73276207,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "0.21",
+    "buildVersion": "21",
+    "date": "2026-12-06T18:54:41Z",
+    "localizedDescription": "Import your own files: attach photos and files in chat with the paperclip, so the agent can see your images and copy files into your app. Assets sheet gets an Add button and an Attachments list.",
+    "downloadURL": "ipa/Appwright-0.21-21.ipa",
+    "size": 72473142,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "0.20",
+    "buildVersion": "20",
+    "date": "2026-12-06T14:42:36Z",
+    "localizedDescription": "Put your apps on the home screen: ⋯ → Add to Home Screen walks you through a Shortcuts icon that opens the app directly. Apps also appear in Spotlight and Siri. The agent chat's turn headers are clearer, and the feed no longer drags you to the bottom while you scroll up.",
+    "downloadURL": "ipa/Appwright-0.20-20.ipa",
+    "size": 72358070,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "0.19",
+    "buildVersion": "19",
+    "date": "2026-12-06T04:33:45Z",
+    "localizedDescription": "The agent can read web pages and search the web. Add your own Brave Search key in Settings → Agent, then start a new chat. Pages are trimmed to the article, read outline-first, and dropped from later requests to keep token use low.",
+    "downloadURL": "ipa/Appwright-0.19-19.ipa",
+    "size": 72276918,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "0.18",
+    "buildVersion": "18",
+    "date": "2026-12-06T02:33:52Z",
+    "localizedDescription": "Agent-built apps can use the network: the agent asks you to allow each domain, and each project keeps its approved list (⋯ → Network Access). Question cards wrap long options, and the sheet scrolls to the questions when it expands.",
+    "downloadURL": "ipa/Appwright-0.18-18.ipa",
+    "size": 70945618,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "0.17",
+    "buildVersion": "17",
+    "date": "2026-12-06T01:22:40Z",
+    "localizedDescription": "Richer live progress in the agent chat: file cards with +/- lines (live while the agent writes), build errors inline that fold to Fixed, turn/time/cost in the header.",
+    "downloadURL": "ipa/Appwright-0.17-17.ipa",
+    "size": 70900008,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "0.16",
+    "buildVersion": "16",
+    "date": "2026-12-05T23:39:57Z",
+    "localizedDescription": "Agent check indicator: a 'Claude is checking your app' banner (touches blocked, Stop Check) and a clear Done hand-off. The agent names new apps (short home-screen names).",
+    "downloadURL": "ipa/Appwright-0.16-16.ipa",
+    "size": 70826217,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "0.15",
+    "buildVersion": "15",
+    "date": "2026-12-05T22:30:13Z",
+    "localizedDescription": "Fixes: crash when tapping an agent notification; interrupted chats now show with Continue; background agent task ID matches SideStore's signing (logs the reason if iOS refuses); Share All Runs works again; agent sheet expands for questions; editor status bar reopens the agent.",
+    "downloadURL": "ipa/Appwright-0.15-15.ipa",
+    "size": 70771697,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "0.14",
+    "buildVersion": "14",
+    "date": "2026-12-05T21:48:26Z",
+    "localizedDescription": "Chat history: New Chat keeps the old chat. Chat menu → Chats to reopen, rename or delete. Titles written on-device by Apple Intelligence.",
+    "downloadURL": "ipa/Appwright-0.14-14.ipa",
+    "size": 70739310,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "0.13",
+    "buildVersion": "13",
+    "date": "2026-12-05T21:06:03Z",
+    "localizedDescription": "Agent log spinner lines up with its label.",
+    "downloadURL": "ipa/Appwright-0.13-13.ipa",
+    "size": 70656021,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "0.12",
+    "buildVersion": "12",
+    "date": "2026-12-05T20:42:27Z",
+    "localizedDescription": "HIG pass: fixed the Agent button hidden under the tab bar; editor hides the tab bar; one Run/Stop button; agent status bar above the tabs; Settings gear (Developer tools: tap the version 7 times); floating chat input; project icons; contrast, tap-target and large-text fixes.",
+    "downloadURL": "ipa/Appwright-0.12-12.ipa",
+    "size": 70655363,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "0.11",
+    "buildVersion": "11",
+    "date": "2026-12-05T17:33:50Z",
+    "localizedDescription": "First Appwright build. New name and icon. Fixes resuming a chat after relaunch and background requests failing. Adds AVFoundation, Vision, CoreML, MapKit, PhotosUI and Speech, and project files (the agent can write or download images, JSON, audio and more).",
+    "downloadURL": "ipa/Appwright-0.11-11.ipa",
+    "size": 70593989,
+    "minOSVersion": "17.0"
+  }
+]
