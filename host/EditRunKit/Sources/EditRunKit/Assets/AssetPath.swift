@@ -71,6 +71,13 @@ public enum AssetPath {
         }
     }
 
+    /// Whether `name` is one the app bundle owns at its root: the executable, `Info.plist`, `_CodeSignature`, `Frameworks`
+    /// or a package `*.bundle`. Case-insensitive. The assembler repeats this check on what it copies.
+    public static func isReservedTopLevel(_ name: String, executableName: String?) -> Bool {
+        let lowered = name.lowercased()
+        return reservedNames.contains(lowered) || lowered.hasSuffix(".bundle") || executableName.map { same($0, name) } == true
+    }
+
     // MARK: Shared checks
 
     private static func same(_ a: String, _ b: String) -> Bool { a.caseInsensitiveCompare(b) == .orderedSame }
@@ -85,9 +92,7 @@ public enum AssetPath {
             return .failure(ToolInputError("\"\(path)\" is not a valid asset path. Each part needs 1 to \(AssetName.maxLength) letters, digits, "
                 + "underscores, dots or hyphens, starting with a letter, digit or underscore. No empty parts, \".\" or \"..\"."))
         }
-        let top = components[0].lowercased()
-        let isReserved = reservedNames.contains(top) || top.hasSuffix(".bundle") || executableName.map { same($0, top) } == true
-        guard !isReserved else {
+        guard !isReservedTopLevel(components[0], executableName: executableName) else {
             return .failure(ToolInputError("\"\(components[0])\" is a reserved name at the top level of the app (\"\(path)\"). "
                 + "Put it in a folder or pick another name."))
         }

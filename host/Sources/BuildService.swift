@@ -299,7 +299,7 @@ struct BuildPipeline: Sendable {
                 Result {
                     try GuestPackager().package(executable: runDir.appendingPathComponent("out"), spec: spec,
                                                 assets: store.assetStore(for: projectID).list().map {
-                                                    store.assetStore(for: projectID).directory.appendingPathComponent($0.name)
+                                                    ($0.name, store.assetStore(for: projectID).directory.appendingPathComponent($0.name))
                                                 }, into: runDir)
                 }
             }
