@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Publish a built IPA to the SideStore/AltStore source on R2.
 #
-# usage: publish.sh <tag> "<release notes>" [--dry-run]
+# usage: publish.sh <tag> "<release notes>" [--target <sha>] [--dry-run]
 #        publish.sh --site-only [--dry-run]
 #        publish.sh --github-release-only <v-tag> "<release notes>" [--target <sha>] [--dry-run]
 # Reads the IPA built by `scripts/build-device-ipa.sh <tag>` (work/dist/<Name>-<tag>.ipa).
@@ -18,6 +18,10 @@
 # The IPA is read from work/dist/<Name>-<tag slug>.ipa, where the slug is the tag with "+" replaced by "-".
 # --dry-run uploads nothing, needs only SIDELOAD_PUBLIC_BASE, and prints the generated source.json.
 # Public tags (v*) also create a GitHub Release with the IPA attached, as the last step, after R2 is fully published.
+# That needs SIDELOAD_PUBLIC_BASE to be exactly https://apps.blackpaw.studio; a v* tag on any other base is refused
+# (set SIDELOAD_SKIP_GITHUB_RELEASE=1 to publish it without a release). The release tags the build commit recorded in
+# work/dist/<Name>-<slug>.sha by build-device-ipa.sh (refused if missing or dirty; --target <sha> overrides). That
+# commit must be on origin/main, and a tag already on origin must point at it.
 # Private sN tags and --site-only never do. A failure there leaves R2 published and prints the command to retry by hand.
 # Before any upload (also in --dry-run) it checks that gh exists, HEAD is on origin/main and no release for the tag exists.
 #   GITHUB_RELEASE_REPO           optional; repo for the release (default blackpaw-studio/appwright)
@@ -41,10 +45,25 @@ gh_preflight() {  # gh_preflight <tag> <sha>: fail early unless a release for <t
   if out=$(gh release view "$tag" --repo "$GH_REPO" 2>&1); then
     echo "a GitHub release for $tag already exists in $GH_REPO" >&2; return 1
   fi
+  local remote
+  remote=$(git -C "$ROOT" ls-remote origin "refs/tags/$tag" "refs/tags/$tag^{}") || { echo "git ls-remote origin failed" >&2; return 1; }
+  if [ -n "$remote" ] && ! printf '%s\n' "$remote" | cut -f1 | grep -qx "$sha"; then
+    echo "tag $tag already exists on origin at a different commit than $sha (gh ignores --target for an existing tag)" >&2; return 1
+  fi
   case $out in
     *"not found"*|*"Not Found"*) ;;
     *) echo "could not check for an existing release of $tag in $GH_REPO: $out" >&2; return 1 ;;
   esac
+}
+
+release_sha() {  # release_sha <ipa> <target-or-empty>: the commit to tag; an explicit target wins over the build's .sha file
+  local ipa=$1 target=$2 f line
+  if [ -n "$target" ]; then git -C "$ROOT" rev-parse --verify "$target^{commit}" || echo "unknown commit $target" >&2; return; fi
+  f="${ipa%.ipa}.sha"
+  [ -f "$f" ] || { echo "missing $f (the build commit is unknown); pass --target <sha> to name the commit" >&2; return 1; }
+  line=$(cat "$f")
+  [ "${line#* }" = clean ] || { echo "$f says the build tree was dirty; build from a clean commit or pass --target <sha>" >&2; return 1; }
+  git -C "$ROOT" rev-parse --verify "${line%% *}^{commit}" || echo "unknown commit in $f" >&2
 }
 
 gh_release() {  # gh_release <tag> <sha> <ipa> <name> <version> <build> <notes>; honours $DRY
@@ -93,7 +112,15 @@ else
   TAG=${1:?tag, e.g. s11 or v1.0+45}
   NOTES=${2:?release notes}
   tag_versions "$TAG" >/dev/null   # fail on an unsupported tag before anything else
-  [ "${3:-}" = "--dry-run" ] && DRY=1
+  shift 2
+  TARGET=""
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --dry-run) DRY=1; shift ;;
+      --target) TARGET=${2:?--target needs a sha}; shift 2 ;;
+      *) echo "usage: publish.sh <tag> \"<notes>\" [--target <sha>] [--dry-run]" >&2; exit 2 ;;
+    esac
+  done
 fi
 
 BASE=${SIDELOAD_PUBLIC_BASE:?SIDELOAD_PUBLIC_BASE}
@@ -147,7 +174,10 @@ ICON="$ROOT/sideload/icon.png"
 [ -f "$ICON" ] || { echo "missing $ICON" >&2; exit 1; }
 case $TAG in v*) [ "${SIDELOAD_SKIP_GITHUB_RELEASE:-}" = 1 ] || GH_RELEASE=1 ;; esac
 if [ "$GH_RELEASE" = 1 ]; then   # fail before any R2 work, also in dry-run
-  GH_SHA=$(git -C "$ROOT" rev-parse HEAD)
+  PUBLIC_BASE_NORM=$BASE; while [ "${PUBLIC_BASE_NORM%/}" != "$PUBLIC_BASE_NORM" ]; do PUBLIC_BASE_NORM=${PUBLIC_BASE_NORM%/}; done
+  [ "$PUBLIC_BASE_NORM" = https://apps.blackpaw.studio ] \
+    || { echo "refusing: $TAG is a public tag but SIDELOAD_PUBLIC_BASE is not the public source (https://apps.blackpaw.studio); use an sN tag for the private channel, or set SIDELOAD_SKIP_GITHUB_RELEASE=1" >&2; exit 1; }
+  GH_SHA=$(release_sha "$IPA_SRC" "$TARGET") || exit 1
   gh_preflight "$TAG" "$GH_SHA"
 fi
 fi

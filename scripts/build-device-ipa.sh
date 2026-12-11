@@ -30,6 +30,8 @@ rm -rf "$ARCHIVE"
   MARKETING_VERSION="$MARKETING" CURRENT_PROJECT_VERSION="$BUILD") > "$ROOT/work/app-device-archive-$SLUG.log" 2>&1 \
   || { tail -30 "$ROOT/work/app-device-archive-$SLUG.log"; exit 1; }
 "$ROOT/scripts/package-ipa.sh" "$ARCHIVE" "$IPA"
+# Record the build commit next to the IPA (publish.sh tags the GitHub release with it); "dirty" if the tree had changes.
+printf '%s %s\n' "$(git -C "$ROOT" rev-parse HEAD)" "$([ -n "$(git -C "$ROOT" status --porcelain)" ] && echo dirty || echo clean)" > "${IPA%.ipa}.sha"
 # The iOS SDK is Apple's to distribute; users download it. BUNDLE_IPHONEOS_SDK=1 is for dev builds only.
 if [ "${BUNDLE_IPHONEOS_SDK:-0}" != 1 ] && unzip -Z1 "$IPA" | grep '^Payload/[^/]*\.app/SDK/iphoneos/' >/dev/null; then
   echo "error: $IPA bundles SDK/iphoneos; the release IPA must not ship Apple's SDK" >&2
