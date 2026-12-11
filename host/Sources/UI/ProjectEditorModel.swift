@@ -33,6 +33,8 @@ final class ProjectEditorModel: AgentEditorHooks {
     private(set) var jump: EditorJump?
     /// The project's non-Swift files, newest list as of the last `refreshAssets()`.
     private(set) var assets: [ProjectAsset] = []
+    /// The asset folders, empty ones included, as of the last `refreshAssets()`.
+    private(set) var assetFolders: [String] = []
     /// Files the user showed the agent in chat; never bundled into the app.
     private(set) var attachments: [AttachmentRef] = []
     var errorMessage: String?
@@ -73,6 +75,7 @@ final class ProjectEditorModel: AgentEditorHooks {
     /// Re-reads `Assets/` (the agent writes there behind the model's back); call when a request finishes.
     func refreshAssets() {
         assets = store.assetStore(for: project.id).list()
+        assetFolders = store.assetStore(for: project.id).folders()
         attachments = store.attachmentStore(for: project.id).list()
     }
 
@@ -111,6 +114,34 @@ final class ProjectEditorModel: AgentEditorHooks {
     /// Forgets an approved network domain. The agent asks again if it needs it.
     func removeDomain(_ domain: String) {
         perform { project = try store.removeDomain(domain, from: project.id) }
+    }
+
+    // Folder actions answer with a sentence for the sheet's alert, or nil on success.
+
+    func createAssetFolder(_ name: String, in parent: String?) -> String? {
+        organize { try $0.createFolder(named: name, in: parent).get() }
+    }
+
+    func moveAsset(_ path: String, to folder: String?) -> String? {
+        organize { try $0.move(path, to: folder).get() }
+    }
+
+    func renameAsset(_ path: String, to name: String) -> String? {
+        organize { try $0.rename(path, to: name).get() }
+    }
+
+    func deleteAssetFolder(_ path: String) {
+        _ = organize { try $0.deleteFolder(path).get() }
+    }
+
+    private func organize<T>(_ action: (AssetOrganizer) throws -> T) -> String? {
+        defer {
+            if let saved = try? store.load(project.id) { project = saved }
+            refreshAssets()
+        }
+        do { _ = try action(try store.assetOrganizer(for: project.id)); return nil } catch {
+            return (error as? ToolInputError)?.message ?? error.localizedDescription
+        }
     }
 
     func deleteAsset(_ name: String) {

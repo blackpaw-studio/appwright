@@ -92,6 +92,13 @@ struct UIDemo: ScriptedScenario {
         case agentChatWeb = "agent-chat-web"
         /// The editor with the Assets sheet open: a picture, a JSON deck, a sound and a font-less text file.
         case assets
+        /// The Assets sheet with its folders open; the folder menu's actions can't be opened from a launch argument, so
+        /// `assets-folder-menu` opens the same expanded sheet for a real long-press (see `scripts/sim-assets-folders-screens.sh`);
+        /// `assets-move` opens the Move to… picker for Sounds/click.caf, and `assets-delete-folder` the non-empty folder confirmation.
+        case assetsExpanded = "assets-expanded"
+        case assetsFolderMenu = "assets-folder-menu"
+        case assetsMove = "assets-move"
+        case assetsDeleteFolder = "assets-delete-folder"
         /// The chat sheet with a request paused on two questions (one answered, one left to the agent).
         case agentAsk = "agent-ask"
         /// Questions already waiting, sheet requested at medium height: it must open at full height.
@@ -174,6 +181,7 @@ struct UIDemo: ScriptedScenario {
         var isCrash: Bool { self == .crashNotice || self == .crashLog }
         var isGuestCapsule: Bool { self == .guestCapsule || self == .guestCapsuleError }
         var isApps: Bool { [.appsGrid, .appsEmpty, .editIcon, .addToHome, .exportSheet, .exportSheetProgress, .exportSheetError, .exportSheetReady, .exportSheetAltStore, .editorAppRunning].contains(self) || isAgentCheck || isGuestCapsule }
+        var isAssetFolders: Bool { [.assetsExpanded, .assetsFolderMenu, .assetsMove, .assetsDeleteFolder].contains(self) }
         var isAccessory: Bool { self == .agentAccessory || self == .agentAccessoryAsk }
         var agentScript: AgentDemo.Script? {
             switch self {
@@ -251,7 +259,7 @@ struct UIDemo: ScriptedScenario {
     var exportStore: SigningStore? { scene == .exportSheetAltStore ? .altStore : nil }
     var opensRunningProject: Bool { scene == .editorAppRunning }
     var opensCrashLog: Bool { scene == .crashLog }
-    var opensAssets: Bool { scene == .assets || scene == .assetsAttachments }
+    var opensAssets: Bool { scene == .assets || scene == .assetsAttachments || scene.isAssetFolders }
     /// The label an iPhone on this OS version would show; the simulator's own says "(Simulator)".
     var minimumOSLabelOverride: String? {
         guard opensBuildSettings else { return nil }
@@ -383,7 +391,10 @@ struct UIDemo: ScriptedScenario {
             if seed.contentView != nil { openID = project.id }
         }
         let opensEditor = !scene.isApps && scene != .list && scene != .templatePicker && (scene.agentScript == nil || scene.isChat)
-        if scene == .assets || scene == .assetsAttachments, let openID { seedAssets(store: store, projectID: openID) }
+        if scene == .assets || scene == .assetsAttachments || scene.isAssetFolders, let openID {
+            seedAssets(store: store, projectID: openID)
+        }
+        if scene == .assets || scene.isAssetFolders, let openID { seedAssetFolders(store: store, projectID: openID) }
         if scene == .assetsAttachments, let openID { seedAttachments(store: store, projectID: openID) }
         if scene == .networkAccess, let openID { seedDomains(store: store, projectID: openID) }
         if scene == .buildSettingsSwift6, let openID {
@@ -531,6 +542,19 @@ struct UIDemo: ScriptedScenario {
         try? assets.write(name: "notes.md", data: Data("# Deck notes\n\nSources: public domain.\n".utf8))
     }
 
+    /// Folders for the Assets sheet: a sound, a deck with an archive inside it, a string table and an empty folder.
+    @MainActor
+    private static func seedAssetFolders(store: ProjectStore, projectID: UUID) {
+        let assets = store.assetStore(for: projectID)
+        let click = (try? assets.read(name: "beep.wav", limit: 64 * 1024)) ?? Data()
+        try? assets.write(name: "Sounds/click.caf", data: click)
+        try? assets.write(name: "Sounds/chime.caf", data: click)
+        try? assets.write(name: "Decks/deck.json", data: Data(#"[{"front":"Card 1","back":"Answer 1"}]"#.utf8))
+        try? assets.write(name: "Decks/Archive/old-deck.json", data: Data("[]".utf8))
+        try? assets.write(name: "fr.lproj/Localizable.strings", data: Data("\"greeting\" = \"Bonjour\";\n".utf8))
+        try? assets.createFolder("Images")
+    }
+
     /// The domains the Network Access sheet lists: a comic server on the LAN, a weather API and a bare LAN address.
     @MainActor
     private static func seedDomains(store: ProjectStore, projectID: UUID) {
@@ -633,7 +657,7 @@ struct UIDemo: ScriptedScenario {
             break
         case .list, .agentPrompt, .agentRunning, .agentSuccess, .agentFailed, .agentNeedsKey,
              .agentEval, .agentEvalConfirm, .agentEvalRunning, .agentEvalSummary, .agentEvalCapped, .agentEvalExport, .agentChatEmpty, .agentChatModelPicker, .agentChatModelPicked, .agentChatRunning, .agentChatBackgroundOff, .agentChatStreaming, .agentChatSteerQueued, .agentChatSteerDelivered,
-             .agentChatHistory, .agentChatBanner, .agentChatFailed, .agentChatContextFull, .agentChatUnusable, .agentChatInterrupted, .agentChatRetry, .agentChatAnswer, .agentChatBuiltReply, .agentChatReviewFindings, .agentChatReviewClean, .agentChatCostPartial, .agentChatCostTiny, .agentAsk, .agentAskArrives, .agentNetworkAsk, .agentChatAssets, .agentChatScreenshot, .agentChatWeb, .agentChatAttachments, .agentChatAttachmentsSeen, .agentChatAttachmentsPasted, .agentChatShotDraft, .assets, .assetsAttachments, .networkAccess, .packagesEmpty, .packagesList, .packagesAdding, .packagesError,
+             .agentChatHistory, .agentChatBanner, .agentChatFailed, .agentChatContextFull, .agentChatUnusable, .agentChatInterrupted, .agentChatRetry, .agentChatAnswer, .agentChatBuiltReply, .agentChatReviewFindings, .agentChatReviewClean, .agentChatCostPartial, .agentChatCostTiny, .agentAsk, .agentAskArrives, .agentNetworkAsk, .agentChatAssets, .agentChatScreenshot, .agentChatWeb, .agentChatAttachments, .agentChatAttachmentsSeen, .agentChatAttachmentsPasted, .agentChatShotDraft, .assets, .assetsAttachments, .assetsExpanded, .assetsFolderMenu, .assetsMove, .assetsDeleteFolder, .networkAccess, .packagesEmpty, .packagesList, .packagesAdding, .packagesError,
              .agentAccessory, .agentAccessoryAsk, .agentChats, .agentChatsRename, .agentChatsDelete, .agentNewChatConfirm:
             break
         case .agentSteps, .agentStepsFailed, .agentRunHang:

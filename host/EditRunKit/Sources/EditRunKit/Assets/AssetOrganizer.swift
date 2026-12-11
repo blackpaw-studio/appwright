@@ -85,3 +85,12 @@ public struct AssetOrganizer: Sendable {
         do { return .success(try work()) } catch { return .failure(ToolInputError(error.localizedDescription)) }
     }
 }
+
+extension ProjectStore {
+    /// The folder actions for a project's assets, with its Swift files and executable name for the collision checks.
+    public func assetOrganizer(for id: UUID) throws -> AssetOrganizer {
+        let project = try load(id)
+        return AssetOrganizer(store: assetStore(for: id), swiftFiles: project.fileOrder,
+                              executableName: ModuleName.derive(projectName: project.name, reserved: []))
+    }
+}

@@ -69,7 +69,7 @@ public enum AssetTree {
             guard target != current else { return false }
             if isFolder, target == path || target.hasPrefix(path + "/") { return false }
             return target.split(separator: "/").count + height <= AssetPath.maxDepth
-        }.sorted()
+        }.sorted { pathPrecedes($0, $1) }
     }
 
     /// Whether the root is a destination: only for an item that isn't there already.
@@ -83,12 +83,21 @@ public enum AssetTree {
         return below.map { $0.split(separator: "/").count - base }.max() ?? 0
     }
 
-    static func parentPath(of path: String) -> String? {
+    /// The folder a path is in, or nil at the top level.
+    public static func parentPath(of path: String) -> String? {
         guard let slash = path.lastIndex(of: "/") else { return nil }
         return String(path[..<slash])
     }
 
-    static func lastComponent(_ path: String) -> String { path.split(separator: "/").last.map(String.init) ?? path }
+    /// The last component of a path.
+    public static func lastComponent(_ path: String) -> String { path.split(separator: "/").last.map(String.init) ?? path }
+
+    /// Parents before their children, siblings in natural order: the order a tree lists them in.
+    private static func pathPrecedes(_ a: String, _ b: String) -> Bool {
+        let left = a.split(separator: "/").map(String.init), right = b.split(separator: "/").map(String.init)
+        for (x, y) in zip(left, right) where x != y { return natural(x, y) }
+        return left.count < right.count
+    }
 
     private static func natural(_ a: String, _ b: String) -> Bool { a.localizedStandardCompare(b) == .orderedAscending }
 }
