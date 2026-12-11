@@ -133,6 +133,28 @@ import Testing
         #expect(prompt.contains("made only of .swift files in a flat list (no folders)"))
     }
 
+    @Test func assetExtensionListNamesEveryAllowedKind() {
+        let line = AgentPrompt.system.split(separator: "\n").first { $0.contains("Assets are the project's non-Swift files") }.map(String.init) ?? ""
+        for ext in AssetKind.extensions.keys {
+            #expect(line.contains(ext), "\(ext) is an allowed asset extension, so the Assets line has to list it")
+        }
+    }
+
+    @Test func localizationGuidance() {
+        let prompt = AgentPrompt.system
+        #expect(prompt.contains("Localizable.xcstrings"))
+        #expect(prompt.contains("String(localized:)"))
+        #expect(prompt.contains(#"Text("key")"#))
+        #expect(prompt.contains("stringUnit"))
+        #expect(prompt.contains("plural"))
+        for category in ["zero", "one", "two", "few", "many", "other"] { #expect(prompt.contains(category)) }
+        #expect(prompt.contains("substitutions"))
+        #expect(prompt.contains("device variations"), "the unsupported part of the format is stated")
+        #expect(prompt.contains(".lproj"), "hand-written lproj files are accepted")
+        #expect(prompt.contains("sourceLanguage"))
+        #expect(prompt.contains("Localization:"), "its own section, so the agent finds it")
+    }
+
     @Test func theTargetStatesTheInjectedDeploymentTargetAndAsksForAvailabilityChecks() {
         let prompt = AgentPrompt.system(webSearch: false, build: .init(minOS: "31.4"))
         #expect(prompt.contains("deployment target is iOS 31.4, the newest iOS both this iPhone and the SDK support"))
