@@ -1,6 +1,6 @@
 # Resources: folder assets, localization, package Bundle.module
 
-Status: draft, awaiting Evan's approval
+Status: approved by Evan, 2026-12-10
 
 ## Goal
 
