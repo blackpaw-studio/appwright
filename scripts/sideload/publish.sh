@@ -3,6 +3,7 @@
 #
 # usage: publish.sh <tag> "<release notes>" [--dry-run]
 #        publish.sh --site-only [--dry-run]
+#        publish.sh --github-release-only <v-tag> "<release notes>" [--target <sha>] [--dry-run]
 # Reads the IPA built by `scripts/build-device-ipa.sh <tag>` (work/dist/<Name>-<tag>.ipa).
 # Env (set by the caller, e.g. via `op run --env-file=scripts/sideload/.env.op.local`; never hardcoded):
 #   AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY R2_ENDPOINT SIDELOAD_BUCKET
@@ -16,14 +17,76 @@
 #   SIDELOAD_MAX_VERSIONS  optional; how many versions the source keeps (default: make_source.py's default)
 # The IPA is read from work/dist/<Name>-<tag slug>.ipa, where the slug is the tag with "+" replaced by "-".
 # --dry-run uploads nothing, needs only SIDELOAD_PUBLIC_BASE, and prints the generated source.json.
+# Public tags (v*) also create a GitHub Release with the IPA attached, as the last step, after R2 is fully published.
+# Private sN tags and --site-only never do. A failure there leaves R2 published and prints the command to retry by hand.
+# Before any upload (also in --dry-run) it checks that gh exists, HEAD is on origin/main and no release for the tag exists.
+#   GITHUB_RELEASE_REPO           optional; repo for the release (default blackpaw-studio/appwright)
+#   SIDELOAD_SKIP_GITHUB_RELEASE  optional; set to 1 to skip the GitHub release on a public publish
+# --github-release-only creates just the GitHub release from the work/dist IPA (to backfill an already-published
+# version); --target <sha> tags that commit instead of HEAD. It needs no R2 or SIDELOAD_PUBLIC_BASE settings.
 # On success it rewrites the history file (commit it). Secrets and the prefix are never printed.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 # shellcheck source=lib.sh
 . "$ROOT/scripts/sideload/lib.sh"
 
-SITE_ONLY=0; DRY=0
-if [ "${1:-}" = "--site-only" ]; then
+GH_REPO=${GITHUB_RELEASE_REPO:-blackpaw-studio/appwright}
+
+gh_preflight() {  # gh_preflight <tag> <sha>: fail early unless a release for <tag> at <sha> can be created
+  local tag=$1 sha=$2 out
+  command -v gh >/dev/null || { echo "gh not found; install the GitHub CLI or set SIDELOAD_SKIP_GITHUB_RELEASE=1" >&2; return 1; }
+  git -C "$ROOT" fetch --quiet --no-tags origin main || { echo "git fetch origin main failed" >&2; return 1; }
+  git -C "$ROOT" merge-base --is-ancestor "$sha" origin/main \
+    || { echo "commit $sha is not on origin/main; push it before a public release" >&2; return 1; }
+  if out=$(gh release view "$tag" --repo "$GH_REPO" 2>&1); then
+    echo "a GitHub release for $tag already exists in $GH_REPO" >&2; return 1
+  fi
+  case $out in
+    *"not found"*|*"Not Found"*) ;;
+    *) echo "could not check for an existing release of $tag in $GH_REPO: $out" >&2; return 1 ;;
+  esac
+}
+
+gh_release() {  # gh_release <tag> <sha> <ipa> <name> <version> <build> <notes>; honours $DRY
+  local tag=$1 sha=$2 ipa=$3 name=$4 version=$5 build=$6 notes=$7
+  local cmd=(gh release create "$tag" "$ipa#$name-$version-$build.ipa" --repo "$GH_REPO" --target "$sha" \
+    --title "$name $version ($build)" --notes "$notes")
+  if [ "$DRY" = 1 ]; then
+    printf '[dry-run] would run:'; printf ' %q' "${cmd[@]}"; printf '\n'
+    return 0
+  fi
+  if ! "${cmd[@]}"; then
+    echo "GitHub release FAILED (R2 is already published). Retry by hand:" >&2
+    printf '  scripts/sideload/publish.sh --github-release-only %q %q --target %q\n' "$tag" "$notes" "$sha" >&2
+    return 1
+  fi
+  echo "created GitHub release $tag in $GH_REPO"
+}
+
+SITE_ONLY=0; DRY=0; GH_RELEASE=0; GH_SHA=""
+if [ "${1:-}" = "--github-release-only" ]; then
+  TAG=${2:?tag, e.g. v1.0+47}
+  NOTES=${3:?release notes}
+  shift 3
+  TARGET=""
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --dry-run) DRY=1; shift ;;
+      --target) TARGET=${2:?--target needs a sha}; shift 2 ;;
+      *) echo "usage: publish.sh --github-release-only <tag> \"<notes>\" [--target <sha>] [--dry-run]" >&2; exit 2 ;;
+    esac
+  done
+  case $TAG in v*) ;; *) echo "GitHub releases are for public v* tags only, not $TAG" >&2; exit 2 ;; esac
+  tag_versions "$TAG" >/dev/null
+  GH_SHA=$(git -C "$ROOT" rev-parse --verify "${TARGET:-HEAD}^{commit}") || { echo "unknown commit ${TARGET:-HEAD}" >&2; exit 1; }
+  NAME=$(app_file_name "$ROOT")
+  IPA_SRC="$ROOT/work/dist/$NAME-$(tag_slug "$TAG").ipa"
+  [ -f "$IPA_SRC" ] || { echo "missing $IPA_SRC (run scripts/build-device-ipa.sh $TAG)" >&2; exit 1; }
+  gh_preflight "$TAG" "$GH_SHA"
+  read -r VERSION BUILD < <(tag_versions "$TAG")
+  gh_release "$TAG" "$GH_SHA" "$IPA_SRC" "$NAME" "$VERSION" "$BUILD" "$NOTES"
+  exit 0
+elif [ "${1:-}" = "--site-only" ]; then
   SITE_ONLY=1
   case ${2:-} in "") ;; --dry-run) DRY=1 ;; *) echo "usage: publish.sh --site-only [--dry-run]" >&2; exit 2 ;; esac
 else
@@ -82,6 +145,11 @@ IPA_SRC="$ROOT/work/dist/$NAME-$(tag_slug "$TAG").ipa"
 [ -f "$IPA_SRC" ] || { echo "missing $IPA_SRC (run scripts/build-device-ipa.sh $TAG)" >&2; exit 1; }
 ICON="$ROOT/sideload/icon.png"
 [ -f "$ICON" ] || { echo "missing $ICON" >&2; exit 1; }
+case $TAG in v*) [ "${SIDELOAD_SKIP_GITHUB_RELEASE:-}" = 1 ] || GH_RELEASE=1 ;; esac
+if [ "$GH_RELEASE" = 1 ]; then   # fail before any R2 work, also in dry-run
+  GH_SHA=$(git -C "$ROOT" rev-parse HEAD)
+  gh_preflight "$TAG" "$GH_SHA"
+fi
 fi
 
 if [ "$SITE_ONLY" = 1 ] && [ "$DRY" = 1 ]; then
@@ -104,6 +172,7 @@ SIDELOAD_PUBLIC_BASE="$BASE" python3 -I "$ROOT/scripts/sideload/make_source.py" 
 if [ "$DRY" = 1 ]; then
   echo "[dry-run] nothing uploaded; would put ${LABEL}ipa/$IPA_NAME, ${LABEL}icon.png, $SITE_SUMMARY, then ${LABEL}source.json" >&2
   cat "$WORK/source.json"
+  [ "$GH_RELEASE" = 0 ] || gh_release "$TAG" "$GH_SHA" "$IPA_SRC" "$NAME" "$VERSION" "$BUILD" "$NOTES"
   exit 0
 fi
 fi
@@ -164,3 +233,5 @@ check "$BASE/source.json"
 
 cp "$WORK/versions.json" "$HISTORY"
 echo "published $NAME $VERSION ($BUILD); commit ${HISTORY#"$ROOT"/}"
+
+[ "$GH_RELEASE" = 0 ] || gh_release "$TAG" "$GH_SHA" "$IPA_SRC" "$NAME" "$VERSION" "$BUILD" "$NOTES"
