@@ -8,8 +8,8 @@
 #   AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY R2_ENDPOINT SIDELOAD_BUCKET
 #   SIDELOAD_PUBLIC_BASE   the public base URL; its path, if any, is the object key prefix. The public release is
 #                          https://apps.blackpaw.studio (no prefix); the private test channel is https://pub-….r2.dev/<secret-prefix>
-# Uploads, in order: the IPA, the icon, the site pages (site/privacy.html, site/screenshots/*, site/add/*.html,
-# site/badges/**/*.svg), then (after verifying them) source.json.
+# Uploads, in order: the IPA, the icon, the site pages (site/index.html, site/app-icon.png, site/privacy.html,
+# site/screenshots/*, site/add/*.html, site/badges/**/*.svg), then (after verifying them) source.json.
 # --site-only uploads and verifies just the site pages. It needs no tag or IPA and leaves the IPA, source.json and
 # the history file alone.
 #   SIDELOAD_HISTORY       optional; history file (default sideload/versions.json). The public release uses sideload/versions-public.json.
@@ -49,7 +49,7 @@ LABEL=${PREFIX:+<prefix>/}                # what logs show instead of the prefix
 
 # The site pages, as paths relative to site/ (each is also its object key).
 SITE="$ROOT/site"
-[ -f "$SITE/privacy.html" ] || { echo "missing $SITE/privacy.html" >&2; exit 1; }
+for f in index.html app-icon.png privacy.html; do [ -f "$SITE/$f" ] || { echo "missing $SITE/$f" >&2; exit 1; }; done
 SHOTS=()
 for f in "$SITE"/screenshots/*; do [ -f "$f" ] && SHOTS+=("screenshots/${f##*/}"); done
 [ ${#SHOTS[@]} -gt 0 ] || { echo "no screenshots in $SITE/screenshots" >&2; exit 1; }
@@ -59,7 +59,7 @@ for f in "$SITE"/add/*.html; do [ -f "$f" ] && ADD+=("add/${f##*/}"); done
 BADGES=()
 while IFS= read -r f; do BADGES+=("${f#"$SITE"/}"); done < <(find "$SITE/badges" -type f -name '*.svg' | LC_ALL=C sort)
 [ ${#BADGES[@]} -gt 0 ] || { echo "no badges in $SITE/badges" >&2; exit 1; }
-SITE_FILES=(privacy.html "${SHOTS[@]}" "${ADD[@]}" "${BADGES[@]}")
+SITE_FILES=(index.html app-icon.png privacy.html "${SHOTS[@]}" "${ADD[@]}" "${BADGES[@]}")
 site_type() {  # site_type <file>: the content type for a site file, or fail
   case "${1##*.}" in
     html) echo text/html ;;
@@ -70,7 +70,7 @@ site_type() {  # site_type <file>: the content type for a site file, or fail
   esac
 }
 for f in "${SITE_FILES[@]}"; do site_type "$f" > /dev/null; done
-SITE_SUMMARY="${LABEL}privacy.html, ${#SHOTS[@]} files under ${LABEL}screenshots/, ${#ADD[@]} under ${LABEL}add/, ${#BADGES[@]} under ${LABEL}badges/"
+SITE_SUMMARY="${LABEL}index.html, ${LABEL}app-icon.png, ${LABEL}privacy.html, ${#SHOTS[@]} files under ${LABEL}screenshots/, ${#ADD[@]} under ${LABEL}add/, ${#BADGES[@]} under ${LABEL}badges/"
 
 if [ "$SITE_ONLY" = 0 ]; then
 HISTORY=${SIDELOAD_HISTORY:-sideload/versions.json}; case $HISTORY in /*) ;; *) HISTORY="$ROOT/$HISTORY" ;; esac
@@ -154,7 +154,7 @@ put "$ICON" icon.png image/png
 check "$BASE/ipa/$IPA_NAME" "$(stat -f%z "$WORK/$IPA_NAME")"
 [ "$fail" = 0 ] || { echo "IPA verification failed; source.json NOT uploaded" >&2; exit 1; }
 
-# The public pages the source points at (privacy policy, screenshots) go up and are verified before source.json.
+# The public pages (landing page, privacy policy, screenshots the source points at) go up and are verified before source.json.
 publish_site
 [ "$fail" = 0 ] || { echo "site verification failed; source.json NOT uploaded" >&2; exit 1; }
 
