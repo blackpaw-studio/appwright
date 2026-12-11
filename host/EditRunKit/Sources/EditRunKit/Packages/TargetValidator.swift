@@ -24,6 +24,8 @@ public struct ValidatedTarget: Equatable, Sendable {
     public let includeDirectory: URL?
     /// Header file names under `includeDirectory` (shim only), sorted.
     public let headers: [String]
+    /// The files the target's `resources:` rules put in its resource bundle, sorted by destination.
+    public var resources: [ResolvedResource] = []
 }
 
 /// A product of another package that the closure needs.
@@ -48,7 +50,8 @@ public enum TargetValidator {
     private static let nativeReason = "it has C, C++ or Objective-C code (only Swift packages work)"
 
     /// Validates the closure of targets reachable from the library `products` of `manifest`, whose sources are under `root`.
-    public static func validate(manifest: PackageManifest, root: URL, products: [String]) throws -> ValidatedClosure {
+    public static func validate(manifest: PackageManifest, root: URL, products: [String],
+                                limits: PackageLimits = .standard) throws -> ValidatedClosure {
         var order: [ValidatedTarget] = []
         var external: [ExternalDependency] = []
         var done = Set<String>()
@@ -63,7 +66,7 @@ public enum TargetValidator {
                 throw TargetRejection(target: name, reason: "it isn't declared in Package.swift")
             }
             visiting.append(name)
-            let validated = try validate(target, root: root)
+            let validated = try validate(target, root: root, limits: limits)
             for dependency in target.dependencies {
                 switch dependency {
                 case .target(let local): try visit(local)
@@ -89,7 +92,7 @@ public enum TargetValidator {
 
     // MARK: One target
 
-    private static func validate(_ target: PackageManifest.Target, root: URL) throws -> ValidatedTarget {
+    private static func validate(_ target: PackageManifest.Target, root: URL, limits: PackageLimits) throws -> ValidatedTarget {
         func reject(_ reason: String) -> TargetRejection { TargetRejection(target: target.name, reason: reason) }
         switch target.kind {
         case .regular: break
@@ -102,12 +105,13 @@ public enum TargetValidator {
         }
         if let why = target.settings.unsupported.first { throw reject(why) }
         if target.usesPlugins { throw reject("it uses a build plugin") }
-        if target.hasResources { throw reject("it has resources, and resources aren't supported") }
 
         let directory = try sourceDirectory(of: target, root: root)
         let files = try listFiles(in: directory, target: target)
 
         if files.contains(where: { isResource($0) }) { throw reject("it has resources (asset catalogs, storyboards, shaders), and resources aren't supported") }
+
+        let resources = try TargetResources.resolve(target: target, directory: directory, limits: limits)
 
         let swift = files.filter { ($0 as NSString).pathExtension.lowercased() == "swift" }
         let native = files.filter { nativeExtensions.contains(($0 as NSString).pathExtension.lowercased()) }
@@ -116,9 +120,12 @@ public enum TargetValidator {
         if native.isEmpty && !hasInclude && target.publicHeadersPath == nil && !target.hasCSettings {
             guard !swift.isEmpty else { throw reject("it has no Swift source files") }
             return ValidatedTarget(target: target, kind: .swift, directory: directory,
-                                   sourceFiles: swift.map { directory.appendingPathComponent($0) }, includeDirectory: nil, headers: [])
+                                   sourceFiles: swift.map { directory.appendingPathComponent($0) }, includeDirectory: nil, headers: [],
+                                   resources: resources)
         }
-        return try headerOnlyShim(target, directory: directory, files: files, swift: swift, native: native, reject: reject)
+        var shim = try headerOnlyShim(target, directory: directory, files: files, swift: swift, native: native, reject: reject)
+        shim.resources = resources
+        return shim
     }
 
     private static func headerOnlyShim(_ target: PackageManifest.Target, directory: URL, files: [String], swift: [String], native: [String],
@@ -226,14 +233,14 @@ public enum TargetValidator {
         return files.sorted()
     }
 
-    private static func covered(_ relative: String, by entries: [String]) -> Bool {
+    static func covered(_ relative: String, by entries: [String]) -> Bool {
         entries.contains { entry in
             let e = entry.hasSuffix("/") ? String(entry.dropLast()) : entry
             return relative == e || relative.hasPrefix(e + "/")
         }
     }
 
-    private static func isResource(_ relative: String) -> Bool {
+    static func isResource(_ relative: String) -> Bool {
         let components = relative.components(separatedBy: "/")
         if components.dropLast().contains(where: { c in resourceFolderSuffixes.contains { c.hasSuffix($0) } }) { return true }
         return resourceExtensions.contains((relative as NSString).pathExtension.lowercased())
