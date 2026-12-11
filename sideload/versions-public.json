@@ -1,11 +1,11 @@
 [
   {
     "version": "1.0",
-    "buildVersion": "45",
-    "date": "2026-12-11T00:06:16Z",
-    "localizedDescription": "First public release. Build SwiftUI apps on your iPhone, with an optional AI agent that uses your own API key. Get the iOS SDK from Apple in the app.",
-    "downloadURL": "ipa/Appwright-1.0-45.ipa",
-    "size": 62178846,
+    "buildVersion": "46",
+    "date": "2026-12-11T01:35:02Z",
+    "localizedDescription": "The app no longer includes an email address in its web requests; they now identify the app by its GitHub URL.",
+    "downloadURL": "ipa/Appwright-1.0-46.ipa",
+    "size": 62180686,
     "minOSVersion": "17.0"
   }
 ]
