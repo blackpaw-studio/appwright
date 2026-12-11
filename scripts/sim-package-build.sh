@@ -53,7 +53,7 @@ for x in r["rows"]:
     print(f'{x["project"]:8} {x["build"]:11} {x["status"]:10} {x["milliseconds"]:>7.0f} ms  compiled packages: {x["compiledModules"] or "none"}{skipped}')
 for e in r["errors"]: print("ERROR", e)
 failures = list(r["errors"])
-expected = {"wordkit": ["TallyCore", "WordCore", "WordKit"], "real": ["RealModule"]}
+expected = {"wordkit": ["TallyCore", "WordCore", "WordKit"], "real": ["RealModule"], "greet": ["GreetKit"]}
 for project, modules in expected.items():
     cold, same, edit = (rows.get((project, b)) for b in ("cold", "unchanged", "after-edit"))
     if not (cold and same and edit): failures.append(f"{project}: builds missing"); continue
@@ -75,6 +75,27 @@ run_guest() {  # run_guest <file> <expected stdout fragment>
     *) echo "PACKAGE BUILD FAIL ($1: marker missing)"; exit 1 ;;
   esac
 }
+# GreetKit has resources: the packaged .app must carry its bundle (the guest itself needs an .app around it to run).
+python3 - "$OUT/greet-app" <<'PY'
+import os, plistlib, sys
+app = sys.argv[1]
+bundle = os.path.join(app, "GreetKit_GreetKit.bundle")
+failures = []
+for rel in ("Info.plist", "greeting.txt", "en.lproj/Localizable.strings", "fr.lproj/Localizable.strings"):
+    if not os.path.isfile(os.path.join(bundle, rel)): failures.append(f"GreetKit_GreetKit.bundle/{rel} is missing")
+if not failures:
+    info = plistlib.load(open(os.path.join(bundle, "Info.plist"), "rb"))
+    if not info.get("CFBundleIdentifier", "").endswith(".GreetKit.GreetKit"): failures.append(f'bundle id {info.get("CFBundleIdentifier")}')
+    if info.get("CFBundlePackageType") != "BNDL": failures.append("bundle is not BNDL")
+    if info.get("CFBundleDevelopmentRegion") != "en": failures.append(f'bundle region {info.get("CFBundleDevelopmentRegion")}')
+    if open(os.path.join(bundle, "greeting.txt")).read().strip() != "Hello from GreetKit": failures.append("greeting.txt differs")
+app_info = plistlib.load(open(os.path.join(app, "Info.plist"), "rb"))
+if "CFBundleLocalizations" in app_info: failures.append(f'the package bundle leaked languages into the app: {app_info["CFBundleLocalizations"]}')
+if failures:
+    print("PACKAGE BUILD FAIL (greet app)"); [print(" -", f) for f in failures]; sys.exit(2)
+print("greet app: GreetKit_GreetKit.bundle laid out (Info.plist, greeting.txt, en/fr tables); app plist has no package languages")
+PY
+
 run_guest wordkit-out "WORDKIT-OK 8 words, 5 unique, top: and,the"
 run_guest real-out "REAL-OK 1.4142135623730951 2.718281828459045 0.7853981633974483 1024.0"
 echo "PACKAGE BUILD PASS"

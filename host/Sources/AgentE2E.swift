@@ -57,6 +57,8 @@ final class AgentE2EScenario: ScriptedScenario {
         let imageBlocksInFirstRequest: Int
         let screenshot: AgentE2EScreenshotEvidence
         let packages: AgentE2EPackageEvidence
+        /// The folder asset, compiled catalog and package resource bundle found in the last packaged `.app`.
+        let resources: AgentE2EResourcesEvidence
         /// `rename_app` evidence: the saved project name and whether the feed has the "Renamed to" row.
         let renamedProjectName: String?
         let sawRenamedRow: Bool
@@ -342,6 +344,10 @@ final class AgentE2EScenario: ScriptedScenario {
             downloads: record?.downloads ?? [], expectedDownloads: Script.expectedDownloads,
             assetsWritten: record?.assetsWritten ?? [])
         let packageResult = packageEvidence(record, log: session?.chat.thread?.requests.first?.log)
+        let resourcesResult = AgentE2EResourcesEvidence.inspect(
+            app: URL(fileURLWithPath: model.lastOutcome?.guest?.appPath ?? "/nonexistent"), expectedDeck: Data(Script.deckFolder.utf8),
+            compiledNames: packageResult.compiledNames,
+            greetKitPinned: record?.packages?.contains { $0.url.lowercased() == Script.greetKitURL.lowercased() } == true)
         var verdict = AgentE2EVerdict.evaluate(
             builds: builds, outcome: record?.outcome ?? "no run record", failedBuilds: record?.failedBuilds ?? -1,
             launchCount: probe.launchCount, postRequestLaunches: postRequestLaunches,
@@ -350,7 +356,7 @@ final class AgentE2EScenario: ScriptedScenario {
             webReads: record?.webReads?.count, webSearches: record?.webSearches?.count,
             events: found.map { Self.progressEvents(in: $0.folder) } ?? [], assets: evidence,
             checkIndicator: checkIndicator, liveProgress: live, attachments: attachmentEvidence,
-            screenshot: screenshotEvidence(record), packages: packageResult)
+            screenshot: screenshotEvidence(record), packages: packageResult, resources: resourcesResult)
         let savedName = session.flatMap { try? store.load($0.projectID).displayName }
         let sawRenamedRow = (session?.chat.thread?.requests.first?.log ?? []).contains { $0.kind == .renamedApp(name: Script.renamedTo) }
         if savedName != Script.renamedTo { verdict.reasons.append("rename_app left the project named \(savedName ?? "nil"), expected \(Script.renamedTo)"); verdict.pass = false }
@@ -387,7 +393,7 @@ final class AgentE2EScenario: ScriptedScenario {
                             assetsWritten: record?.assetsWritten ?? [], checkIndicator: checkIndicator,
                             liveProgress: live, attachments: record?.attachments ?? [],
                             addedToApp: record?.addedToApp ?? [], imageBlocksInFirstRequest: imageBlocksInFirstRequest(),
-                            screenshot: screenshotEvidence(record), packages: packageResult,
+                            screenshot: screenshotEvidence(record), packages: packageResult, resources: resourcesResult,
                             renamedProjectName: savedName, sawRenamedRow: sawRenamedRow, grepResult: grepResult,
                             notesOnDisk: notesOnDisk, sawNotesRow: sawNotesRow, newChatSawNotes: newChatSawNotes)
         let encoder = JSONEncoder()
@@ -709,6 +715,64 @@ private enum Script {
 
     """
 
+    /// P-16 resources: a folder asset, a string catalog (a greeting and a plural, in en and fr) and a package with a resource bundle.
+    static let deckFolderPath = "Decks/deck.json"
+    static let deckFolder = #"["a","b","c","d","e"]"#
+    static let catalogName = "Localizable.xcstrings"
+    static let catalog = #"""
+    {
+      "sourceLanguage" : "en",
+      "strings" : {
+        "greeting" : { "localizations" : {
+          "en" : { "stringUnit" : { "state" : "translated", "value" : "Hello" } },
+          "fr" : { "stringUnit" : { "state" : "translated", "value" : "Bonjour" } } } },
+        "%lld items" : { "localizations" : {
+          "en" : { "variations" : { "plural" : {
+            "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld item" } },
+            "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld items" } } } } },
+          "fr" : { "variations" : { "plural" : {
+            "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld élément" } },
+            "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld éléments" } } } } } } }
+      },
+      "version" : "1.0"
+    }
+    """#
+    static let resourceProbeName = "ResourceProbe.swift"
+    static let resourceProbe = """
+    import SwiftUI
+
+    struct ResourceProbe: View {
+        private let deckCount: Int = {
+            guard let url = Bundle.main.url(forResource: "deck", withExtension: "json", subdirectory: "Decks"),
+                  let data = try? Data(contentsOf: url),
+                  let decoded = try? JSONDecoder().decode([String].self, from: data) else { return 0 }
+            return decoded.count
+        }()
+
+        var body: some View {
+            VStack {
+                Text("greeting")
+                Text("\\(deckCount) cards in Decks")
+                Text(String(localized: "\\(deckCount) items"))
+            }
+        }
+    }
+
+    """
+    static let greetKitURL = "https://github.com/appwright-fixtures/GreetKit"
+    static let greetProbeName = "GreetProbe.swift"
+    static let greetProbe = """
+    import SwiftUI
+    import GreetKit
+
+    struct GreetProbe: View {
+        var body: some View {
+            Text("GREETKIT-OK \\(Greeter.greeting) \\(Greeter.localizedHello) \\(greetKitLinkedMarker)")
+        }
+    }
+
+    """
+
     static let editCallID = "e3"
     static let screenshotCallID = "s1"
     static let grepCallID = "gr1"
@@ -748,6 +812,19 @@ private enum Script {
              usage: TokenUsage(input: 3_800, output: 420, cacheRead: 2_400)),
         turn([write("w7", reminderName, reminderSwift), write("w6", "ContentView.swift", editedPackageContentView), build("b6")],
              usage: TokenUsage(input: 3_900, output: 60, cacheRead: 2_400)),
+        // Resources: a folder asset and a string catalog, used by an app edit (no package compile).
+        turn([writeAsset("r1", deckFolderPath, deckFolder), writeAsset("r2", catalogName, catalog),
+              write("w8", resourceProbeName, resourceProbe),
+              editFile("e8", "ContentView.swift", old: "ReminderButton()", new: "ReminderButton()\n                ResourceProbe()"),
+              build("b7")],
+             usage: TokenUsage(input: 3_920, output: 700, cacheRead: 2_400)),
+        // A package with resources: the build compiles it and lays out its resource bundle.
+        turn([call("k2", "add_package", JSONValue.object(["url": .string(greetKitURL), "version": .string("from: 1.0.0")]).serialized())],
+             usage: TokenUsage(input: 3_930, output: 60, cacheRead: 2_400)),
+        turn([write("w9", greetProbeName, greetProbe),
+              editFile("e9", "ContentView.swift", old: "ResourceProbe()", new: "ResourceProbe()\n                GreetProbe()"),
+              build("b8")],
+             usage: TokenUsage(input: 3_935, output: 160, cacheRead: 2_400)),
         // The agent keeps project notes: the file, the feed row and a new chat's first message must all show them.
         turn([call(notesCallID, "update_notes", JSONValue.object(["contents": .string(notesText)]).serialized())],
              usage: TokenUsage(input: 3_940, output: 40, cacheRead: 2_400)),

@@ -86,9 +86,11 @@ public enum AgentE2EVerdict {
                                 liveProgress: AgentE2ELiveProgress? = nil,
                                 attachments: AgentE2EAttachmentEvidence? = nil,
                                 screenshot: AgentE2EScreenshotEvidence? = nil,
-                                packages: AgentE2EPackageEvidence? = nil) -> (pass: Bool, reasons: [String]) {
+                                packages: AgentE2EPackageEvidence? = nil,
+                                resources: AgentE2EResourcesEvidence? = nil) -> (pass: Bool, reasons: [String]) {
         var reasons: [String] = []
-        let expected = packages != nil ? AgentE2EPackageEvidence.expectedBuilds : assets == nil ? expectedBuilds : expectedBuildsWithAssets
+        let base = packages != nil ? AgentE2EPackageEvidence.expectedBuilds : assets == nil ? expectedBuilds : expectedBuildsWithAssets
+        let expected = base + (resources != nil ? AgentE2EResourcesEvidence.extraBuilds : 0)
         if builds.count != expected {
             reasons.append("\(builds.count) builds ran, expected \(expected)")
         }
@@ -124,18 +126,19 @@ public enum AgentE2EVerdict {
         else if launchCount != expectedLaunches {
             reasons.append("\(launchCount) launches, expected \(expectedLaunches) (the final check\(screenshot == nil ? "" : " and the screenshot run")): an agent build launched before it")
         }
-        if let assets { reasons += assetReasons(builds: builds, assets: assets) }
+        if let assets { reasons += assetReasons(builds: builds, assets: assets, extraWrites: resources != nil ? AgentE2EResourcesEvidence.writtenNames : []) }
         if let checkIndicator { reasons += checkIndicator.reasons }
         if let liveProgress { reasons += liveProgress.reasons }
         if let attachments { reasons += attachments.reasons }
         if let screenshot { reasons += screenshot.reasons }
         if let packages { reasons += packages.reasons + packageBuildReasons(builds) }
+        if let resources { reasons += resources.reasons + resourceBuildReasons(builds) }
         return (reasons.isEmpty, reasons)
     }
 
     /// Build 5 is the first with packages, so it compiles them; build 6 changes only the app, so it compiles none (or skips).
     private static func packageBuildReasons(_ builds: [AgentE2EBuild]) -> [String] {
-        guard builds.count == AgentE2EPackageEvidence.expectedBuilds else { return [] }
+        guard builds.count >= AgentE2EPackageEvidence.expectedBuilds else { return [] }
         var reasons: [String] = []
         if builds[4].compiledPackages?.isEmpty != false {
             reasons.append("build 5 added packages but compiled no packages (\(describe(builds[4].compiledPackages)))")
@@ -147,9 +150,24 @@ public enum AgentE2EVerdict {
         return reasons
     }
 
+    /// Build 7 edits only the app (folder asset and catalog), so it compiles no packages; build 8 adds GreetKit and compiles it.
+    private static func resourceBuildReasons(_ builds: [AgentE2EBuild]) -> [String] {
+        let first = AgentE2EPackageEvidence.expectedBuilds
+        guard builds.count == first + AgentE2EResourcesEvidence.extraBuilds else { return [] }
+        var reasons: [String] = []
+        let seventh = builds[first], eighth = builds[first + 1]
+        if !seventh.succeeded { reasons.append("build 7 (folder asset and catalog) failed") }
+        else if seventh.compiledPackages?.isEmpty != true { reasons.append("build 7 changed only the app but compiled packages (\(describe(seventh.compiledPackages)))") }
+        if !eighth.succeeded { reasons.append("build 8 (GreetKit) failed") }
+        else if eighth.compiledPackages?.contains(AgentE2EResourcesEvidence.packageName) != true {
+            reasons.append("build 8 added GreetKit but didn't compile it (\(describe(eighth.compiledPackages)))")
+        }
+        return reasons
+    }
+
     private static func describe(_ names: [String]?) -> String { names.map { $0.isEmpty ? "none" : $0.joined(separator: ", ") } ?? "unreadable" }
 
-    private static func assetReasons(builds: [AgentE2EBuild], assets: AgentE2EAssetEvidence) -> [String] {
+    private static func assetReasons(builds: [AgentE2EBuild], assets: AgentE2EAssetEvidence, extraWrites: [String]) -> [String] {
         var reasons: [String] = []
         if builds.count >= expectedBuildsWithAssets {
             if builds[2].compileSkipped != false {
@@ -171,8 +189,9 @@ public enum AgentE2EVerdict {
         if assets.downloads != assets.expectedDownloads {
             reasons.append("agent.json downloads were \(assets.downloads.map { "\($0.name)@\($0.host)" }), expected \(assets.expectedDownloads.map { "\($0.name)@\($0.host)" })")
         }
-        if assets.assetsWritten.count != expectedAssetWrites || assets.assetsWritten.contains(where: { $0.name != "data.json" }) {
-            reasons.append("agent.json assetsWritten was \(assets.assetsWritten.map(\.name)), expected data.json twice")
+        let expectedWrites = (["data.json", "data.json"] + extraWrites).sorted()
+        if assets.assetsWritten.map(\.name).sorted() != expectedWrites {
+            reasons.append("agent.json assetsWritten was \(assets.assetsWritten.map(\.name)), expected \(expectedWrites)")
         }
         return reasons
     }

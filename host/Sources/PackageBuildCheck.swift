@@ -59,6 +59,14 @@ enum PackageBuildCheck {
              """,
              pins: [Pin(owner: "apple", repo: "swift-numerics", tag: "1.1.1", fixture: "swift-numerics", products: ["RealModule"], dependencies: [])],
              roots: ["swift-numerics"]),
+        // A package with resources: its `Bundle.module` accessor is compiled in and its bundle is laid out in the packaged
+        // app. The guest isn't run (it needs an .app around it), so the script checks the .app's layout instead.
+        Case(name: "greet", source: """
+             import GreetKit
+             print("GREETKIT-OK \\(Greeter.greeting) \\(Greeter.localizedHello)")
+             """,
+             pins: [Pin(owner: "appwright-fixtures", repo: "greetkit", tag: "1.0.0", fixture: "GreetKit", products: ["GreetKit"], dependencies: [])],
+             roots: ["greetkit"]),
     ]
 
     static func start(documents: URL) {
@@ -110,6 +118,7 @@ enum PackageBuildCheck {
                     }
                     if build == "after-edit", let dir = outcome.runDirectoryURL {
                         try? fm.copyItem(at: dir.appendingPathComponent("out"), to: out.appendingPathComponent("\(item.name)-out"))
+                        if let app = outcome.guest?.appPath { try? fm.copyItem(at: URL(fileURLWithPath: app), to: out.appendingPathComponent("\(item.name)-app")) }
                     }
                 }
             } catch {

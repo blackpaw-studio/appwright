@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the source archives the agent e2e's stub GitHub serves: host/Resources/E2E/Packages/<Repo>-<tag>.tar.gz, each with
 # a single `<Repo>-<tag>/` root like GitHub's codeload archives. WordKit needs TallyKit from 1.0.0, and TallyKit has three
-# tags (1.0.0, 1.1.0, 2.0.0), so the resolver must pick 1.1.0.
+# tags (1.0.0, 1.1.0, 2.0.0), so the resolver must pick 1.1.0. GreetKit has resources (a text file and en/fr strings).
 #
 # usage: make-package-fixtures.sh
 set -euo pipefail
@@ -25,3 +25,4 @@ pack WordKit 1.0.0
 pack TallyKit 1.0.0
 pack TallyKit 1.1.0
 pack TallyKit 2.0.0
+pack GreetKit 1.0.0
