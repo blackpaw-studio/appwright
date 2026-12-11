@@ -1,0 +1,25 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "both" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Both" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Les deux" } }
+      }
+    },
+    "englishOnly" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "English only" } }
+      }
+    },
+    "noLocalizations" : { "extractionState" : "manual" },
+    "untranslated" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Todo" } },
+        "fr" : { "stringUnit" : { "state" : "new", "value" : "" } },
+        "de" : { "stringUnit" : { "state" : "new" } }
+      }
+    }
+  },
+  "version" : "1.0"
+}
