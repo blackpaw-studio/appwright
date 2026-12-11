@@ -14,7 +14,8 @@ public enum BuildFailureMapping {
         case .compiledOutputClash(let catalog, let output, let existing):
             let hand = existing == output ? "the hand-written file \(existing)" : "the hand-written file \(existing) (same path, different case)"
             return [diagnostic(file: catalog, message: "\(catalog) compiles to \(output), which clashes with \(hand). Delete one of them.")]
-        case .assetClashesWithBundle, .invalidAssetPath: return nil
+        case .assetClashesWithBundle, .invalidAssetPath, .invalidResourcePath, .unreadableResource, .duplicateResourceBundle,
+             .packageResources: return nil
         }
     }
 

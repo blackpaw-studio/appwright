@@ -300,7 +300,7 @@ struct BuildPipeline: Sendable {
                     try GuestPackager().package(executable: runDir.appendingPathComponent("out"), spec: spec,
                                                 assets: store.assetStore(for: projectID).list().map {
                                                     ($0.name, store.assetStore(for: projectID).directory.appendingPathComponent($0.name))
-                                                }, into: runDir)
+                                                }, resourceBundles: plan.resourceBundles, into: runDir)
                 }
             }
             phases.append(PhaseTiming(phase: .package, milliseconds: packaged.milliseconds))

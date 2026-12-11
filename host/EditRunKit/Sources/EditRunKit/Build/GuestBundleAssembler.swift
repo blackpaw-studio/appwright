@@ -17,11 +17,22 @@ public enum GuestBundleAssembler {
         case catalog(CatalogError)
         /// A catalog's compiled output would overwrite a hand-written file at the same path.
         case compiledOutputClash(catalog: String, output: String, existing: String)
+        /// A package resource file whose path isn't safe to write into a bundle.
+        case invalidResourcePath(bundle: String, path: String)
+        /// A package resource that isn't a plain file on disk.
+        case unreadableResource(bundle: String, path: String)
+        case duplicateResourceBundle(String)
+        /// A package's resources that don't compile (a bad string catalog). The package is at fault, so the agent can't fix it.
+        case packageResources(bundle: String, reason: String)
         public var errorDescription: String? {
             switch self {
             case .catalog(let error): error.errorDescription
             case .compiledOutputClash(let catalog, let output, let existing):
                 "\(catalog) compiles to \(output), which clashes with \(existing). Delete one of them."
+            case .invalidResourcePath(let bundle, let path): "\(bundle) has a resource path that can't go in an app bundle: \(path)."
+            case .unreadableResource(let bundle, let path): "\(bundle) has a resource that isn't a plain file: \(path)."
+            case .packageResources(let bundle, let reason): "\(bundle) has resources that can't be packaged: \(reason)"
+            case .duplicateResourceBundle(let name): "Two packages would both produce \(name)."
             case .assetClashesWithBundle(let name): "The asset \(name) would overwrite a file the app bundle needs."
             case .invalidAssetPath(let path): "The asset path \"\(path)\" is not valid inside an app bundle."
             }
@@ -30,11 +41,13 @@ public enum GuestBundleAssembler {
 
     /// Replaces any bundle already at `app`. Assets are cloned (`copyItem` clones on APFS), never moved, to the same
     /// relative path under `app`; string catalogs are compiled to `.lproj` tables instead (see `GuestBundleLocalization`).
+    /// Each of `resourceBundles` goes to `app/<Package>_<Target>.bundle`, with an identifier under the app's own.
     /// The plist is serialized last, once the languages in the bundle are known: it gains `CFBundleDevelopmentRegion`
     /// (unless the caller set one) and, when any `.lproj` exists, `CFBundleLocalizations`.
     @discardableResult
     public static func assemble(executable: URL, executableName: String, infoPlist: [String: Any],
-                                assets: [(path: String, url: URL)], into app: URL) throws -> PackagedAssets {
+                                assets: [(path: String, url: URL)], resourceBundles: [ResourceBundleSpec] = [],
+                                into app: URL) throws -> PackagedAssets {
         let fm = FileManager.default
         // Defence in depth: the store and `AssetPath` already refuse these, but this is what writes into the `.app`.
         for asset in assets {
@@ -45,6 +58,7 @@ public enum GuestBundleAssembler {
             if AssetPath.isReservedTopLevel(parts[0], executableName: executableName) { throw Failure.assetClashesWithBundle(asset.path) }
         }
         let localization = try GuestBundleLocalization.compile(assets: assets)
+        let appBundleID = (infoPlist["CFBundleIdentifier"] as? String) ?? ""
         try? fm.removeItem(at: app)
         try fm.createDirectory(at: app, withIntermediateDirectories: true)
         let exe = app.appendingPathComponent(executableName)
@@ -64,6 +78,7 @@ public enum GuestBundleAssembler {
             try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
             try output.data.write(to: target)
         }
+        try GuestBundleResources.lay(resourceBundles, into: app, appBundleID: appBundleID, executableName: executableName)
         var info = infoPlist
         if info["CFBundleDevelopmentRegion"] == nil { info["CFBundleDevelopmentRegion"] = localization.developmentRegion }
         let languages = GuestBundleLocalization.languages(in: app)

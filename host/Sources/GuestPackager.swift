@@ -56,12 +56,14 @@ struct GuestPackager: Sendable {
         return mode == .fixed ? base : "\(base).b\(buildNumber)"
     }
 
-    func package(executable: URL, spec: GuestSpec, assets: [(path: String, url: URL)] = [], into directory: URL) throws -> GuestPackage {
+    func package(executable: URL, spec: GuestSpec, assets: [(path: String, url: URL)] = [],
+                 resourceBundles: [ResourceBundleSpec] = [], into directory: URL) throws -> GuestPackage {
         let clock = ContinuousClock()
         let start = clock.now
         let app = directory.appendingPathComponent("\(spec.name).app")
         let packaged = try GuestBundleAssembler.assemble(executable: executable, executableName: spec.name,
-                                                         infoPlist: Self.infoPlist(spec: spec), assets: assets, into: app)
+                                                         infoPlist: Self.infoPlist(spec: spec), assets: assets,
+                                                         resourceBundles: resourceBundles, into: app)
         let elapsed = start.duration(to: clock.now)
         return GuestPackage(
             bundleId: spec.bundleId, bundleIdMode: spec.bundleIdMode, buildNumber: spec.buildNumber, appName: spec.name,
