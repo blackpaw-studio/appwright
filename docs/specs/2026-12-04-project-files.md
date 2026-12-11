@@ -68,4 +68,4 @@ A project can hold non-Swift files (images, JSON, CSV, audio, video, fonts and C
   - One real download smoke of a small public-domain image over https, with no Claude call.
 - **Live (Haiku, within budget):** "make a flashcard app with a JSON deck". The agent writes the JSON as an asset and loads it.
 - **Device (Evan):** ask for an app that uses a downloaded image or sound. Check it works and the Assets section shows it.
-- **Done:** a RESULTS.md section covering the smoke, the cost and the device verdict.
+- **Done:** a docs/history/RESULTS.md section covering the smoke, the cost and the device verdict.

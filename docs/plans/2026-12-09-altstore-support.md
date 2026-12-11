@@ -2,7 +2,7 @@
 
 **Key findings that shape the plan**
 - **p12 validation exists already.** `SigningCertificateValidator.validate` (`EditRunKit/Runtime/SigningCertificateValidator.swift:16`) uses an injected `readTeamId`; the live one is LiveContainer's ZSign/OpenSSL reader (`RuntimeServices.swift:44`). Reuse it: its `readTeamId` closure is the "injectable importer seam".
-  - **Do not use `SecPKCS12Import`.** It rejects SideStore's export (errSecDecode, `RESULTS.md:763-771`).
+  - **Do not use `SecPKCS12Import`.** It rejects SideStore's export (errSecDecode, `docs/history/RESULTS.md:763-771`).
   - ZSign returns nil for both a wrong password and a non-p12 file. A cheap PFX shape check (below) tells them apart.
 - **The gate and coordinator** (`CertificateImportGate`, `CertificateImportCoordinator`) already split claim → detached validation → `complete` → save. The file path reuses `complete()`.
 - **The keychain is host-only** (`KeychainCertificateStore.swift`) and has no tests. Migration logic moves into EditRunKit behind a seam.

@@ -1,6 +1,6 @@
 # Stage 6: run full guest apps ourselves (embedded LiveContainer runtime)
 
-Owner: Evan. Created 2026-12-04. Builds on Stages 3–5 (`RESULTS.md`).
+Owner: Evan. Created 2026-12-04. Builds on Stages 3–5 (`docs/history/RESULTS.md`).
 
 ## Goal
 Build & Run and the agent's handoff launch the compiled app inside OnDeviceSwift itself. A separate
@@ -99,5 +99,5 @@ setting are no longer needed. Guests are full `@main` SwiftUI apps, as they are 
     4. Ask the agent for one follow-up.
     5. Crash a guest deliberately.
     6. Share all runs.
-- **Done:** a RESULTS.md "Stage 6" section covering the Phase 0 verdict, edit→run time against
+- **Done:** a docs/history/RESULTS.md "Stage 6" section covering the Phase 0 verdict, edit→run time against
   Stage 3's 11–18 s, App IDs used, crash isolation, and the device verdict.

@@ -7,7 +7,7 @@ Measure how often the agent turns a prompt into an app that builds **and runs**,
 - `EvalRunner` runs 10 fixed prompts (`EvalPrompts.swift`) in fresh projects on the device. It is started from Settings → Developer Tools → Run Eval.
 - It passes no `runApp`, so the agent can't run the app and the final launch check never happens.
 - `EvalResult` records only compiled / build attempts / turns / usage / cost / seconds. A clean build that crashes at launch counts as a pass.
-- It has never been run (RESULTS.md:682).
+- It has never been run (docs/history/RESULTS.md:682).
 
 ## Changes
 1. **Run like a real chat.** EvalRunner passes `runApp` (`AgentKit.appRunner`). The agent gets the same tools as a user chat, including `run`, and its existing final check runs.
@@ -21,7 +21,7 @@ Measure how often the agent turns a prompt into an app that builds **and runs**,
    - a model picker (default: the chat's model);
    - a budget cap in USD (default $25). The eval stops before starting a run once spent ≥ cap, and records the remaining runs as skipped.
 4. **Summary.** Adds pass rate, launch rate and crash count, and per-prompt pass counts across repetitions (e.g. "Tic-tac-toe 2/3").
-5. **Export.** An "Export Results" button shares a zip with `eval.json`, each run's final screenshot and `agent.json`. Evan sends it to me through Leo Chat, and I judge the screenshots against the prompts and write the baseline into RESULTS.md.
+5. **Export.** An "Export Results" button shares a zip with `eval.json`, each run's final screenshot and `agent.json`. Evan sends it to me through Leo Chat, and I judge the screenshots against the prompts and write the baseline into docs/history/RESULTS.md.
    - No model-based screenshot judge in v1. It adds cost and its own error rate; a human/orchestrator pass over 30 screenshots is enough for a baseline.
 6. **Live view.** The eval screen shows the current prompt and repetition, the running cost against the cap, and Stop.
 

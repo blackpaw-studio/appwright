@@ -1,7 +1,7 @@
 # Plan — Spike 1: in-process Swift toolchain on iOS
 
-Spec (source of truth): `SPIKE.md`. TDD exception: feasibility prototype; each step's exit check is the verification.
-Layout: `samples/`, `scripts/`, `host/` (XcodeGen app), `notes/` (arg lists, file lists, patch tally), `patches/`, `work/` (gitignored: src/, build/{host,iossim,ios}/, dist/), `RESULTS.md`.
+Spec (source of truth): `docs/history/SPIKE.md`. TDD exception: feasibility prototype; each step's exit check is the verification.
+Layout: `samples/`, `scripts/`, `host/` (XcodeGen app), `notes/` (arg lists, file lists, patch tally), `patches/`, `work/` (gitignored: src/, build/{host,iossim,ios}/, dist/), `docs/history/RESULTS.md`.
 Commit after every step. **[heavy-bg]** = run as `heavy <cmd>` with Bash `run_in_background`.
 
 ## Settled decisions
@@ -38,7 +38,7 @@ Kill: log every patch in the tally. CMake edits + ~10 small `#if` guards = allow
 
 **11. Device IPA → stop, hand to Evan.** Primary (SideStore): `xcodebuild … -sdk iphoneos archive CODE_SIGNING_ALLOWED=NO` → Payload/ → `codesign -f -s - --entitlements host/OnDeviceSwift.entitlements` → zip `work/dist/OnDeviceSwift-sidestore.ipa`. SideStore re-signs with Evan's team; result.json shows whether the memory entitlement survived. Optional Ad Hoc: no Apple Development cert on host → Apple Distribution `1F32BFA7DB732B508FB1BBB1DC32678EF946D854`, team 52M9C6892K, Manual; needs Ad Hoc profile with Evan's UDID + capability (ASC API changes his account → ask first). Orchestrator posts IPA + instructions.
 
-**12. RESULTS.md.** Go/no-go vs each kill criterion; what worked (tag, approach, patch tally, Swift-in-Swift status, lld); sizes (xcframework, app growth, slice per platform, cold cache); time + peak memory table {hello,app}×{cold,warm}×{Mac,sim,device}; spawn probe errno sim/device; output verification evidence; blockers; stage-2 recommendation (prebuilt/explicit module cache, zsign, LiveContainer, process-per-compile isolation).
+**12. docs/history/RESULTS.md.** Go/no-go vs each kill criterion; what worked (tag, approach, patch tally, Swift-in-Swift status, lld); sizes (xcframework, app growth, slice per platform, cold cache); time + peak memory table {hello,app}×{cold,warm}×{Mac,sim,device}; spawn probe errno sim/device; output verification evidence; blockers; stage-2 recommendation (prebuilt/explicit module cache, zsign, LiveContainer, process-per-compile isolation).
 
 ## Long jobs
 heavy-bg: 3, 5, 10 (and 8 if link > ~2 min). Step 2 long network job. 1 ∥ 2; 10 overlaps 6–9.

@@ -249,7 +249,7 @@ Paths: `ERK = host/EditRunKit/Sources/EditRunKit`, `ERKT = host/EditRunKit/Tests
   - `scripts/sim-assets-probe.sh`;
   - integration gate: the full `cd host/EditRunKit && swift test` and `heavy scripts/sim-agent-chat-e2e.sh`.
 
-## Step 12: RESULTS.md (after the orchestrator's live Haiku run and Evan's device pass)
+## Step 12: docs/history/RESULTS.md (after the orchestrator's live Haiku run and Evan's device pass)
 - A section covering:
   - the smoke result;
   - the e2e verdict, including build time for the compile-skip run against a full build;

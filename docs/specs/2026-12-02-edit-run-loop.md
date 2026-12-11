@@ -1,6 +1,6 @@
 # Stage 3: edit→run loop
 
-Owner: Evan. Created 2026-12-02. Builds on spikes 1, 2a and 2b (`RESULTS.md`, all GO).
+Owner: Evan. Created 2026-12-02. Builds on spikes 1, 2a and 2b (`docs/history/RESULTS.md`, all GO).
 
 ## Goal
 On the iPhone, edit a small multi-file SwiftUI project in-app, tap **Build & Run**, and see
@@ -75,5 +75,5 @@ server across sessions, and footprint growth.
   3. Report taps per iteration, whether a Replace prompt appears, and whether auto-launch
      fires.
   4. Send "Share all runs".
-- **Done:** a RESULTS.md "Stage 3" section with taps per iteration, per-iteration time
+- **Done:** a docs/history/RESULTS.md "Stage 3" section with taps per iteration, per-iteration time
   (edit → guest UI), footprint over 10 builds, and the bundle-ID mode verdict.

@@ -60,4 +60,4 @@ questions before writing code (a short brainstorm); on follow-ups it asks only w
   dark. One live Haiku smoke on a vague prompt ("make me a habit tracker") to check that it asks before
   writing, within the $5 budget.
 - **Device (Evan):** New with Agent with a vague idea; answer the questions (one "You decide"); a follow-up.
-- **Done:** a RESULTS.md section with ask rate on the smoke, the cost, and the device verdict.
+- **Done:** a docs/history/RESULTS.md section with ask rate on the smoke, the cost, and the device verdict.

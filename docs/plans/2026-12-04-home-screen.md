@@ -154,7 +154,7 @@ Failing tests: the three spec cases, plus the fallback for apps installed before
 **D6. Startup sweep.**
 - Runs once, in the root's `.task`, behind the UserDefaults flag `appsHome.orphanSweep.v1`, which is set only after the sweep succeeds.
 - Skipped in `-ui-demo`.
-- Writes `runs/<stamp>-orphan-sweep/result.json` with the counts, so Share All Runs carries them into `RESULTS.md`.
+- Writes `runs/<stamp>-orphan-sweep/result.json` with the counts, so Share All Runs carries them into `docs/history/RESULTS.md`.
 
 **D7. UI demo scenes and screenshots.**
 - `-ui-demo apps-grid` (5 seeded installed apps, one shown as running), `apps-empty` and `edit-icon`.
@@ -200,7 +200,7 @@ This chunk overlaps with agent-questions; see Risks.
 - Regenerate the project with `xcodegen generate`.
 - Run all four simulator scripts under `heavy` in the background: `sim-e2e`, `sim-agent-e2e`, `sim-agent-chat-e2e`, `sim-home-e2e`. Then the screenshot script.
 - Hand off to Evan for the device checklist in the spec.
-- Add a `RESULTS.md` section with tap → first-scene time (`tapToFirstSceneMs`), the verdict and the sweep counts.
+- Add a `docs/history/RESULTS.md` section with tap → first-scene time (`tapToFirstSceneMs`), the verdict and the sweep counts.
 
 ## Review gates
 - **A, D, E, F:** `review`.

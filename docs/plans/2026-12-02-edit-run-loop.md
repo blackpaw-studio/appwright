@@ -1,6 +1,6 @@
 # Plan: Stage 3, edit→run loop
 
-Spec (source of truth): `docs/specs/2026-12-02-edit-run-loop.md`. Background: `RESULTS.md` (spikes 1, 2a, 2b), `SPIKE2b-run.md`, `notes/livecontainer-research.md`.
+Spec (source of truth): `docs/specs/2026-12-02-edit-run-loop.md`. Background: `docs/history/RESULTS.md` (spikes 1, 2a, 2b), `docs/history/SPIKE2b-run.md`, `notes/livecontainer-research.md`.
 Commit after every step. **[heavy-bg]** means run it as `heavy <cmd>` with Bash `run_in_background`. Every step that changes code gets a review dispatch from the orchestrator before the next step depends on it. Bar: fix P0/P1 and anything a real user can hit; record the rest as accepted risks.
 
 ## Settled decisions
@@ -248,7 +248,7 @@ It writes `Documents/e2e/e2e.json` with each build's rc, diagnostics, per-phase 
   5. Send "Share all runs".
 - Wait for his report.
 
-## Step 10: RESULTS.md "Stage 3" (implement, effort low). After Evan's report.
+## Step 10: docs/history/RESULTS.md "Stage 3" (implement, effort low). After Evan's report.
 Contents:
 - the Gate 0 verdict on simulator and device, with the footprint table over 10 builds
 - taps per iteration
