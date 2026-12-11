@@ -46,7 +46,15 @@ public enum AssetDownloadResult: Equatable, Sendable {
 }
 
 public protocol AssetDownloading: Sendable {
-    func download(url: String, name: String, into store: ProjectAssetStore, swiftFiles: [String]) async -> AssetDownloadResult
+    /// `name` is an asset path. `executableName` is the app's executable, which no top-level asset may share.
+    func download(url: String, name: String, into store: ProjectAssetStore, swiftFiles: [String],
+                  executableName: String?) async -> AssetDownloadResult
+}
+
+extension AssetDownloading {
+    public func download(url: String, name: String, into store: ProjectAssetStore, swiftFiles: [String]) async -> AssetDownloadResult {
+        await download(url: url, name: name, into: store, swiftFiles: swiftFiles, executableName: nil)
+    }
 }
 
 /// Download policy: URL checks on every hop, size caps, a content check and a timeout, over an injected fetcher. A
@@ -64,10 +72,12 @@ public struct AssetDownloader: AssetDownloading {
         self.fetcher = fetcher; self.resolver = resolver; self.timeout = timeout; self.sleep = sleep
     }
 
-    public func download(url: String, name: String, into store: ProjectAssetStore, swiftFiles: [String]) async -> AssetDownloadResult {
+    public func download(url: String, name: String, into store: ProjectAssetStore, swiftFiles: [String],
+                         executableName: String?) async -> AssetDownloadResult {
         let existing = store.list()
         let validated: AssetName.Validated
-        switch AssetName.validate(name, existingAssets: existing.map(\.name), swiftFiles: swiftFiles) {
+        switch AssetPath.validate(name, existingFiles: existing.map(\.name), existingFolders: store.folders(), swiftFiles: swiftFiles,
+                                  executableName: executableName) {
         case .failure(let error): return .failed(error.message)
         case .success(let ok): validated = ok
         }

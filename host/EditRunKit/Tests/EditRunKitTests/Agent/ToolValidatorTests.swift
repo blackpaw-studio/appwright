@@ -39,6 +39,35 @@ private func message(_ result: Result<ToolCall, ToolInputError>) -> String? {
         #expect(message(ToolValidator.validate(name: "read_file", input: obj(#"{"name":"x.exe"}"#))) != nil)
     }
 
+    @Test func assetToolsAcceptPathsUpToFourLevels() {
+        #expect(ToolValidator.validate(name: "write_asset", input: obj(#"{"name":"Sounds/click.caf","contents":"AA==","encoding":"base64"}"#))
+                == .success(.writeAsset(name: "Sounds/click.caf", contents: "AA==", encoding: .base64)))
+        #expect(ToolValidator.validate(name: "write_asset", input: obj(#"{"name":"fr.lproj/Localizable.strings","contents":""}"#))
+                == .success(.writeAsset(name: "fr.lproj/Localizable.strings", contents: "", encoding: .text)))
+        #expect(ToolValidator.validate(name: "read_file", input: obj(#"{"name":"a/b/c/d.json"}"#)) == .success(.readFile(name: "a/b/c/d.json")))
+        #expect(ToolValidator.validate(name: "delete_file", input: obj(#"{"name":"Sounds/click.caf"}"#)) == .success(.deleteFile(name: "Sounds/click.caf")))
+        #expect(ToolValidator.validate(name: "download_asset", input: obj(#"{"url":"https://example.com/a.png","name":"Images/a.png"}"#))
+                == .success(.downloadAsset(url: "https://example.com/a.png", name: "Images/a.png")))
+        #expect(ToolValidator.validate(name: "add_to_app", input: obj(#"{"attachment":"a.png","as":"Images/b.png"}"#))
+                == .success(.addToApp(attachment: "a.png", as: "Images/b.png")))
+        #expect(message(ToolValidator.validate(name: "grep_files", input: obj(#"{"pattern":"x","file":"Decks/deck.json"}"#))) == nil)
+    }
+
+    @Test func assetToolsRejectUnsafePaths() {
+        for bad in ["../a.png", "a/../b.png", "/a.png", "a//b.png", ".hidden/a.png", "a/b/c/d/e.png", "a/b.exe", "Frameworks/a.png", "x.bundle/a.png"] {
+            for tool in ["read_file", "delete_file"] {
+                #expect(message(ToolValidator.validate(name: tool, input: obj(#"{"name":"\#(bad)"}"#))) != nil, "\(tool) \(bad)")
+            }
+            #expect(message(ToolValidator.validate(name: "write_asset", input: obj(#"{"name":"\#(bad)","contents":""}"#))) != nil, "\(bad)")
+            #expect(message(ToolValidator.validate(name: "download_asset", input: obj(#"{"url":"https://example.com/a","name":"\#(bad)"}"#))) != nil, "\(bad)")
+            #expect(message(ToolValidator.validate(name: "add_to_app", input: obj(#"{"attachment":"a.png","as":"\#(bad)"}"#))) != nil, "\(bad)")
+        }
+        // Swift files and attachments stay flat.
+        #expect(message(ToolValidator.validate(name: "write_file", input: obj(#"{"name":"a/B.swift","contents":""}"#))) != nil)
+        #expect(message(ToolValidator.validate(name: "view_attachment", input: obj(#"{"name":"a/b.png"}"#))) != nil)
+        #expect(message(ToolValidator.validate(name: "add_to_app", input: obj(#"{"attachment":"a/b.png"}"#))) != nil)
+    }
+
     @Test func writeAssetDecodesAndDefaultsToText() {
         #expect(ToolValidator.validate(name: "write_asset", input: obj(#"{"name":"d.json","contents":"{}"}"#))
                 == .success(.writeAsset(name: "d.json", contents: "{}", encoding: .text)))
@@ -51,7 +80,7 @@ private func message(_ result: Result<ToolCall, ToolInputError>) -> String? {
                                                            input: obj(#"{"name":"d.json","contents":"","encoding":"hex"}"#))))
         #expect(m.contains("hex") && m.contains("text") && m.contains("base64"))
         #expect(message(ToolValidator.validate(name: "write_asset", input: obj(#"{"name":"d.exe","contents":""}"#))) != nil)
-        #expect(message(ToolValidator.validate(name: "write_asset", input: obj(#"{"name":"a/b.json","contents":""}"#))) != nil)
+        #expect(message(ToolValidator.validate(name: "write_asset", input: obj(#"{"name":"../b.json","contents":""}"#))) != nil)
     }
 
     @Test func downloadAssetDecodesAUrlAndAName() {

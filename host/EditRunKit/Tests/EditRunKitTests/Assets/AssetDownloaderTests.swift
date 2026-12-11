@@ -65,6 +65,24 @@ private struct Boom: Error {}
         #expect(leftovers(assets).isEmpty)
     }
 
+    @Test func downloadAssetToPath() async throws {
+        let (downloader, assets) = try make { _ in okHop([pngBytes], length: pngBytes.count) }
+        let result = await downloader.download(url: "https://example.com/a.png", name: "Images/Icons/a.png", into: assets, swiftFiles: [],
+                                               executableName: "App")
+        #expect(result == .downloaded(name: "Images/Icons/a.png", bytes: pngBytes.count, host: "example.com"))
+        #expect(try assets.read(name: "Images/Icons/a.png", limit: 1000) == pngBytes)
+        #expect(leftovers(assets).isEmpty)
+    }
+
+    @Test func aReservedOrTraversingPathFailsBeforeAnyFetch() async throws {
+        let (downloader, assets) = try make { _ in Issue.record("fetched"); return okHop([]) }
+        for name in ["../a.png", "Frameworks/a.png", "App/a.png", "Foo.bundle/a.png", "a/b/c/d/e.png"] {
+            guard case .failed = await downloader.download(url: "https://example.com/a.png", name: name, into: assets, swiftFiles: [],
+                                                           executableName: "App") else { Issue.record("accepted \(name)"); continue }
+        }
+        #expect(assets.list().isEmpty && assets.folders().isEmpty)
+    }
+
     @Test func aBadNameOrURLFailsBeforeAnyFetch() async throws {
         let (downloader, assets) = try make { _ in Issue.record("fetched"); return okHop([]) }
         for (url, name) in [("https://example.com/a.png", "a.exe"), ("not a url", "a.png"), ("http://example.com/a.png", "a.png"),

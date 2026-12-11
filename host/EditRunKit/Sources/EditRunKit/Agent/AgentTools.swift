@@ -163,7 +163,7 @@ public enum AgentTools {
                    description: "Look up one page of Apple's live documentation (SwiftUI API or the Human Interface Guidelines) and return it as text, with links to related pages. Use it to check an API's shape or availability, not by habit.",
                    parameters: [Parameter("path", "A documentation path such as documentation/swiftui/button or design/human-interface-guidelines/buttons. Follow the paths listed under Topics and See also on a page to go deeper.")]),
         Definition(name: "write_asset",
-                   description: "Create or replace a non-Swift project file (JSON, text, CSV, or a small binary as base64) that the app loads from its bundle. Up to 1 MB per call.",
+                   description: "Create or replace a non-Swift project file (JSON, text, CSV, a string table, or a small binary as base64) that the app loads from its bundle. The name may be a path with folders, which stay in the bundle. Up to 1 MB per call.",
                    parameters: [Parameter("name", assetNameDescription),
                                 Parameter("contents", "The complete file contents."),
                                 Parameter("encoding", "text (default) for the contents as written, or base64 for binary data.", isRequired: false)]),
@@ -176,7 +176,7 @@ public enum AgentTools {
         Definition(name: addToAppName,
                    description: "Copy one of the user's attached files into the app's assets so the app can load it from its bundle with Bundle.main. Attachments are only references until you do this. \(maxAddToApp) calls per request.",
                    parameters: [Parameter("attachment", "The attachment's file name, as shown under Attachments by list_files or in the user's message."),
-                                Parameter("as", "A different asset name for the copy, with the same kind of extension. Defaults to the attachment's name.", isRequired: false)]),
+                                Parameter("as", "A different asset path for the copy (it may include folders, such as Images/logo.png), with the same kind of extension. Defaults to the attachment's name.", isRequired: false)]),
         Definition(name: addPackageName,
                    description: "Add a Swift package from GitHub to the app: Appwright downloads it, resolves what it needs and checks that it can be built here, then you can import it. Only pure-Swift packages work; C, C++ and Objective-C code, resources, binary targets, macros and plugins are refused with the reason. Returns the package's name, version, license and the import line. \(maxPackageAdds) calls per request.",
                    parameters: [Parameter("url", "The package's GitHub URL, https://github.com/<owner>/<repo>."),
@@ -228,7 +228,8 @@ public enum AgentTools {
 
     static let tintNames = AppTint.allCases.map(\.rawValue).joined(separator: ", ")
 
-    static let assetNameDescription = "A flat file name of up to 64 letters, digits, underscores, dots or hyphens, with one of these extensions: "
+    static let assetNameDescription = "A file path of 1 to \(AssetPath.maxDepth) parts separated by \"/\", such as Sounds/click.caf (folders are created as needed and kept in the app bundle). "
+        + "Each part is up to \(AssetName.maxLength) letters, digits, underscores, dots or hyphens, not starting with a dot, and the file name ends with one of these extensions: "
         + AssetKind.extensions.keys.sorted().joined(separator: ", ") + "."
 
     static let fileNameDescription = "A plain file name such as ContentView.swift: letters, digits and underscores, ending in .swift."
@@ -346,12 +347,12 @@ public enum ToolValidator {
         if let fileName = strings["name"] {
             switch name {
             case "write_asset", "download_asset":
-                if case .failure(let error) = AssetName.validate(fileName, existingAssets: [], swiftFiles: []) { return .failure(error) }
+                if case .failure(let error) = assetPath(fileName) { return .failure(error) }
             case AgentTools.viewAttachmentName:
                 if !AssetName.isPlainName(fileName) { return .failure(Self.badAttachmentName(fileName)) }
             case "read_file", "delete_file":
-                if !isValidFileName(fileName), case .failure = AssetName.validate(fileName, existingAssets: [], swiftFiles: []) {
-                    return .failure(ToolInputError("\"\(fileName)\" is not a valid file name. Use a Swift file (letters, digits and underscores followed by .swift) or an asset name, with no folders."))
+                if !isValidFileName(fileName), case .failure = assetPath(fileName) {
+                    return .failure(ToolInputError("\"\(fileName)\" is not a valid file name. Use a Swift file (letters, digits and underscores followed by .swift, no folders) or an asset path such as Sounds/click.caf."))
                 }
             case "write_file", AgentTools.editFileName:
                 if !isValidFileName(fileName) {
@@ -373,15 +374,15 @@ public enum ToolValidator {
         case AgentTools.grepFilesName:
             let query = GrepQuery(pattern: strings["pattern"]!, file: strings["file"], isRegex: booleans["regex"] ?? false,
                                   maxResults: min(max(integers["max_results"] ?? GrepFiles.defaultMaxResults, 1), GrepFiles.defaultMaxResults))
-            if let file = query.file, !isValidFileName(file), case .failure = AssetName.validate(file, existingAssets: [], swiftFiles: []) {
-                return .failure(ToolInputError("\"\(file)\" is not a valid file name. Use a Swift file or asset name, with no folders."))
+            if let file = query.file, !isValidFileName(file), case .failure = assetPath(file) {
+                return .failure(ToolInputError("\"\(file)\" is not a valid file name. Use a Swift file (no folders) or an asset path such as Decks/deck.json."))
             }
             return GrepFiles.validate(query).map { .failure($0) } ?? .success(.grepFiles(query))
         case AgentTools.viewAttachmentName: return .success(.viewAttachment(name: strings["name"]!))
         case AgentTools.addToAppName:
             let attachment = strings["attachment"]!
             if !AssetName.isPlainName(attachment) { return .failure(Self.badAttachmentName(attachment)) }
-            if let rename = strings["as"], case .failure(let error) = AssetName.validate(rename, existingAssets: [], swiftFiles: []) {
+            if let rename = strings["as"], case .failure(let error) = assetPath(rename) {
                 return .failure(error)
             }
             return .success(.addToApp(attachment: attachment, as: strings["as"]))
@@ -496,6 +497,12 @@ public enum ToolValidator {
     }
 
     /// `^[A-Za-z0-9_]+\.swift$`, checked by hand so there is no regex dependency.
+    /// The path rules with nothing existing to collide with. The executor repeats the check with the project's files and
+    /// its executable name, which only it knows.
+    private static func assetPath(_ path: String) -> Result<AssetName.Validated, ToolInputError> {
+        AssetPath.validate(path, existingFiles: [], existingFolders: [], swiftFiles: [], executableName: nil)
+    }
+
     static func isValidFileName(_ name: String) -> Bool {
         let suffix = ".swift"
         guard name.hasSuffix(suffix) else { return false }

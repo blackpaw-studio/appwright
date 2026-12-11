@@ -36,7 +36,7 @@ extension ProjectToolExecutor {
         let store = assets
         let existing = store.list()
         let validated: AssetName.Validated
-        switch AssetName.validate(rename ?? ref.name, existingAssets: existing.map(\.name), swiftFiles: try self.store.load(projectID).fileOrder) {
+        switch try validatedAssetPath(rename ?? ref.name, existing: existing) {
         case .failure(let error): return ToolOutcome(text: error.message, isError: true)
         case .success(let ok): validated = ok
         }
@@ -61,7 +61,10 @@ extension ProjectToolExecutor {
             throw error
         }
         let verb = validated.isOverwrite ? "Added \(ref.name) to the app as \(validated.name), which replaced the existing asset" : "Added \(ref.name) to the app as \(validated.name)"
-        return ToolOutcome(text: "\(verb) (\(AssetSize.label(ref.bytes))). Load it with Bundle.main.url(forResource:withExtension:).",
+        let loader = validated.name.contains("/")
+            ? "Bundle.main.url(forResource:withExtension:subdirectory:) with the folder as subdirectory"
+            : "Bundle.main.url(forResource:withExtension:)"
+        return ToolOutcome(text: "\(verb) (\(AssetSize.label(ref.bytes))). Load it with \(loader).",
                            isError: false, effect: .addedToApp(attachment: ref.name, asset: validated.name, bytes: ref.bytes))
     }
 }
