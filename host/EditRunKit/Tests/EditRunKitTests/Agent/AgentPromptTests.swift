@@ -121,11 +121,16 @@ import Testing
         #expect(!AgentPrompt.system.contains("no asset catalogs"))
     }
 
-    @Test func assetsAreStillDescribedAsFlatFilesLoadedFromTheBundle() {
+    @Test func assetsSectionDescribesPaths() {
         let prompt = AgentPrompt.system
-        #expect(prompt.contains("flat names"))
         #expect(prompt.contains("Bundle.main"))
         #expect(prompt.contains("not an .xcassets catalog"))
+        #expect(prompt.contains("paths, up to 4 levels"))
+        #expect(prompt.contains("files keep their folders in the bundle"))
+        #expect(prompt.contains(#"Bundle.main.url(forResource: "click", withExtension: "caf", subdirectory: "Sounds")"#))
+        #expect(!prompt.contains("flat names"))
+        // Swift files stay in a flat list.
+        #expect(prompt.contains("made only of .swift files in a flat list (no folders)"))
     }
 
     @Test func theTargetStatesTheInjectedDeploymentTargetAndAsksForAvailabilityChecks() {

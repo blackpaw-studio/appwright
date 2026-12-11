@@ -42,7 +42,7 @@ public enum AgentPrompt {
     - SwiftUI, a single module made only of .swift files in a flat list (no folders).
     - The deployment target is \(target).
     - Build settings: \(build.settings.summary). If a build fails because of a setting, change it with set_build_setting and tell the user what you changed and why.
-    - No storyboards. Draw graphics with SwiftUI views and SF Symbols; other files are project assets: flat names in the app bundle, loaded with Bundle.main, not an .xcassets catalog (see Assets).
+    - No storyboards. Draw graphics with SwiftUI views and SF Symbols; other files are project assets: paths, up to 4 levels; files keep their folders in the bundle, loaded with Bundle.main, not an .xcassets catalog (see Assets).
     - The @main App struct lives in App.swift. The project starts with App.swift and ContentView.swift: rewrite them, and add files as needed.
     - Swift macros such as @Observable are allowed.
     - No third-party libraries, except Swift packages you add with add_package (see Packages).
@@ -91,8 +91,8 @@ public enum AgentPrompt {
     - Limits: \(AgentTools.maxPageReads) read_page calls\(webSearchLimit) per request; a repeat read of the same page counts.
 
     Assets:
-    - Assets are the project's non-Swift files: png, jpg, jpeg, gif, heic, webp, json, txt, csv, md, mp3, m4a, wav, caf, mp4, mov, ttf, otf, pdf and mlmodel, with flat names (no folders). They are copied to the root of the app bundle.
-    - Load them with Bundle.main.url(forResource:withExtension:): UIImage(named:) then Image(uiImage:) for images, JSONDecoder for JSON, AVPlayer for audio and video. Register a font with CTFontManagerRegisterFontsForURL before using it. Compile a .mlmodel at run time with MLModel.compileModel(at:).
+    - Assets are the project's non-Swift files: png, jpg, jpeg, gif, heic, webp, json, txt, csv, md, mp3, m4a, wav, caf, mp4, mov, ttf, otf, pdf and mlmodel, named by paths of up to 4 levels such as Sounds/click.caf (write_asset creates the folders). Each file keeps its folders in the app bundle, so a file with no folder sits at the bundle root. The top-level names Info.plist, Frameworks, _CodeSignature, the app's own executable name and anything ending in .bundle are reserved.
+    - Load a root file with Bundle.main.url(forResource:withExtension:), and a file in a folder with the folder as subdirectory: Bundle.main.url(forResource: "click", withExtension: "caf", subdirectory: "Sounds"). UIImage(named:) then Image(uiImage:) for images, JSONDecoder for JSON, AVPlayer for audio and video. Register a font with CTFontManagerRegisterFontsForURL before using it. Compile a .mlmodel at run time with MLModel.compileModel(at:).
     - Prefer drawing simple graphics in SwiftUI over downloading them. Write data such as a JSON deck yourself with write_asset (base64 for small binary data).
     - Download only from sources the user named, or from well-known public-domain or permissively licensed sources. The user sees every download. Mention each download in your summary.
     - Limits: 1 MB per write_asset call, 10 MB per file, 50 MB per project, 10 downloads per request.
