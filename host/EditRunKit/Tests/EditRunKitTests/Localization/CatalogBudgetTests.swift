@@ -104,3 +104,40 @@ private func overBudget(_ data: Data, limits: CatalogLimits = .standard) -> Cata
         #expect(diagnostics.first?.file == "Assets/Menu.xcstrings")
     }
 }
+
+
+@Suite struct CatalogSpecifierTests {
+    /// A catalog whose one string has a substitution with `specifier` and `one`/`other` forms.
+    private func catalog(specifier: String, form: String = "%arg item") -> Data {
+        Data(#"""
+        {"sourceLanguage":"en","version":"1.0","strings":{"k":{"localizations":{"en":{
+          "stringUnit":{"state":"translated","value":"%#@n@"},
+          "substitutions":{"n":{"argNum":1,"formatSpecifier":"\#(specifier)","variations":{"plural":{
+            "one":{"stringUnit":{"state":"translated","value":"\#(form)"}},
+            "other":{"stringUnit":{"state":"translated","value":"\#(form)s"}}}}}}}}}}}
+        """#.utf8)
+    }
+
+    private func compile(_ data: Data) throws -> CompiledCatalog { try StringsCatalogCompiler.compile(data, path: "Menu.xcstrings") }
+
+    @Test(arguments: ["lld", "d", "@", "ld", "5.2f", "-08.3lf", "hhd", "#x", "llu"])
+    func ordinaryPrintfSpecifiersCompile(specifier: String) throws {
+        _ = try compile(catalog(specifier: specifier))
+    }
+
+    @Test(arguments: [String(repeating: "l", count: 100_000), "lld%arg%arg", "l l", "%d", "", "lldd", "9999999999999999999d", "ld\\u0000", "lld;"])
+    func invalidOrOversizedSpecifiersAreRejectedNamingKeyAndFile(specifier: String) {
+        do { _ = try compile(catalog(specifier: specifier)); Issue.record("compiled \(specifier.prefix(20))") }
+        catch let error as CatalogError {
+            guard case .malformed(let file, let reason) = error else { Issue.record("wrong error \(error)"); return }
+            #expect(file == "Menu.xcstrings")
+            #expect(reason.contains("\"k\"") && reason.contains("formatSpecifier"))
+            #expect(reason.count < 200, "the message doesn't echo a huge specifier")
+        } catch { Issue.record("unexpected \(error)") }
+    }
+
+    @Test func aStringWithTooManyArgPlaceholdersIsRejected() throws {
+        _ = try compile(catalog(specifier: "lld", form: String(repeating: "%arg ", count: 32)))
+        #expect(throws: CatalogError.self) { try compile(catalog(specifier: "lld", form: String(repeating: "%arg ", count: 33))) }
+    }
+}

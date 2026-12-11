@@ -195,6 +195,19 @@ public enum StringsCatalogCompiler {
                     "value": pluralVariable(valueType: number.valueType, forms: numbered)]
         }
 
+        /// What a substitution's `formatSpecifier` may be: printf flags, width, precision, a length modifier and a
+        /// conversion, at most 16 characters. It is copied into every `%arg`, so it is checked before any expansion.
+        private static let specifierPattern = try! NSRegularExpression(
+            pattern: #"^[-+ #0]*[0-9]*(\.[0-9]+)?(hh|h|ll|l|q|z|t|j|L)?[@dDuUxXoOfeEgGcCsSpaAiF]$"#)
+        private static let maxSpecifierLength = 16
+        /// `%arg` placeholders in one plural form.
+        private static let maxArgPlaceholders = 32
+
+        private static func isFormatSpecifier(_ text: String) -> Bool {
+            guard text.utf8.count <= maxSpecifierLength else { return false }
+            return specifierPattern.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
+        }
+
         /// A format with several plural variables, each its own substitution. `argNum` pins the variable to an
         /// argument position, which is how a translation reorders them.
         private static func substitutionTable(format: String, substitutions: [String: Any], key: String, language: String,
@@ -208,9 +221,15 @@ public enum StringsCatalogCompiler {
                 if variations["device"] != nil { throw .unsupported(key: key, file: file) }
                 guard let plural = variations["plural"] as? [String: Any] else { throw fail("substitution \"\(name)\" needs a plural variation") }
                 let specifier = (substitution["formatSpecifier"] as? String) ?? "lld"
+                guard isFormatSpecifier(specifier) else {
+                    throw fail("substitution \"\(name)\" has a formatSpecifier that isn't a printf conversion (like lld, d, @ or .2f)")
+                }
                 let position = substitution["argNum"] as? Int
                 let argument = "%" + (position.map { "\($0)$" } ?? "") + specifier
                 let forms = try pluralForms(plural, key: key, language: language, file: file)
+                for (category, form) in forms where form.components(separatedBy: "%arg").count - 1 > maxArgPlaceholders {
+                    throw fail("the \(category) case of \"\(name)\" has more than \(maxArgPlaceholders) %arg placeholders")
+                }
                 table[name] = pluralVariable(valueType: specifier, forms: forms.mapValues { $0.replacingOccurrences(of: "%arg", with: argument) })
                 if let position {
                     positionalFormat = positionalFormat.replacingOccurrences(of: "%#@\(name)@", with: "%\(position)$#@\(name)@")
