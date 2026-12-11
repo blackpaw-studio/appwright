@@ -183,7 +183,7 @@ Paths: `ERK = host/EditRunKit/Sources/EditRunKit/Agent`, tests in `host/EditRunK
   `AGENT_API_KEY="$ANTHROPIC_API_KEY" scripts/sim-agent-live.sh "make me a habit tracker" claude-haiku-5-5 -agent-answers you-decide`
   This needs `sim-agent-live.sh` to forward the `-agent-answers` flag (one case line).
 - **Budget:** a Haiku request at Stage 5 cost cents; the hard ceiling is $5 total. Run once, and get approval before any retry.
-- **Done:** a RESULTS.md section with the ask rate (1/1 or 0/1), cost, e2e result, screenshots, and Evan's device verdict (filled in later).
+- **Done:** a docs/history/RESULTS.md section with the ask rate (1/1 or 0/1), cost, e2e result, screenshots, and Evan's device verdict (filled in later).
 
 ## Review gates (bar: fix P0/P1 and anything a real user can hit; record the rest as accepted risks)
 - A+D → `review`
@@ -201,7 +201,7 @@ Paths: `ERK = host/EditRunKit/Sources/EditRunKit/Agent`, tests in `host/EditRunK
 1. **Mixed `ask_user` turns are rejected** (Finding 2). This is a plan decision, not in the spec. It costs one extra turn when Haiku mixes calls. The alternative is persisting partial results, which needs a new thread field and more resume cases.
 2. **Wall time:** "the turn cap is not consumed by wall time" is read as "waiting adds no turns and is excluded from `wallTimeSeconds`". There is no wall-clock cap today. Confirm with Evan if he meant something else.
 3. **Downgrade:** an older app build reading a thread saved mid-ask reports it as damaged (it has the old validator). Accepted; dev builds only.
-4. **Prompt cache expiry:** a pause longer than the cache TTL means the first resumed turn writes the cache again (higher cost on that turn). Expected; noted for RESULTS.md.
+4. **Prompt cache expiry:** a pause longer than the cache TTL means the first resumed turn writes the cache again (higher cost on that turn). Expected; noted for docs/history/RESULTS.md.
 5. **Thinking signatures:** resume re-sends messages byte-for-byte through the codec (opaque blocks are kept in order), so signatures stay valid. The reload test should include an opaque thinking block.
 6. **Chip and text together:** both are allowed and both are encoded. The spec says "option chips + optional text field"; an alternative is that text replaces the chip.
 7. **Sheet dismissed while asking:** the continuation stays pending in `AgentChat`, and reopening the sheet shows the cards. A kill falls back to resume-on-load. Dismissing must not cancel.

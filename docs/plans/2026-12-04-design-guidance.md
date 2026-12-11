@@ -144,7 +144,7 @@ Paths: `ERK = host/EditRunKit/Sources/EditRunKit/Agent`, tests in `host/EditRunK
   `AGENT_API_KEY="$ANTHROPIC_API_KEY" scripts/sim-agent-live.sh "make me a habit tracker" claude-haiku-5-5 -agent-answers you-decide`
 - `agent-live-verdict.py` prints `guide_reads`, `docs_lookups`, `guide_before_first_write=yes/no` and the cost. These are reported, not gated.
 - The optional on/off Sonnet comparison runs only with Evan's approval at that time.
-- Done: a `RESULTS.md` section with the reads and lookups per request, the cost, and the device verdict (filled in later).
+- Done: a `docs/history/RESULTS.md` section with the reads and lookups per request, the cost, and the device verdict (filled in later).
 
 ## Review gates (bar: fix P0/P1 and anything a real user can hit; record the rest as accepted risks)
 - **Reviews:** A → `review.security` (path validation, host pinning, cache file names, untrusted JSON); B → `review.concurrency`; C+D → `review`.

@@ -105,5 +105,5 @@ Give the agent a tool that runs the app and reports that back, so it can fix lau
   - Separately, crash an app by hand, after its launch check, and check that the notice shows the reason
     and that Show log has output.
   - Share all runs.
-- **Done:** a RESULTS.md section covering the crash capture verdict (signal, Swift trap, NSException), the
+- **Done:** a docs/history/RESULTS.md section covering the crash capture verdict (signal, Swift trap, NSException), the
   agent fix rate on the device test, and the cost.

@@ -60,4 +60,4 @@ This bundles more Apple SDK stub files, which widens the existing open question 
 - **Device (Evan):**
   - Run the framework probe and share the run.
   - Ask the agent for "a QR code scanner" or "a voice memo app", and judge it.
-- **Done:** a RESULTS.md section covering the slice size delta, which frameworks link, and the probe verdict per permission.
+- **Done:** a docs/history/RESULTS.md section covering the slice size delta, which frameworks link, and the probe verdict per permission.

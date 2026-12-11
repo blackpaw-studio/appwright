@@ -163,7 +163,7 @@ Each entry gives: file, why, and the diff hunk summary.
 
 On any kill: stop, share runs, and keep stock LC.
 
-**13. RESULTS.md "Stage 6 / Phase 0"**
+**13. docs/history/RESULTS.md "Stage 6 / Phase 0"**
 - Verdict, App IDs used, edit→run times against Stage 3's 11–18 s, crash isolation, and any deviations.
 - Docs only.
 
@@ -187,7 +187,7 @@ On any kill: stop, share runs, and keep stock LC.
    - The `livecontainer` query.
    - The LC prerequisites in docs and device steps.
 8. Simulator: `sim-e2e.sh`, `sim-agent-e2e.sh` and `sim-agent-chat-e2e.sh` all green with the stubbed launch.
-9. Review gate → device IPA → Evan runs the Phase 1 checklist from the spec → RESULTS.md "Stage 6".
+9. Review gate → device IPA → Evan runs the Phase 1 checklist from the spec → docs/history/RESULTS.md "Stage 6".
 
 ## Risks
 - **SideStore and the extension.** SideStore may not re-sign or register a `com.apple.ar.viewer` appex for a non-LC app. This is the main kill risk, and checklist step 1/3 exposes it.
@@ -398,7 +398,7 @@ Starts from `stage6-phase0` after the Phase 0 device PASS. The spec wins any con
 **D2. Docs**
 - New `notes/device-steps.md`: SideStore install of OnDeviceSwift, Settings → Import certificate, Build & Run, App IDs (host and LiveProcess).
 - `notes/livecontainer-handoff.md` and `notes/livecontainer-research.md` get a "Superseded by Stage 6" banner.
-- `RESULTS.md`: historical stage sections stay as they are; add a Stage 6 pointer.
+- `docs/history/RESULTS.md`: historical stage sections stay as they are; add a Stage 6 pointer.
 - Old specs and plans stay as historical records.
 - Update the memory note "LC needs nightly…" after the device PASS.
 - TDD exception: docs. Verify: `rg -n 'multitask|livecontainer' notes/device-steps.md` is empty.
@@ -421,7 +421,7 @@ Starts from `stage6-phase0` after the Phase 0 device PASS. The spec wins any con
 | 5 | Crash a guest deliberately (`kill(getpid(), SIGKILL)` behind a button) | Editor alive; "App stopped (crashed)" shown |
 | 6 | Share all runs | `result.json` has `launch` records (install, sign, launch, outcome) and no cert or password |
 
-Then add a RESULTS.md "Stage 6" section: Phase 0 verdict, edit→run time against Stage 3's 11–18 s, App IDs, crash isolation, device verdict.
+Then add a docs/history/RESULTS.md "Stage 6" section: Phase 0 verdict, edit→run time against Stage 3's 11–18 s, App IDs, crash isolation, device verdict.
 
 ## Risks
 - **Modal stacking:** presenting over the agent chat sheet, plus SwiftUI dismissal races with a guest exit. The host stack in C1 is the mitigation; device step 4 tests it.

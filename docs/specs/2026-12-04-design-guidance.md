@@ -73,4 +73,4 @@ Apps the agent builds look and feel like good native iOS apps. The agent gets tw
 - **Live (Haiku, within the $5 budget):** one smoke on "make me a habit tracker" to check that the agent reads the guide before its first write.
 - **Optional design check, only with Evan's approval at the time (about $0.50 on Sonnet):** build 2 prompts with the guide and the docs tool off and on, and post screenshots side by side.
 - **Device (Evan):** a new app via the agent; judge whether it looks more native than before.
-- **Done:** a RESULTS.md section covering guide reads and docs lookups per request on the smoke, the cost, and the device verdict.
+- **Done:** a docs/history/RESULTS.md section covering guide reads and docs lookups per request on the smoke, the cost, and the device verdict.

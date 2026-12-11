@@ -182,7 +182,7 @@ Add the cost to the $5 tally.
 - `scripts/build-device-ipa.sh stage5` **[heavy-bg]**, then Drive and `leo_chat_post`.
 - Evan's device steps, per the spec.
 
-## Step 10: RESULTS.md "Stage 5" (implement, effort low). After Evan's report.
+## Step 10: docs/history/RESULTS.md "Stage 5" (implement, effort low). After Evan's report.
 It covers follow-up success, cost per follow-up, the cache share and the device verdict.
 
 ## Order and parallelism
@@ -195,7 +195,7 @@ It covers follow-up success, cost per follow-up, the cache share and the device 
 - **Server-side fallbacks** (`fallbacks: "default"`) can serve a turn from another model. Its signed thinking would then sit in a thread fixed to the primary model. This was latent within a Stage 4 run, but a thread now carries it across requests.
   - Mitigation if it shows up: map a signature 400 to "Start a New chat".
   - Alternative: strip thinking blocks from completed earlier requests. The API allows omitting prior-turn thinking outside the current tool loop, but that breaks the "exactly as sent" wording in the spec and changes the cache prefix.
-- **Cache TTL.** Follow-ups more than 5 minutes apart pay a full cache write on the thread. The cost per follow-up in RESULTS.md shows how much.
+- **Cache TTL.** Follow-ups more than 5 minutes apart pay a full cache write on the thread. The cost per follow-up in docs/history/RESULTS.md shows how much.
 - **A crash mid-request** leaves the files changed but no summary. The thread stays valid from its last checkpoint, and the snapshot still allows undo.
 - **Thread size.** Every `write_file` keeps the full file contents in the thread, which can approach 600 KB at 150K tokens. The thread is rewritten atomically after every turn; this is acceptable at this scale.
 - **Editor and agent race.** If the editor's autosave lands after the snapshot, a handmade edit leaks into the agent's request. Mitigations: `flush()` before the snapshot, a read-only editor while a request runs, and Build disabled.

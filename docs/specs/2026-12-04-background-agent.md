@@ -110,5 +110,5 @@ A Live Activity shows its progress, and a notification fires when the agent need
   - Get "Ready to test" and return.
   - The request finishes while you are away.
   - Share all runs.
-- **Done:** a RESULTS.md section covering the Phase 0 verdict, background build timings against
+- **Done:** a docs/history/RESULTS.md section covering the Phase 0 verdict, background build timings against
   foreground, the device verdict, and any expiries.

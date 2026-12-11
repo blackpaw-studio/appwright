@@ -40,7 +40,7 @@ Both of Evan's device prompts (swift-algorithms and swift-collections) fail as t
 - Add `scripts/sim-package-spike.sh`. It builds, launches, asserts the marker in the guest's stdout, and logs:
   - each module's compile time, cold and warm;
   - link time and peak footprint.
-- Record the numbers in `RESULTS.md` as the GO/NO-GO gate. **Stop and report if the cold total is more than 2× today's cold app build or peak memory exceeds about 1.1 GB.**
+- Record the numbers in `docs/history/RESULTS.md` as the GO/NO-GO gate. **Stop and report if the cold total is more than 2× today's cold app build or peak memory exceeds about 1.1 GB.**
 - Verify: `scripts/sim-package-spike.sh`.
 
 **3. tar.gz extractor.** Files: `Packages/GzipReader.swift`, `Packages/TarReader.swift`, `Packages/PackageArchive.swift`.

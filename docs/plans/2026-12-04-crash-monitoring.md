@@ -233,12 +233,12 @@ Paths used below:
 
 **Verify:** `swift test --filter 'AgentChatE2EVerdict|AgentE2EVerdict'`, then `heavy scripts/sim-agent-chat-e2e.sh` and `heavy scripts/sim-agent-e2e.sh`, in the background, giving `PASS`. Post the e2e JSON.
 
-## Chunk I: live smoke, device handoff, RESULTS.md
+## Chunk I: live smoke, device handoff, docs/history/RESULTS.md
 - `agent-live-verdict.py` adds `ran=yes/no final_check=yes/no` and the cost. These are reported, not gated, and `launch_problems` is unchanged.
 - **One Haiku run, with approval first** (per the spend memory):
   `AGENT_API_KEY="$ANTHROPIC_API_KEY" scripts/sim-agent-live.sh "make me a habit tracker" claude-haiku-5-5`
 - Device IPA through Drive (the Stage 6 handoff). Evan runs the two spec scenarios and shares the runs.
-- RESULTS.md: the capture verdict for a signal, a Swift trap and an NSException; the agent fix rate; the cost.
+- docs/history/RESULTS.md: the capture verdict for a signal, a Swift trap and an NSException; the agent fix rate; the cost.
 
 ## Order, dispatch and review
 - **Parallel first wave:** A, B and E.
@@ -273,7 +273,7 @@ Paths used below:
 2. Risk 2: if the request ends while `lastRun` is crashed or launchFailed and nothing was built since, nudge once with the same continue path as a final-check crash ("The app crashed on your last run and you haven't fixed it: …"). If the agent then ends again, finish with `.succeeded(launched: false)` and no launch. Add a test for each step.
 3. Risk 3: the final check always runs. If `launchesAfterBuild` is off, a healthy final check is stopped and dismissed (`endLaunch = .none`), not left open. Add a test.
 4. Risk 4: as recommended. `OS_ACTIVITY_DT_MODE` stays off, and the device test checks whether NSLog appears.
-5. Risks 5, 6, 8, 9: accepted. The device test covers them: SIGTRAP coexisting with JIT, and private containers. Record what the device test finds in RESULTS.md.
+5. Risks 5, 6, 8, 9: accepted. The device test covers them: SIGTRAP coexisting with JIT, and private containers. Record what the device test finds in docs/history/RESULTS.md.
 6. Risk 10: accepted. The probe target stays.
 
 ## Accepted risks

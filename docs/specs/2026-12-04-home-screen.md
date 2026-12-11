@@ -72,5 +72,5 @@ or rebuilding.
   - Change an icon.
   - Delete an app.
   - Share all runs.
-- **Done:** a RESULTS.md section covering tap → first-scene time, the device verdict, and any orphan
+- **Done:** a docs/history/RESULTS.md section covering tap → first-scene time, the device verdict, and any orphan
   cleanup counts.

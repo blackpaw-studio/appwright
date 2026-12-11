@@ -1,6 +1,6 @@
 # Stage 5: agent chat on existing projects
 
-Owner: Evan. Created 2026-12-03. Builds on Stage 4 (`RESULTS.md`, docs/specs/2026-12-03-agent.md).
+Owner: Evan. Created 2026-12-03. Builds on Stage 4 (`docs/history/RESULTS.md`, docs/specs/2026-12-03-agent.md).
 
 ## Goal
 Open any project, handmade or agent-made, and ask the agent for changes ("make the dice bigger",
@@ -75,5 +75,5 @@ and hands off to LiveContainer. Ask again and it remembers the conversation.
   reads the cached prefix. That stays within the $5 budget.
 - **Device (Evan):** take one app through 3 follow-up requests, try Undo once, then send "Share all
   runs".
-- **Done:** a RESULTS.md "Stage 5" section covering follow-up success, cost per follow-up, the cache
+- **Done:** a docs/history/RESULTS.md "Stage 5" section covering follow-up success, cost per follow-up, the cache
   share, and the device verdict.

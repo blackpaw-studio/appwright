@@ -21,7 +21,7 @@ SideStore registers two App IDs, each with the team ID appended:
 | Host app | `studio.blackpaw.ondeviceswift` | `studio.blackpaw.ondeviceswift.<TEAMID>` |
 | LiveProcess extension | `studio.blackpaw.ondeviceswift.LiveProcess` | `studio.blackpaw.ondeviceswift.<TEAMID>.LiveProcess` |
 
-Phase 0 used `52M9C6892K` as the team ID (see `RESULTS.md`, "App IDs"). Keep the bundle IDs fixed: a free
+Phase 0 used `52M9C6892K` as the team ID (see `docs/history/RESULTS.md`, "App IDs"). Keep the bundle IDs fixed: a free
 Apple ID allows 10 App IDs per 7 days, so renaming them between installs can use up the quota. Phase 1
 adds no new App IDs. The app finds the extension at runtime, so the rewritten ID needs no code change.
 Settings → Runtime shows "Installed" when the extension is present.

@@ -137,7 +137,7 @@ Branch `background-phase0` from main. It touches no runner, chat or tool code.
 **Gates:**
 - `review` on the spike diff before the IPA (bar below).
 - Evan gives GO or NO-GO. NO-GO switches to the spec's `beginBackgroundTask` fallback (about 30 s, "Paused, open to continue"); re-plan Chunks C–D.
-- RESULTS.md gets a Phase 0 section: verdict, background vs foreground build medians, survival time, expiries, kills, footprint.
+- docs/history/RESULTS.md gets a Phase 0 section: verdict, background vs foreground build medians, survival time, expiries, kills, footprint.
 
 ## Chunk A: pure presentation and policy (EditRunKit; after crash monitoring merges, on branch `background-agent`)
 - **A1. `ERK/AgentActivityMapping.swift`.**
@@ -264,7 +264,7 @@ Branch `background-phase0` from main. It touches no runner, chat or tool code.
 ## Chunk F: device verdict
 - `heavy scripts/build-device-ipa.sh` and the Drive handoff.
 - Evan runs the spec's device script.
-- RESULTS.md section: Phase 0 verdict, background vs foreground build timings, device verdict, expiries, kills.
+- docs/history/RESULTS.md section: Phase 0 verdict, background vs foreground build timings, device verdict, expiries, kills.
 
 ## Review gates (bar: fix P0/P1 and anything a real user can hit; record the rest as accepted risks)
 - 0 → `review`, before the IPA.

@@ -139,8 +139,8 @@ Paths: `ERK = host/EditRunKit/Sources/EditRunKit`, `ERKT = host/EditRunKit/Tests
   - `heavy scripts/build-slice.sh && heavy scripts/build-host.sh && heavy scripts/sim-frameworks-e2e.sh` (background)
   - integration gate: the full `cd host/EditRunKit && swift test` and the existing `heavy scripts/sim-agent-e2e.sh`
 
-## Step 10: RESULTS.md and notes
-- A RESULTS.md section covering:
+## Step 10: docs/history/RESULTS.md and notes
+- A docs/history/RESULTS.md section covering:
   - the slice delta, total and per framework, for both SDKs;
   - IPA and `.app` deltas;
   - which frameworks link (dry-run closure, autolink check, simulator lld);
