@@ -8,15 +8,19 @@
 #   SIDELOAD_PUBLIC_BASE   the public base URL; its path, if any, is the object key prefix. The public release is
 #                          https://apps.blackpaw.studio (no prefix); the private test channel is https://pub-….r2.dev/<secret-prefix>
 # Uploads, in order: the IPA, the icon, site/privacy.html and site/screenshots/*, then (after verifying them) source.json.
+#   SIDELOAD_HISTORY       optional; history file (default sideload/versions.json). The public release uses sideload/versions-public.json.
+#   SIDELOAD_MAX_VERSIONS  optional; how many versions the source keeps (default: make_source.py's default)
+# The IPA is read from work/dist/<Name>-<tag slug>.ipa, where the slug is the tag with "+" replaced by "-".
 # --dry-run uploads nothing, needs only SIDELOAD_PUBLIC_BASE, and prints the generated source.json.
-# On success it rewrites sideload/versions.json (commit it). Secrets and the prefix are never printed.
+# On success it rewrites the history file (commit it). Secrets and the prefix are never printed.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 # shellcheck source=lib.sh
 . "$ROOT/scripts/sideload/lib.sh"
 
-TAG=${1:?tag, e.g. s11}
+TAG=${1:?tag, e.g. s11 or v1.0+45}
 NOTES=${2:?release notes}
+tag_versions "$TAG" >/dev/null   # fail on an unsupported tag before anything else
 DRY=0; [ "${3:-}" = "--dry-run" ] && DRY=1
 
 BASE=${SIDELOAD_PUBLIC_BASE:?SIDELOAD_PUBLIC_BASE}
@@ -33,8 +37,12 @@ mask() {
 KEY_PREFIX=${PREFIX:+$PREFIX/}            # object keys: <prefix>/<name>, or just <name> at the root
 LABEL=${PREFIX:+<prefix>/}                # what logs show instead of the prefix
 
+HISTORY=${SIDELOAD_HISTORY:-sideload/versions.json}; case $HISTORY in /*) ;; *) HISTORY="$ROOT/$HISTORY" ;; esac
+[ -f "$HISTORY" ] || { echo "missing history file $HISTORY" >&2; exit 1; }
+MAX_ARGS=(); [ -n "${SIDELOAD_MAX_VERSIONS:-}" ] && MAX_ARGS=(--max-versions "$SIDELOAD_MAX_VERSIONS")
+
 NAME=$(app_file_name "$ROOT")
-IPA_SRC="$ROOT/work/dist/$NAME-$TAG.ipa"
+IPA_SRC="$ROOT/work/dist/$NAME-$(tag_slug "$TAG").ipa"
 [ -f "$IPA_SRC" ] || { echo "missing $IPA_SRC (run scripts/build-device-ipa.sh $TAG)" >&2; exit 1; }
 ICON="$ROOT/sideload/icon.png"
 [ -f "$ICON" ] || { echo "missing $ICON" >&2; exit 1; }
@@ -59,7 +67,7 @@ cp "$IPA_SRC" "$WORK/$IPA_NAME"
 
 # The base (secret prefix) reaches Python through the environment, not argv.
 SIDELOAD_PUBLIC_BASE="$BASE" python3 -I "$ROOT/scripts/sideload/make_source.py" --ipa "$WORK/$IPA_NAME" \
-  --notes "$NOTES" --history "$ROOT/sideload/versions.json" \
+  --notes "$NOTES" --history "$HISTORY" "${MAX_ARGS[@]}" \
   --out-source "$WORK/source.json" --out-history "$WORK/versions.json"
 
 if [ "$DRY" = 1 ]; then
@@ -96,7 +104,7 @@ check "$BASE/ipa/$IPA_NAME" "$(stat -f%z "$WORK/$IPA_NAME")"
 # The public pages the source points at (privacy policy, screenshots) go up and are verified before source.json.
 put "$PRIVACY" privacy.html text/html no-cache
 for f in "${SHOTS[@]}"; do put "$f" "screenshots/$(basename "$f")" "$(shot_type "$f")"; done
-check "$BASE/privacy.html" "$(stat -f%z "$PRIVACY")"
+check "$BASE/privacy.html"  # HTML can be served compressed with no Content-Length; check status only
 check "$BASE/screenshots/$(basename "${SHOTS[0]}")" "$(stat -f%z "${SHOTS[0]}")"
 [ "$fail" = 0 ] || { echo "site verification failed; source.json NOT uploaded" >&2; exit 1; }
 
@@ -104,5 +112,5 @@ put "$WORK/source.json" source.json application/json no-cache   # goes live here
 check "$BASE/source.json"
 [ "$fail" = 0 ] || exit 1
 
-cp "$WORK/versions.json" "$ROOT/sideload/versions.json"
-echo "published $NAME $VERSION ($BUILD); commit sideload/versions.json"
+cp "$WORK/versions.json" "$HISTORY"
+echo "published $NAME $VERSION ($BUILD); commit ${HISTORY#"$ROOT"/}"

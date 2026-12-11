@@ -49,6 +49,27 @@ rewritten only after verification passes.
   that custom domain, so the source is `https://apps.blackpaw.studio/source.json`.
 - **Private test channel:** the existing unlisted r2.dev URL with its secret prefix stays as Evan's own test channel.
 
+### Public release (1.0)
+
+Tags are `sN` (version `0.N`, build `N`) or `vMAJOR.MINOR[.PATCH]+BUILD` (`v1.0+45` is version 1.0, build 45); anything
+else is an error. The IPA file name uses the tag with `+` replaced by `-` (`work/dist/<Name>-v1.0-45.ipa`); the object key
+`ipa/<Name>-<version>-<build>.ipa` never contains the tag.
+
+The public source keeps its own history so the private channel's `sideload/versions.json` is untouched:
+`SIDELOAD_HISTORY` (default `sideload/versions.json`) and `SIDELOAD_MAX_VERSIONS` (default 5) select it.
+
+```sh
+scripts/build-device-ipa.sh v1.0+45        # run under heavy / in the background
+op run --env-file=scripts/sideload/.env.op.public.local -- scripts/sideload/publish.sh v1.0+45 "Release notes"
+git add sideload/versions-public.json && git commit -m "chore: publish v1.0+45 to the public source"
+```
+
+`op run` lets values in the env file win over variables set on the command line (verified), so
+`SIDELOAD_PUBLIC_BASE=… op run --env-file=.env.op.local …` would not override the base. Copy
+`scripts/sideload/.env.op.public.local.example` to the gitignored `.env.op.public.local`: it is the same 1Password
+references as `.env.op.local` plus `SIDELOAD_PUBLIC_BASE=https://apps.blackpaw.studio`,
+`SIDELOAD_HISTORY=sideload/versions-public.json` and `SIDELOAD_MAX_VERSIONS=1`.
+
 Dry run (no uploads, prints `source.json`; a base with or without a path works):
 
 ```sh
@@ -60,7 +81,7 @@ SIDELOAD_PUBLIC_BASE=https://pub-example.r2.dev/prefix scripts/sideload/publish.
 `application-identifier` and `com.apple.developer.team-identifier`. AltStore refuses to
 install when it disagrees with the binary, so never edit it by hand.
 
-Tests: `python3 -I -m unittest discover -s scripts/sideload/tests`.
+Tests: `python3 -I -m unittest discover -s scripts/sideload/tests` and `bash scripts/tests/test_tag_versions.sh`.
 
 ## Add the source in SideStore or AltStore Classic
 
