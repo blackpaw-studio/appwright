@@ -27,6 +27,13 @@ Installing Appwright through SideStore is the whole setup. There is no JIT enabl
 
 ## Install
 
+<p>
+<a href="https://apps.blackpaw.studio/add/sidestore.html"><picture><source media="(prefers-color-scheme: dark)" srcset="site/badges/dark/sidestore.svg"><source media="(prefers-color-scheme: light)" srcset="site/badges/light/sidestore.svg"><img alt="Add to SideStore" src="site/badges/light/sidestore.svg" height="56"></picture></a>
+<a href="https://apps.blackpaw.studio/add/altstore.html"><picture><source media="(prefers-color-scheme: dark)" srcset="site/badges/dark/altstore.svg"><source media="(prefers-color-scheme: light)" srcset="site/badges/light/altstore.svg"><img alt="Add to AltStore" src="site/badges/light/altstore.svg" height="56"></picture></a>
+</p>
+
+On your iPhone, tap a button to add the source in one step, or add it by hand:
+
 1. In SideStore (Sources → `+`) or AltStore Classic (Browse → Sources → `+`), add this source:
 
    ```
