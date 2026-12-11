@@ -11,3 +11,4 @@ ondevice-swift-runs.zip
 downloads/
 scripts/sideload/.env.op.local
 scripts/sideload/.env.op.public.local
+scripts/sideload/.env.op.analytics.local
