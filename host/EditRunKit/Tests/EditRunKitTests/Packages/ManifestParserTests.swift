@@ -92,7 +92,44 @@ private func expectUnreadable(_ source: String, sourceLocation: SourceLocation =
     }
 
     @Test func resourcesAreRecorded() throws {
-        #expect(try parse("rejects/resources").target(named: "Assets")?.hasResources == true)
+        let target = try #require(try parse("rejects/resources").target(named: "Assets"))
+        #expect(target.hasResources)
+        #expect(target.resources == [.process("Resources"), .copy("data.json")])
+    }
+
+    @Test func readsProcessAndCopyRules() throws {
+        let m = try parseInline("""
+        let package = Package(name: "Kit", targets: [
+          .target(name: "Kit", resources: [.process("Resources"), .copy("data"), .process("Single.txt")]),
+          .target(name: "Plain"),
+        ])
+        """)
+        let kit = try #require(m.target(named: "Kit"))
+        #expect(kit.resources == [.process("Resources"), .copy("data"), .process("Single.txt")])
+        #expect(kit.hasResources)
+        #expect(kit.settings.unsupported.isEmpty)
+        #expect(m.target(named: "Plain")?.resources == [])
+        #expect(m.target(named: "Plain")?.hasResources == false)
+    }
+
+    @Test(arguments: [#".embedInCode("secret.txt")"#, #".process("Strings", localization: .base)"#, #".unknownRule("x")"#])
+    func unknownResourceRuleUnsupported(rule: String) throws {
+        let m = try parseInline("""
+        let package = Package(name: "Kit", targets: [.target(name: "Kit", resources: [\(rule)])])
+        """)
+        let reason = try #require(m.target(named: "Kit")?.settings.unsupported.first)
+        #expect(reason.contains("resource"), "\(reason)")
+    }
+
+    @Test(arguments: [
+        #"defaultLocalization: "fr","#, #"defaultLocalization: .init("fr"),"#, #"defaultLocalization: LanguageTag("fr"),"#,
+    ])
+    func readsDefaultLocalization(argument: String) throws {
+        let m = try parseInline("""
+        let package = Package(name: "Kit", \(argument) targets: [.target(name: "Kit")])
+        """)
+        #expect(m.defaultLocalization == "fr")
+        #expect(try parseInline(#"let package = Package(name: "Kit", targets: [])"#).defaultLocalization == nil)
     }
 
     @Test func binaryMacroPluginSystemAndExecutableKinds() throws {

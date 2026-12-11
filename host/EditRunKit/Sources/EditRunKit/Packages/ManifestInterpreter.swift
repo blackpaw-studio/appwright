@@ -50,7 +50,8 @@ struct ManifestInterpreter {
         let targets = try array(args.value("targets")).map { try target($0, extraSettings: extra) }
         let modeExpr = args.value("swiftLanguageModes") ?? args.value("swiftLanguageVersions")
         let modes = try modeExpr.map { try array($0).map(languageMode) } ?? []
-        return PackageManifest(name: name, toolsVersion: toolsVersion, products: products, dependencies: dependencies,
+        return PackageManifest(name: name, toolsVersion: toolsVersion, defaultLocalization: try defaultLocalization(args.value("defaultLocalization")),
+                               products: products, dependencies: dependencies,
                                targets: targets, languageMode: modes.max())
     }
 
@@ -178,17 +179,43 @@ struct ManifestInterpreter {
             settings.languageMode = settings.languageMode ?? extra.languageMode
             settings.unsupported += extra.unsupported
         }
+        let (resources, unsupportedRules) = try resourceRules(args.value("resources"))
+        settings.unsupported += unsupportedRules
         return PackageManifest.Target(
             name: try string(args.value("name")), kind: kind,
             dependencies: try array(args.value("dependencies")).compactMap(targetDependency),
             path: try args.value("path").map { try string($0) },
             exclude: try strings(args.value("exclude")),
             sources: try args.value("sources").map { try strings($0) },
-            hasResources: !(try array(args.value("resources")).isEmpty),
+            resources: resources,
             publicHeadersPath: try args.value("publicHeadersPath").map { try string($0) },
             hasCSettings: !(try array(args.value("cSettings")) + array(args.value("cxxSettings"))).isEmpty,
             usesPlugins: !(try array(args.value("plugins")).isEmpty),
             settings: settings)
+    }
+
+    /// `.process("Resources")` and `.copy("data")`; any other rule, or a `.process` with a `localization:`, is unsupported.
+    private func resourceRules(_ e: ManifestExpr?) throws -> (rules: [PackageManifest.ResourceRule], unsupported: [String]) {
+        var rules: [PackageManifest.ResourceRule] = []
+        var unsupported: [String] = []
+        for item in try array(e) {
+            let (kind, args) = try call(item)
+            switch kind {
+            case "process" where args.contains(where: { $0.label == "localization" }):
+                unsupported.append("it uses a localized resource rule (.process with localization:), which isn't supported")
+            case "process": rules.append(.process(try string(args.first { $0.label == nil }?.value)))
+            case "copy": rules.append(.copy(try string(args.first { $0.label == nil }?.value)))
+            default: unsupported.append("it uses the resource rule .\(kind), which isn't supported (only .process and .copy)")
+            }
+        }
+        return (rules, unsupported)
+    }
+
+    /// `"en"`, `.init("en")` or `LanguageTag("en")`.
+    private func defaultLocalization(_ e: ManifestExpr?) throws -> String? {
+        guard let e else { return nil }
+        if case .call(_, let args) = try resolve(e) { return try string(args.first { $0.label == nil }?.value) }
+        return try string(e)
     }
 
     /// nil when the dependency's platform condition excludes iOS.

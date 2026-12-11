@@ -54,6 +54,19 @@ public struct PackageManifest: Equatable, Sendable {
         public init() {}
     }
 
+    /// A `resources:` rule of a target. SwiftPM's other rules (`.embedInCode`, a localized `.process`) are recorded as
+    /// unsupported on the target's settings instead.
+    public enum ResourceRule: Equatable, Sendable {
+        /// Files flattened into the target's resource bundle (`.lproj` folders and catalogs are processed).
+        case process(String)
+        /// A directory or file copied as it is.
+        case copy(String)
+
+        public var path: String {
+            switch self { case .process(let path), .copy(let path): path }
+        }
+    }
+
     public struct Target: Equatable, Sendable {
         public enum Kind: Equatable, Sendable { case regular, executable, test, binary, macro, plugin, systemLibrary }
         public let name: String
@@ -62,7 +75,8 @@ public struct PackageManifest: Equatable, Sendable {
         public let path: String?
         public let exclude: [String]
         public let sources: [String]?
-        public let hasResources: Bool
+        public let resources: [ResourceRule]
+        public var hasResources: Bool { !resources.isEmpty }
         public let publicHeadersPath: String?
         public let hasCSettings: Bool
         public let usesPlugins: Bool
@@ -73,6 +87,8 @@ public struct PackageManifest: Equatable, Sendable {
 
     public let name: String
     public let toolsVersion: SemanticVersion
+    /// The package's `defaultLocalization` (`"en"` or `.init("en")`), when it sets one.
+    public let defaultLocalization: String?
     public let products: [Product]
     public let dependencies: [Dependency]
     public let targets: [Target]
