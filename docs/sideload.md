@@ -32,10 +32,12 @@ fill in your own `op://<vault>/<item>/<field>` references, and run:
 op run --env-file=scripts/sideload/.env.op.local -- scripts/sideload/publish.sh s11 "What changed in this build"
 ```
 
-`publish.sh` uploads the IPA to `<prefix>/ipa/`, the icon to `<prefix>/icon.png`, `site/privacy.html` to
-`<prefix>/privacy.html` and `site/screenshots/*` to `<prefix>/screenshots/` (PNG and JPEG, with their content types), and
-`source.json` last (`Cache-Control: no-cache`). It checks with curl that the IPA (and its size), `privacy.html` and the first
-screenshot return 200 before it uploads `source.json`, then that `source.json` returns 200. The prefix and keys are never printed; logs
+`publish.sh` uploads the IPA to `<prefix>/ipa/`, the icon to `<prefix>/icon.png`, the site pages under `site/`
+(`privacy.html`, `screenshots/*`, the `add/*.html` redirect pages and `badges/**/*.svg`, each with its content type) to the
+same paths under `<prefix>/`, and `source.json` last (`Cache-Control: no-cache`). It checks with curl that the IPA (and its
+size) and every site file return 200 (images also by size) before it uploads `source.json`, then that `source.json` returns 200.
+`publish.sh --site-only [--dry-run]` uploads and verifies just the site pages, with no tag or IPA, and leaves the IPA,
+`source.json` and the history alone. The prefix and keys are never printed; logs
 show `<prefix>`. `sideload/versions.json` (committed) is the history of past entries and is
 rewritten only after verification passes.
 
