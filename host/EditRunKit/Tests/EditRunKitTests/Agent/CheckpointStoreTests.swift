@@ -92,6 +92,74 @@ private func assetNames(_ store: ProjectStore, _ project: Project) -> [String] {
         #expect(try store.load(project.id).assetOrder == ["gone.txt", "keep.json"])
     }
 
+    @Test func takingACheckpointWorksWithNestedAssetsAndRestoreBringsTheTreeBack() throws {
+        let (store, project, snapshots) = try makeProject()
+        let assets = store.assetStore(for: project.id)
+        try assets.write(name: "top.json", data: Data("t".utf8))
+        try assets.write(name: "Sounds/click.caf", data: Data("c1".utf8))
+        try assets.write(name: "a/b/c/d.txt", data: Data("deep".utf8))
+        try assets.createFolder("Empty/Inner")
+        try snapshots.take(n: 1)
+        try assets.write(name: "Sounds/click.caf", data: Data("c2".utf8))
+        try assets.deleteFolder("a")
+        try assets.deleteFolder("Empty")
+        try assets.write(name: "Sounds/new.caf", data: Data("n".utf8))
+
+        try snapshots.restoreLatest()
+        #expect(assetNames(store, project) == ["Sounds/click.caf", "a/b/c/d.txt", "top.json"])
+        #expect(try assets.read(name: "Sounds/click.caf", limit: 10) == Data("c1".utf8))
+        #expect(try assets.read(name: "a/b/c/d.txt", limit: 10) == Data("deep".utf8))
+        #expect(assets.folders() == ["Empty", "Empty/Inner", "Sounds", "a", "a/b", "a/b/c"])
+        #expect(try store.load(project.id).assetOrder == ["Sounds/click.caf", "a/b/c/d.txt", "top.json"])
+    }
+
+    @Test func restoreRemovesFoldersThatWereNotInTheCheckpoint() throws {
+        let (store, project, snapshots) = try makeProject()
+        let assets = store.assetStore(for: project.id)
+        try assets.write(name: "keep.txt", data: Data("k".utf8))
+        try snapshots.take(n: 1)
+        try assets.write(name: "NewFolder/x.txt", data: Data("x".utf8))
+        try assets.createFolder("EmptyNew")
+        try snapshots.restoreLatest()
+        #expect(assetNames(store, project) == ["keep.txt"])
+        #expect(assets.folders().isEmpty)
+    }
+
+    @Test func aNestedSymlinkOrTooDeepTreeMakesTakeThrowAndLeavesNoTempDirectory() throws {
+        for kind in ["file link", "folder link", "too deep"] {
+            let (store, project, snapshots) = try makeProject()
+            let assets = store.assetStore(for: project.id)
+            let fm = FileManager.default
+            try assets.write(name: "Sounds/real.txt", data: Data("x".utf8))
+            switch kind {
+            case "file link":
+                try fm.createSymbolicLink(at: assets.directory.appendingPathComponent("Sounds/link.txt"),
+                                          withDestinationURL: assets.directory.appendingPathComponent("Sounds/real.txt"))
+            case "folder link":
+                try fm.createSymbolicLink(at: assets.directory.appendingPathComponent("Sounds/dir"),
+                                          withDestinationURL: URL(fileURLWithPath: "/etc"))
+            default:
+                try fm.createDirectory(at: assets.directory.appendingPathComponent("a/b/c/d"), withIntermediateDirectories: true)
+                try Data("x".utf8).write(to: assets.directory.appendingPathComponent("a/b/c/d/e.txt"))
+            }
+            #expect(throws: (any Error).self, "\(kind)") { try snapshots.take(n: 1) }
+            let leftovers = (try? fm.contentsOfDirectory(atPath: snapshotDir(store, project).path)) ?? []
+            #expect(leftovers.isEmpty, "\(kind)")
+        }
+    }
+
+    @Test func aCheckpointHoldingASymlinkIsNotRestored() throws {
+        let (store, project, snapshots) = try makeProject()
+        let assets = store.assetStore(for: project.id)
+        try assets.write(name: "Sounds/real.txt", data: Data("x".utf8))
+        try snapshots.take(n: 1)
+        try assets.write(name: "later.txt", data: Data("later".utf8))
+        try FileManager.default.createSymbolicLink(at: snapshotDir(store, project).appendingPathComponent("1/Assets/Sounds/link.txt"),
+                                                   withDestinationURL: URL(fileURLWithPath: "/etc/hosts"))
+        #expect(throws: (any Error).self) { try snapshots.restoreLatest() }
+        #expect(assetNames(store, project) == ["Sounds/real.txt", "later.txt"], "a refused restore changes nothing")
+    }
+
     @Test func restoringACheckpointTakenWithNoAssetsRemovesLaterAssets() throws {
         let (store, project, snapshots) = try makeProject()
         try snapshots.take(n: 1)
@@ -222,6 +290,22 @@ private func assetNames(_ store: ProjectStore, _ project: Project) -> [String] {
         _ = try store.deleteFile(project.id, name: "ContentView.swift")                        // removed
         try store.assetStore(for: project.id).write(name: "a.txt", data: Data("a".utf8))      // asset added
         try Data("p".utf8).write(to: store.directory(project.id).appendingPathComponent("Packages.resolved"))
+        #expect(try snapshots.diffCount(id: id) == 5)
+    }
+
+    @Test func diffCountSeesNestedAssetChanges() throws {
+        let (store, project, snapshots) = try makeProject()
+        let assets = store.assetStore(for: project.id)
+        try assets.write(name: "Sounds/a.caf", data: Data("a".utf8))
+        try assets.write(name: "Sounds/b.caf", data: Data("b".utf8))
+        try assets.write(name: "Gone/g.txt", data: Data("g".utf8))
+        let id = try snapshots.takeNext(kind: .manual, label: "base")
+        #expect(try snapshots.diffCount(id: id) == 0)
+        try assets.write(name: "Sounds/a.caf", data: Data("A".utf8))   // changed
+        try assets.delete(name: "Sounds/b.caf")                         // removed
+        try assets.deleteFolder("Gone")                                 // removed (one file)
+        try assets.write(name: "x/y/new.txt", data: Data("n".utf8))    // added
+        try assets.createFolder("EmptyNew")                             // an empty folder counts once
         #expect(try snapshots.diffCount(id: id) == 5)
     }
 
