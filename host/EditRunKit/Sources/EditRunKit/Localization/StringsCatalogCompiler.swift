@@ -38,6 +38,12 @@ public struct CompiledCatalog: Equatable, Sendable {
 /// the assembler on device. It supports `stringUnit` values and `plural` variations (also inside `substitutions`); a
 /// `device` variation is rejected. A key with no usable value in a language is left out of that language's tables, so
 /// the lookup falls back to the development language as on a normal build.
+///
+/// The output is checked against `xcstringstool` by scripts/check-xcstrings-oracle.sh. It differs from Xcode on purpose
+/// in four places: a `new` source string with a value is kept (Xcode drops it unless the key is `manual`); a `new`
+/// translation with no value is left out (Xcode writes an empty string, which shows blank instead of falling back); a
+/// missing translation never becomes `key = key` (Xcode does that for a manual plural, which would hide the development
+/// language's plural); and `device` variations and a plural with no `other` case are rejected.
 public enum StringsCatalogCompiler {
     private static let pluralCategories: Set<String> = ["zero", "one", "two", "few", "many", "other"]
 
@@ -106,8 +112,7 @@ public enum StringsCatalogCompiler {
                 guard let plural = variations["plural"] as? [String: Any] else {
                     throw fail("only plural variations are supported (found \(variations.keys.sorted().joined(separator: ", ")))")
                 }
-                let variable = try pluralVariable(plural, key: key, language: language, file: file)
-                return .table(["NSStringLocalizedFormatKey": "%#@arg@", "arg": variable])
+                return .table(try topLevelPlural(plural, key: key, language: language, file: file))
             }
             return try stringValue(localization["stringUnit"], key: key, file: file).map(Localization.text)
         }
@@ -120,9 +125,8 @@ public enum StringsCatalogCompiler {
             return value
         }
 
-        /// A `%#@name@` plural variable: the rule type, the value's format specifier, and a string per plural category.
-        private static func pluralVariable(_ cases: [String: Any], key: String, language: String, file: String,
-                                           specifier: String? = nil) throws(CatalogError) -> [String: Any] {
+        /// The strings of a plural's categories, in category order. A form with no value is left out.
+        private static func pluralForms(_ cases: [String: Any], key: String, language: String, file: String) throws(CatalogError) -> [String: String] {
             func fail(_ reason: String) -> CatalogError { .malformed(file: file, reason: "\"\(key)\" in \(language): \(reason)") }
             var forms: [String: String] = [:]
             for category in cases.keys.sorted() {
@@ -133,11 +137,27 @@ public enum StringsCatalogCompiler {
                 forms[category] = value
             }
             guard forms["other"] != nil else { throw fail("a plural needs an \"other\" case with a value") }
-            // The substitution's own specifier when it has one; otherwise what the strings use; else a 64-bit integer.
-            let valueType = specifier ?? forms.values.lazy.compactMap(formatSpecifier).first ?? "lld"
+            return forms
+        }
+
+        private static func pluralVariable(valueType: String, forms: [String: String]) -> [String: Any] {
             var variable: [String: Any] = ["NSStringFormatSpecTypeKey": "NSStringPluralRuleType", "NSStringFormatValueTypeKey": valueType]
-            for (category, value) in forms { variable[category] = value.replacingOccurrences(of: "%arg", with: "%\(valueType)") }
+            for (category, value) in forms { variable[category] = value }
             return variable
+        }
+
+        /// A plural over the whole string: `%#@value@`. The number is the first numeric specifier, as Xcode finds it. When
+        /// it isn't the first argument, every specifier is numbered (`%1$@ … %2$lld`) and the variable points at its
+        /// position (`%2$#@value@`), so `%@ has %lld messages` doesn't hand the string to the plural rule.
+        private static func topLevelPlural(_ cases: [String: Any], key: String, language: String, file: String) throws(CatalogError) -> [String: Any] {
+            let forms = try pluralForms(cases, key: key, language: language, file: file)
+            let reference = (forms["other"].map { [$0] } ?? []) + forms.sorted { $0.key < $1.key }.map(\.value)
+            guard let number = reference.lazy.compactMap({ Specifier.numeric(in: $0) }).first else {
+                throw .malformed(file: file, reason: "\"\(key)\" in \(language): a plural has to use the number (for example %lld) in at least one case")
+            }
+            let numbered = number.position == 1 ? forms : forms.mapValues(Specifier.numbering)
+            return ["NSStringLocalizedFormatKey": number.position == 1 ? "%#@value@" : "%\(number.position)$#@value@",
+                    "value": pluralVariable(valueType: number.valueType, forms: numbered)]
         }
 
         /// A format with several plural variables, each its own substitution. `argNum` pins the variable to an
@@ -153,21 +173,82 @@ public enum StringsCatalogCompiler {
                 if variations["device"] != nil { throw .unsupported(key: key, file: file) }
                 guard let plural = variations["plural"] as? [String: Any] else { throw fail("substitution \"\(name)\" needs a plural variation") }
                 let specifier = (substitution["formatSpecifier"] as? String) ?? "lld"
-                table[name] = try pluralVariable(plural, key: key, language: language, file: file, specifier: specifier)
-                if let position = substitution["argNum"] as? Int {
+                let position = substitution["argNum"] as? Int
+                let argument = "%" + (position.map { "\($0)$" } ?? "") + specifier
+                let forms = try pluralForms(plural, key: key, language: language, file: file)
+                table[name] = pluralVariable(valueType: specifier, forms: forms.mapValues { $0.replacingOccurrences(of: "%arg", with: argument) })
+                if let position {
                     positionalFormat = positionalFormat.replacingOccurrences(of: "%#@\(name)@", with: "%\(position)$#@\(name)@")
                 }
             }
             table["NSStringLocalizedFormatKey"] = positionalFormat
             return table
         }
+    }
+}
 
-        /// The conversion in the first `%…` specifier of a string (`lld` for `%lld`, `d` for `%d`), skipping `%%`.
-        private static func formatSpecifier(in text: String) -> String? {
-            let pattern = #"(?<!%)%(?:\d+\$)?[-+ 0#]*\d*(?:\.\d+)?(l{0,2}[dDiuUxXoOfeEgG@])"#
-            guard let match = text.range(of: pattern, options: .regularExpression) else { return nil }
-            let found = String(text[match])
-            return found.drop { $0 == "%" || $0.isNumber || "$-+ 0#.".contains($0) }.description
+/// The printf-style specifiers of a format string: enough to find the number a plural is about and to number the rest.
+private enum Specifier {
+    /// `%`, an optional `N$` position, flags, width, precision, a length modifier and the conversion.
+    private static let pattern = try! NSRegularExpression(
+        pattern: #"%(?:(\d+)\$)?[-+ #0]*(?:\d+|\*)?(?:\.\d+)?(hh|h|ll|l|q|z|t|j|L)?([a-zA-Z@])"#)
+    private static let numericConversions = Set("dDiuUoOxXfFeEgGaA")
+
+    struct Match {
+        let range: NSRange
+        let position: Int?
+        let valueType: String
+        let isNumeric: Bool
+    }
+
+    /// Every specifier but `%%`, in order.
+    static func matches(in text: String) -> [Match] {
+        let ns = text as NSString
+        var literal = ns.range(of: "%%")
+        var skipped: [NSRange] = []
+        while literal.location != NSNotFound {
+            skipped.append(literal)
+            let next = literal.location + 2
+            literal = ns.range(of: "%%", range: NSRange(location: next, length: ns.length - next))
         }
+        return pattern.matches(in: text, range: NSRange(location: 0, length: ns.length)).compactMap { match in
+            if skipped.contains(where: { NSIntersectionRange($0, match.range).length > 0 }) { return nil }
+            let length = match.range(at: 2).location == NSNotFound ? "" : ns.substring(with: match.range(at: 2))
+            let conversion = ns.substring(with: match.range(at: 3))
+            let position = match.range(at: 1).location == NSNotFound ? nil : Int(ns.substring(with: match.range(at: 1)))
+            return Match(range: match.range, position: position, valueType: length + conversion,
+                         isNumeric: conversion.count == 1 && numericConversions.contains(conversion.first!))
+        }
+    }
+
+    /// The first numeric specifier, with the argument position it reads (explicit, or its place among the unnumbered).
+    static func numeric(in text: String) -> (position: Int, valueType: String)? {
+        var next = 1
+        for match in matches(in: text) {
+            let position = match.position ?? next
+            if match.position == nil { next += 1 }
+            if match.isNumeric { return (position, match.valueType) }
+        }
+        return nil
+    }
+
+    /// The text with every unnumbered specifier given its position (`%@` -> `%1$@`); numbered ones stay.
+    static func numbering(_ text: String) -> String {
+        let ns = text as NSString
+        var result = ""
+        var cursor = 0
+        var next = 1
+        for match in matches(in: text) {
+            result += ns.substring(with: NSRange(location: cursor, length: match.range.location - cursor))
+            let specifier = ns.substring(with: match.range)
+            if match.position == nil {
+                result += "%\(next)$" + specifier.dropFirst()
+                next += 1
+            } else {
+                result += specifier
+            }
+            cursor = match.range.location + match.range.length
+        }
+        return result + ns.substring(from: cursor)
     }
 }
