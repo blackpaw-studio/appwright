@@ -48,6 +48,9 @@ public struct PackageBuildRunner: Sendable {
                 switch step.kind {
                 case .headerOnlyC: try writeShim(step)
                 case .swift:
+                    if let bundle = step.resourceBundle {
+                        try bundle.accessorSource.write(to: step.directory.appendingPathComponent(ResourceAccessor.fileName), atomically: true, encoding: .utf8)
+                    }
                     let output = compile(step, try step.arguments(env: env))
                     guard output.exitCode == 0 else { return failed(step, output) }
                     guard fm.fileExists(atPath: step.moduleFile.path), fm.fileExists(atPath: step.objectFile.path) else {

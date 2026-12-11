@@ -217,3 +217,72 @@ private func plan(_ imports: Set<String>, _ packages: [PackageBuildInput]) throw
         #expect(throws: PackageBuildPlanError.self) { try plan(["TallyKit"], [one, two]) }
     }
 }
+
+
+private func greet(_ extra: [String: String] = [:], name: String = "GreetKit", flag: String = #", resources: [.process("Resources")]"#,
+                   accessor: @escaping @Sendable (String) -> String = ResourceAccessor.source) throws -> PackageBuildPlan {
+    let package = try input("greetkit", manifest: """
+    let package = Package(name: "\(name)", defaultLocalization: "en", products: [.library(name: "GreetKit", targets: ["GreetKit"])],
+      targets: [.target(name: "GreetKit"\(flag))])
+    """, files: ["Sources/GreetKit/G.swift": swiftFile, "Sources/GreetKit/Resources/greeting.txt": "hello"].merging(extra) { _, new in new },
+        products: ["GreetKit"])
+    return try PackageBuildPlan.make(imports: ["GreetKit"], packages: [package], env: env, cacheRoot: cacheRoot, accessorSource: accessor)
+}
+
+@Suite struct PackageResourcePlanTests {
+    @Test func targetWithResourcesGetsAccessorSource() throws {
+        let step = try #require(try greet().steps.first)
+        let bundle = try #require(step.resourceBundle)
+        #expect(bundle.directoryName == "GreetKit_GreetKit.bundle")
+        #expect(bundle.files.map(\.destination) == ["greeting.txt"])
+        #expect(bundle.defaultLocalization == "en")
+        let accessor = try #require(step.sources.last)
+        #expect(accessor == step.directory.appendingPathComponent("resource_bundle_accessor.swift"))
+        #expect(step.sources.count == 2, "the target's own file plus the accessor")
+        #expect(bundle.accessorSource == ResourceAccessor.source(bundleName: "GreetKit_GreetKit.bundle"))
+    }
+
+    @Test func planListsItsResourceBundles() throws {
+        let p = try greet()
+        #expect(p.resourceBundles.map(\.directoryName) == ["GreetKit_GreetKit.bundle"])
+    }
+
+    @Test func accessorNamesBundle() {
+        let text = ResourceAccessor.source(bundleName: "Kit_Kit.bundle")
+        #expect(text.contains(#"appendingPathComponent("Kit_Kit.bundle")"#))
+        #expect(text.contains("extension Foundation.Bundle"))
+        #expect(text.contains("static let module"))
+        #expect(text.contains("fatalError"))
+        #expect(text.contains("Kit_Kit.bundle"), "the failure message names the bundle")
+    }
+
+    @Test func accessorEscapesTheNameItEmbeds() {
+        let text = ResourceAccessor.source(bundleName: "A\"\\(x)_B.bundle")
+        #expect(!text.contains(#"("A"\(x)_B.bundle")"#), "a quote or interpolation can't end the literal")
+        #expect(text.contains(#"A\"\\(x)_B.bundle"#))
+    }
+
+    @Test func aPackageNameThatIsNotAFolderNameIsRejected() {
+        #expect(throws: PackageBuildPlanError.self) { try greet(name: "../Evil") }
+    }
+
+    @Test func noResourcesNoAccessor() throws {
+        let step = try #require(try greet(flag: "").steps.first)
+        #expect(step.resourceBundle == nil)
+        #expect(step.sources.count == 1)
+        #expect(try greet(flag: "").resourceBundles.isEmpty)
+    }
+
+    @Test func keyChangesWhenResourceChanges() throws {
+        #expect(try greet().steps[0].key == greet().steps[0].key)
+        #expect(try greet().steps[0].key != greet(["Sources/GreetKit/Resources/greeting.txt": "changed"]).steps[0].key)
+        #expect(try greet().steps[0].key != greet(["Sources/GreetKit/Resources/more.txt": "x"]).steps[0].key)
+        #expect(try greet().steps[0].key != greet(flag: #", resources: [.copy("Resources")]"#).steps[0].key, ".copy and .process differ")
+    }
+
+    @Test func keyChangesWhenAccessorChanges() throws {
+        let a = try greet().steps[0].key
+        let b = try greet(accessor: { ResourceAccessor.source(bundleName: $0) + "// v2\n" }).steps[0].key
+        #expect(a != b)
+    }
+}
