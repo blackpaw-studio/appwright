@@ -160,6 +160,32 @@ private func assetNames(_ store: ProjectStore, _ project: Project) -> [String] {
         #expect(assetNames(store, project) == ["Sounds/real.txt", "later.txt"], "a refused restore changes nothing")
     }
 
+    @Test func anUnreadableCheckpointFolderRefusesTheRestoreAndKeepsTheLiveAssets() throws {
+        let (store, project, snapshots) = try makeProject()
+        let assets = store.assetStore(for: project.id)
+        try assets.write(name: "Sounds/click.caf", data: Data("c".utf8))
+        try assets.write(name: "a/b/deep.txt", data: Data("d".utf8))
+        try snapshots.take(n: 1)
+        try assets.write(name: "later.txt", data: Data("later".utf8))
+        let locked = snapshotDir(store, project).appendingPathComponent("1/Assets/a/b")
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: locked.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: locked.path) }
+        #expect(throws: (any Error).self) { try snapshots.restoreLatest() }
+        #expect(assetNames(store, project) == ["Sounds/click.caf", "a/b/deep.txt", "later.txt"], "a refused restore changes nothing")
+        let siblings = try FileManager.default.contentsOfDirectory(atPath: store.directory(project.id).path)
+        #expect(!siblings.contains { $0.hasPrefix("Assets.restore-") }, "the staging copy is cleaned up")
+    }
+
+    @Test func anUnreadableLiveAssetFolderMakesTheCheckpointFailInsteadOfSkippingFiles() throws {
+        let (store, project, snapshots) = try makeProject()
+        let assets = store.assetStore(for: project.id)
+        try assets.write(name: "Sounds/click.caf", data: Data("c".utf8))
+        let locked = assets.directory.appendingPathComponent("Sounds")
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: locked.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: locked.path) }
+        #expect(throws: (any Error).self) { try snapshots.take(n: 1) }
+    }
+
     @Test func restoringACheckpointTakenWithNoAssetsRemovesLaterAssets() throws {
         let (store, project, snapshots) = try makeProject()
         try snapshots.take(n: 1)

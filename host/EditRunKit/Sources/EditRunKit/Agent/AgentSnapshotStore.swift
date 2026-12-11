@@ -319,25 +319,32 @@ public struct AgentSnapshotStore {
         var isEmpty: Bool { folders.isEmpty && files.isEmpty }
 
         /// Throws `corrupt` for a symbolic link, any entry that is neither a regular file nor a folder, or a path deeper than
-        /// `AssetPath.maxDepth`. Entries are cloned as they are: names are not re-validated, so a stray file `list()` ignores is
-        /// still part of the backup.
+        /// `AssetPath.maxDepth`, and rethrows any error listing or inspecting an entry, so an unreadable folder fails the
+        /// backup or restore instead of reading as an empty one. Entries are cloned as they are: names are not re-validated,
+        /// so a stray file `list()` ignores is still part of the backup.
         static func read(_ root: URL) throws -> AssetTree {
-            let fm = FileManager.default
-            guard let enumerator = fm.enumerator(atPath: root.path) else { return AssetTree(folders: [], files: []) }
             var folders: [String] = [], files: [String] = []
-            while let relative = enumerator.nextObject() as? String {
-                if relative == ProjectAssetStore.tempFolderName { enumerator.skipDescendants(); continue }
+            try walk(root, relativeTo: "", folders: &folders, files: &files)
+            return AssetTree(folders: folders.sorted(), files: files.sorted())
+        }
+
+        private static func walk(_ directory: URL, relativeTo prefix: String, folders: inout [String], files: inout [String]) throws {
+            let fm = FileManager.default
+            for name in try fm.contentsOfDirectory(atPath: directory.path) {
+                let relative = prefix.isEmpty ? name : "\(prefix)/\(name)"
+                if relative == ProjectAssetStore.tempFolderName { continue }
                 guard relative.split(separator: "/").count <= AssetPath.maxDepth else {
                     throw AgentSnapshotError.corrupt("\(relative) in Assets is nested too deep")
                 }
-                let type = try fm.attributesOfItem(atPath: root.appendingPathComponent(relative).path)[.type] as? FileAttributeType
-                switch type {
-                case .typeDirectory?: folders.append(relative)
+                let url = directory.appendingPathComponent(name)
+                switch try fm.attributesOfItem(atPath: url.path)[.type] as? FileAttributeType {
+                case .typeDirectory?:
+                    folders.append(relative)
+                    try walk(url, relativeTo: relative, folders: &folders, files: &files)
                 case .typeRegular?: files.append(relative)
                 default: throw AgentSnapshotError.corrupt("\(relative) in Assets isn't a plain file or folder")
                 }
             }
-            return AssetTree(folders: folders.sorted(), files: files.sorted())
         }
 
         /// Creates `destination` with every folder (parents first) and a copy-on-write clone of every file.
