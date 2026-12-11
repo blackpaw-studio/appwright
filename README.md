@@ -131,4 +131,4 @@ Apple's iOS SDK is not part of Appwright. You download it from Apple under Apple
 
 ## Contact
 
-Questions and bug reports: open an issue, or write to bots@blackpaw.studio.
+Questions and bug reports: [open an issue](https://github.com/blackpaw-studio/appwright/issues).
