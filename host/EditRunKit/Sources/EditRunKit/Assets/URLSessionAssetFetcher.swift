@@ -4,7 +4,7 @@ import Foundation
 /// never followed here (the 3xx reaches the downloader so every hop is re-checked), the body is streamed as it
 /// arrives, and the peer address comes from the transaction metrics.
 public final class URLSessionAssetFetcher: AssetFetching, @unchecked Sendable {
-    public static let userAgent = "Appwright/1 (bots@blackpaw.studio)"
+    public static let userAgent = "Appwright/1 (+https://github.com/blackpaw-studio/appwright)"
     public static let timeout: TimeInterval = 60
     public static let anyType = "*/*"
 

@@ -5,7 +5,7 @@ import Foundation
 @Suite struct URLSessionAssetFetcherTests {
     @Test func theRequestCarriesOnlyAGenericUserAgentAndAccept() throws {
         let request = URLSessionAssetFetcher.makeRequest(URL(string: "https://example.com/a.png")!)
-        #expect(request.allHTTPHeaderFields == ["User-Agent": "Appwright/1 (bots@blackpaw.studio)", "Accept": "*/*"])
+        #expect(request.allHTTPHeaderFields == ["User-Agent": "Appwright/1 (+https://github.com/blackpaw-studio/appwright)", "Accept": "*/*"])
         #expect(request.value(forHTTPHeaderField: "Cookie") == nil)
         #expect(request.value(forHTTPHeaderField: "Authorization") == nil)
         #expect(request.httpShouldHandleCookies == false)

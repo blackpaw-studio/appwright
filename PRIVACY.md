@@ -43,7 +43,7 @@ The provider handles this under its own terms and privacy policy, which Appwrigh
 
 ## Web access by the agent
 
-- **Reading pages.** When the agent reads a web page, Appwright fetches it from your iPhone, anonymously (no cookies or credentials), and sends the extracted text to your model provider. The site sees a request from your IP address identifying itself as `Appwright/1 (bots@blackpaw.studio)`.
+- **Reading pages.** When the agent reads a web page, Appwright fetches it from your iPhone, anonymously (no cookies or credentials), and sends the extracted text to your model provider. The site sees a request from your IP address identifying itself as `Appwright/1 (+https://github.com/blackpaw-studio/appwright)`.
 - **Apple documentation.** The agent can look up pages on `developer.apple.com`. These requests carry no key and no Apple ID.
 - **Swift packages.** If you add a Swift package, Appwright downloads its release list and source archive from GitHub (`api.github.com`, `codeload.github.com`), without signing in.
 - **Brave Search (optional).** If you add your own Brave Search key, the agent's search queries are sent to Brave (`api.search.brave.com`) with that key, under Brave's terms. Without a key there is no web search.
@@ -88,4 +88,4 @@ If this policy changes, the new version will be published at https://apps.blackp
 
 ## Contact
 
-bots@blackpaw.studio
+Open an issue: <https://github.com/blackpaw-studio/appwright/issues>

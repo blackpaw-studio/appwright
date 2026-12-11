@@ -4,7 +4,7 @@
 #   picture: https://upload.wikimedia.org/wikipedia/commons/7/74/Red_Pencil_Icon.png
 #            Wikimedia Commons "Red Pencil Icon.png", 16x16 PNG, 269 bytes, licence CC0 (public domain dedication).
 #   refused: https://localhost/x.png and https://127.0.0.1/x.png
-# The User-Agent is "Appwright/1 (bots@blackpaw.studio)"; if Wikimedia answers 403, revisit it. No Claude call and
+# The User-Agent is "Appwright/1 (+https://github.com/blackpaw-studio/appwright)"; if Wikimedia answers 403, revisit it. No Claude call and
 # no key. Copies assets-probe.json to work/dist/sim-runs/assets-probe/ and prints one line per attempt and the verdict.
 # Needs network on the host.
 #

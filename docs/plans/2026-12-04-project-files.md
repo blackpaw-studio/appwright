@@ -270,7 +270,7 @@ Paths: `ERK = host/EditRunKit/Sources/EditRunKit`, `ERKT = host/EditRunKit/Tests
 - **The real resolver and the URLSession adapter are covered only by the smoke and the device run.** All policy is in the faked `AssetDownloader`.
 
 **Open questions (the spec leaves these undecided; recommendations given)**
-1. **User-Agent string.** The spec says "generic". Recommendation: `OnDeviceSwift-Assets/1`, with no user or device data. Add `(bots@blackpaw.studio)` only if Wikimedia rejects it, since that is a studio contact, not user data.
+1. **User-Agent string.** The spec says "generic". Recommendation: `OnDeviceSwift-Assets/1`, with no user or device data. Add the studio contact URL only if Wikimedia rejects it, since that is a project contact, not user data.
 2. **Does the 50 MB project cap also bind `write_asset`?** The spec states it under downloads. Recommendation: yes, a single project-wide total for both. Otherwise repeated 1 MB writes could pass it.
 3. **What counts toward the 10-download cap?** Recommendation: every `download_asset` call, including rejected and failed ones, so a retry loop can't probe hosts without limit.
 4. **Shape of `assetsWritten`.** The spec gives no shape. Recommendation: `[{name, bytes}]`, which mirrors `downloads`. A plain count would lose which files changed.
@@ -279,7 +279,7 @@ Paths: `ERK = host/EditRunKit/Sources/EditRunKit`, `ERKT = host/EditRunKit/Tests
 7. **Should Swift file rows in `list_files` show sizes too?** The spec mentions sizes only for assets. Recommendation: leave the Swift format unchanged.
 
 ## Orchestrator resolutions (2026-12-05)
-1. **User-Agent:** `OnDeviceSwift/1 (bots@blackpaw.studio)`. This is the studio's bot contact, not user or device data. It meets Wikimedia's UA policy and is still generic.
+1. **User-Agent:** `Appwright/1 (+https://github.com/blackpaw-studio/appwright)`. This is the project URL, not user or device data. It meets Wikimedia's UA policy and is still generic.
 2. **Project cap:** the 50 MB cap applies to `write_asset` as well as downloads, as one project-wide total.
 3. **Download cap:** every `download_asset` call counts toward the 10-download cap, including rejected and failed calls.
 4. **`assetsWritten` shape:** `[{name, bytes}]`.
