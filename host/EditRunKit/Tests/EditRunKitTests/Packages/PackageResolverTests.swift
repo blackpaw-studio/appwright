@@ -34,7 +34,7 @@ private final class Universe: PackageInspecting, @unchecked Sendable {
         let dependencies = spec.deps.map { dep in
             PackageManifest.Dependency(url: "https://github.com/o/\(dep.repo).git", requirement: .versions(dep.requirement))
         }
-        let manifest = PackageManifest(name: identity.repo, toolsVersion: v("5.9.0"), products: [], dependencies: dependencies, targets: [], languageMode: nil)
+        let manifest = PackageManifest(name: identity.repo, toolsVersion: v("5.9.0"), defaultLocalization: nil, products: [], dependencies: dependencies, targets: [], languageMode: nil)
         return PackageInspection(manifest: manifest, usableProducts: spec.products.filter { spec.unusable[$0] == nil },
                                  unusableProducts: spec.unusable,
                                  external: spec.deps.map { ExternalDependency(product: "Lib", package: $0.repo) })
@@ -167,7 +167,7 @@ private struct BranchyInspector: PackageInspecting {
     func tags(of identity: PackageIdentity) async throws -> [PackageTag] { try await base.tags(of: identity) }
     func inspect(_ identity: PackageIdentity, tag: PackageTag) async throws -> PackageInspection {
         let inner = try await base.inspect(identity, tag: tag)
-        let manifest = PackageManifest(name: inner.manifest.name, toolsVersion: inner.manifest.toolsVersion, products: [], dependencies: [dependency], targets: [], languageMode: nil)
+        let manifest = PackageManifest(name: inner.manifest.name, toolsVersion: inner.manifest.toolsVersion, defaultLocalization: nil, products: [], dependencies: [dependency], targets: [], languageMode: nil)
         return PackageInspection(manifest: manifest, usableProducts: ["Lib"], unusableProducts: [:], external: [ExternalDependency(product: "Lib", package: "B")])
     }
 }

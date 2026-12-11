@@ -299,8 +299,8 @@ struct BuildPipeline: Sendable {
                 Result {
                     try GuestPackager().package(executable: runDir.appendingPathComponent("out"), spec: spec,
                                                 assets: store.assetStore(for: projectID).list().map {
-                                                    store.assetStore(for: projectID).directory.appendingPathComponent($0.name)
-                                                }, into: runDir)
+                                                    ($0.name, store.assetStore(for: projectID).directory.appendingPathComponent($0.name))
+                                                }, resourceBundles: plan.resourceBundles, into: runDir)
                 }
             }
             phases.append(PhaseTiming(phase: .package, milliseconds: packaged.milliseconds))
@@ -311,13 +311,20 @@ struct BuildPipeline: Sendable {
                 let line = "package: \(g.appName).app bundleId=\(g.bundleId) in \(Int(g.milliseconds)) ms\(assetNote)"
                 appendMarker("=== \(line)\n", to: logURL); echo(line)
             case .failure(let error):
-                status = .packageFailed; message = "Packaging failed: \(error.localizedDescription)"
-                appendMarker("=== package FAILED: \(error)\n", to: logURL); echo(message ?? "")
+                appendMarker("=== package FAILED: \(error)\n", to: logURL)
+                if let fixable = BuildFailureMapping.diagnostics(for: error) {
+                    // A string catalog the project's own files got wrong: reported like a compile error so the agent fixes it.
+                    status = .compileFailed; diagnostics = fixable
+                    echo(fixable.map { "\($0.file ?? ""): \($0.message)" }.joined(separator: "\n"))
+                } else {
+                    status = .packageFailed; message = "Packaging failed: \(error.localizedDescription)"
+                    echo(message ?? "")
+                }
             }
         }
 
         if status == .compileFailed {
-            echo("\(diagnostics.filter { $0.severity == .error }.count) error(s); not linking")
+            echo("\(diagnostics.filter { $0.severity == .error }.count) error(s)")
         }
         let outcome = BuildOutcome(status: status, message: message, projectID: projectID, moduleName: module,
                                    buildNumber: buildNumber, phases: phases, diagnostics: diagnostics, guest: guest,

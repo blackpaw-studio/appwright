@@ -355,7 +355,8 @@ extension AgentRunner {
         guard downloadCalls < caps.maxDownloads else { return (Self.downloadCapReached(caps.maxDownloads), true) }
         downloadCalls += 1
         phase = .tool(name: "download_asset")
-        let result = await assets.download(url: url, name: name, into: executor.assetStore(), swiftFiles: executor.fileNames())
+        let result = await assets.download(url: url, name: name, into: executor.assetStore(), swiftFiles: executor.fileNames(),
+                                          executableName: executor.executableName())
         if Task.isCancelled { return nil }
         switch result {
         case .failed(let message): return (message, true)

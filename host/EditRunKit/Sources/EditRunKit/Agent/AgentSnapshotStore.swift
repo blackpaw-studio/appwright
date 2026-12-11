@@ -91,7 +91,7 @@ public struct AgentSnapshotStore {
     // MARK: Taking
 
     /// Writes to a temp directory and renames it into place, so a crash never leaves half a checkpoint. Refuses a project
-    /// whose `Assets/` holds a symbolic link or anything but plain files.
+    /// whose `Assets/` holds a symbolic link or anything but plain files and folders.
     ///
     /// `n` is the chat's checkpoint number for an agent checkpoint and a project-level folder number for the others;
     /// either way the result is addressed by `id` (see the type's note).
@@ -287,26 +287,24 @@ public struct AgentSnapshotStore {
 
     // MARK: Assets
 
-    /// Clones the project's assets into `destination` (not created when there are none). Throws on a link or a folder
-    /// other than the download scratch folder.
+    /// Clones the project's assets into `destination` (not created when there are none). Throws on a link, an odd kind of
+    /// entry or a tree deeper than `AssetPath.maxDepth`; the downloads' scratch folder is skipped.
     private func cloneAssets(to destination: URL) throws {
-        let fm = FileManager.default
-        guard fm.fileExists(atPath: assetsDirectory.path) else { return }
-        let entries = try Self.plainFiles(in: assetsDirectory)
-        guard !entries.isEmpty else { return }
-        try fm.createDirectory(at: destination, withIntermediateDirectories: true)
-        for name in entries { try Self.clone(assetsDirectory.appendingPathComponent(name), to: destination.appendingPathComponent(name)) }
+        guard FileManager.default.fileExists(atPath: assetsDirectory.path) else { return }
+        let tree = try AssetTree.read(assetsDirectory)
+        guard !tree.isEmpty else { return }
+        try tree.clone(from: assetsDirectory, to: destination)
     }
 
     /// A copy of a checkpoint's assets beside the project's folder, ready to swap in; nil when the checkpoint has none.
+    /// The swap replaces the whole folder, so anything not in the checkpoint, folders included, goes away.
     private func stageAssets(from source: URL) throws -> URL? {
         let fm = FileManager.default
         guard fm.fileExists(atPath: source.path) else { return nil }
-        let names = try Self.plainFiles(in: source)
+        let tree = try AssetTree.read(source)
         let staging = assetsDirectory.deletingLastPathComponent().appendingPathComponent("Assets.restore-\(UUID().uuidString)")
-        try fm.createDirectory(at: staging, withIntermediateDirectories: true)
         do {
-            for name in names { try Self.clone(source.appendingPathComponent(name), to: staging.appendingPathComponent(name)) }
+            try tree.clone(from: source, to: staging)
         } catch {
             try? fm.removeItem(at: staging)
             throw error
@@ -314,17 +312,50 @@ public struct AgentSnapshotStore {
         return staging
     }
 
-    /// Names of the regular files in `directory`, skipping the downloads' scratch folder. A symbolic link, or any other
-    /// kind of entry, makes it throw.
-    private static func plainFiles(in directory: URL) throws -> [String] {
-        let fm = FileManager.default
-        var names: [String] = []
-        for name in try fm.contentsOfDirectory(atPath: directory.path).sorted() where name != ProjectAssetStore.tempFolderName {
-            let type = try fm.attributesOfItem(atPath: directory.appendingPathComponent(name).path)[.type] as? FileAttributeType
-            guard type == .typeRegular else { throw AgentSnapshotError.corrupt("\(name) in Assets isn't a plain file") }
-            names.append(name)
+    /// The files and folders of an `Assets/` tree by relative path, read without following links.
+    private struct AssetTree {
+        let folders: [String]
+        let files: [String]
+        var isEmpty: Bool { folders.isEmpty && files.isEmpty }
+
+        /// Throws `corrupt` for a symbolic link, any entry that is neither a regular file nor a folder, or a path deeper than
+        /// `AssetPath.maxDepth`, and rethrows any error listing or inspecting an entry, so an unreadable folder fails the
+        /// backup or restore instead of reading as an empty one. Entries are cloned as they are: names are not re-validated,
+        /// so a stray file `list()` ignores is still part of the backup.
+        static func read(_ root: URL) throws -> AssetTree {
+            var folders: [String] = [], files: [String] = []
+            try walk(root, relativeTo: "", folders: &folders, files: &files)
+            return AssetTree(folders: folders.sorted(), files: files.sorted())
         }
-        return names
+
+        private static func walk(_ directory: URL, relativeTo prefix: String, folders: inout [String], files: inout [String]) throws {
+            let fm = FileManager.default
+            for name in try fm.contentsOfDirectory(atPath: directory.path) {
+                let relative = prefix.isEmpty ? name : "\(prefix)/\(name)"
+                if relative == ProjectAssetStore.tempFolderName { continue }
+                guard relative.split(separator: "/").count <= AssetPath.maxDepth else {
+                    throw AgentSnapshotError.corrupt("\(relative) in Assets is nested too deep")
+                }
+                let url = directory.appendingPathComponent(name)
+                switch try fm.attributesOfItem(atPath: url.path)[.type] as? FileAttributeType {
+                case .typeDirectory?:
+                    folders.append(relative)
+                    try walk(url, relativeTo: relative, folders: &folders, files: &files)
+                case .typeRegular?: files.append(relative)
+                default: throw AgentSnapshotError.corrupt("\(relative) in Assets isn't a plain file or folder")
+                }
+            }
+        }
+
+        /// Creates `destination` with every folder (parents first) and a copy-on-write clone of every file.
+        func clone(from source: URL, to destination: URL) throws {
+            let fm = FileManager.default
+            try fm.createDirectory(at: destination, withIntermediateDirectories: true)
+            for folder in folders { try fm.createDirectory(at: destination.appendingPathComponent(folder), withIntermediateDirectories: true) }
+            for file in files {
+                try AgentSnapshotStore.clone(source.appendingPathComponent(file), to: destination.appendingPathComponent(file))
+            }
+        }
     }
 
     /// Copy-on-write clone, so unchanged files cost no disk; falls back to a copy where the volume can't clone.
@@ -343,11 +374,18 @@ public struct AgentSnapshotStore {
         }
     }
 
+    /// Files that differ between two asset trees: changed, added or removed, at any depth. A folder with no files in it that
+    /// exists on one side only counts once, so creating or deleting an empty folder shows as a change.
     private static func differences(between a: URL, and b: URL) -> Int {
-        let fm = FileManager.default
-        let names = Set((try? fm.contentsOfDirectory(atPath: a.path)) ?? []).union((try? fm.contentsOfDirectory(atPath: b.path)) ?? [])
-            .filter { $0 != ProjectAssetStore.tempFolderName }
-        return names.filter { filesDiffer(a.appendingPathComponent($0), b.appendingPathComponent($0)) }.count
+        let left = (try? AssetTree.read(a)) ?? AssetTree(folders: [], files: [])
+        let right = (try? AssetTree.read(b)) ?? AssetTree(folders: [], files: [])
+        let files = Set(left.files).union(right.files)
+        var differing = files.filter { filesDiffer(a.appendingPathComponent($0), b.appendingPathComponent($0)) }.count
+        func isEmpty(_ folder: String, in tree: AssetTree) -> Bool { !tree.files.contains { $0.hasPrefix(folder + "/") } }
+        let onlyLeft = Set(left.folders).subtracting(right.folders).filter { isEmpty($0, in: left) }
+        let onlyRight = Set(right.folders).subtracting(left.folders).filter { isEmpty($0, in: right) }
+        differing += onlyLeft.count + onlyRight.count
+        return differing
     }
 
     // MARK: Removing

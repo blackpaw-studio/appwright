@@ -121,11 +121,40 @@ import Testing
         #expect(!AgentPrompt.system.contains("no asset catalogs"))
     }
 
-    @Test func assetsAreStillDescribedAsFlatFilesLoadedFromTheBundle() {
+    @Test func assetsSectionDescribesPaths() {
         let prompt = AgentPrompt.system
-        #expect(prompt.contains("flat names"))
         #expect(prompt.contains("Bundle.main"))
         #expect(prompt.contains("not an .xcassets catalog"))
+        #expect(prompt.contains("paths, up to 4 levels"))
+        #expect(prompt.contains("files keep their folders in the bundle"))
+        #expect(prompt.contains(#"Bundle.main.url(forResource: "click", withExtension: "caf", subdirectory: "Sounds")"#))
+        #expect(!prompt.contains("flat names"))
+        // Swift files stay in a flat list.
+        #expect(prompt.contains("made only of .swift files in a flat list (no folders)"))
+    }
+
+    @Test func assetExtensionListNamesEveryAllowedKind() {
+        let line = AgentPrompt.system.split(separator: "\n").first { $0.contains("Assets are the project's non-Swift files") }.map(String.init) ?? ""
+        for ext in AssetKind.extensions.keys {
+            #expect(line.contains(ext), "\(ext) is an allowed asset extension, so the Assets line has to list it")
+        }
+    }
+
+    @Test func localizationGuidance() {
+        let prompt = AgentPrompt.system
+        #expect(prompt.contains("Localizable.xcstrings"))
+        #expect(prompt.contains("String(localized:)"))
+        #expect(prompt.contains(#"Text("key")"#))
+        #expect(prompt.contains("stringUnit"))
+        #expect(prompt.contains("plural"))
+        for category in ["zero", "one", "two", "few", "many", "other"] { #expect(prompt.contains(category)) }
+        #expect(prompt.contains("substitutions"))
+        #expect(prompt.contains("device variations"), "the unsupported part of the format is stated")
+        #expect(prompt.contains(".lproj"), "hand-written lproj files are accepted")
+        #expect(prompt.contains("sourceLanguage"))
+        #expect(prompt.contains("Localization:"), "its own section, so the agent finds it")
+        #expect(prompt.contains(#"table: "Menu""#) && !prompt.contains("Menus/Menu.xcstrings"), "the second-table example is at the root")
+        #expect(prompt.contains("Bundle(url:)"), "a catalog in a folder needs its own bundle lookup")
     }
 
     @Test func theTargetStatesTheInjectedDeploymentTargetAndAsksForAvailabilityChecks() {

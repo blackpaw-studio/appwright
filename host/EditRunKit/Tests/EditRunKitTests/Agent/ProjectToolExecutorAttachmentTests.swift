@@ -60,6 +60,17 @@ private struct Fixture {
         #expect(f.assets.list().map(\.name) == ["logo.png"])
     }
 
+    @Test func addToAppAsPath() async throws {
+        let f = try Fixture()
+        try f.attach("IMG_0001.png", pngHeader)
+        let out = await f.exec.run(.addToApp(attachment: "IMG_0001.png", as: "Images/Icons/logo.png"))
+        #expect(!out.isError)
+        #expect(out.effect == .addedToApp(attachment: "IMG_0001.png", asset: "Images/Icons/logo.png", bytes: pngHeader.count))
+        #expect(f.assets.list().map(\.name) == ["Images/Icons/logo.png"])
+        let bad = await f.exec.run(.addToApp(attachment: "IMG_0001.png", as: "Frameworks/logo.png"))
+        #expect(bad.isError)
+    }
+
     @Test func asMustKeepTheKindOfFile() async throws {
         let f = try Fixture()
         try f.attach("a.png", pngHeader)

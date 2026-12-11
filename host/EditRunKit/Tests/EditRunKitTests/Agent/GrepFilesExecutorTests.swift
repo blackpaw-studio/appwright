@@ -36,6 +36,13 @@ private func call(_ pattern: String, file: String? = nil) -> ToolCall {
         #expect(out.text == #"deck.json:1: {"title":"needle"}"#)
     }
 
+    @Test func showsThePathOfANestedAsset() async throws {
+        let (exec, store, project) = try makeExecutor()
+        try store.assetStore(for: project.id).write(name: "Decks/deck.json", data: Data(#"{"title":"needle"}"#.utf8))
+        let out = await exec.run(call("needle", file: "Decks/deck.json"))
+        #expect(out.text == #"Decks/deck.json:1: {"title":"needle"}"#)
+    }
+
     @Test func outputMatchesTheRenderer() async throws {
         let (exec, store, project) = try makeExecutor()
         let body = try store.read(file: "ContentView.swift", in: project.id)

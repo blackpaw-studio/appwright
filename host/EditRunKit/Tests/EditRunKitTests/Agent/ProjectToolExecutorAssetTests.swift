@@ -153,4 +153,65 @@ private func makeExecutor() throws -> (ProjectToolExecutor, ProjectAssetStore) {
         let out = await exec.run(.writeFile(name: "x.json", contents: "{}"))
         #expect(out.isError)
     }
+
+    // MARK: Folders
+
+    @Test func writeAssetToPathCreatesFolder() async throws {
+        let (exec, assets) = try makeExecutor()
+        let out = await exec.run(.writeAsset(name: "Decks/deck.json", contents: "[1]", encoding: .text))
+        #expect(!out.isError)
+        #expect(out.text == "Wrote Decks/deck.json (3 B).")
+        #expect(out.effect == .wroteAsset(name: "Decks/deck.json", bytes: 3, change: LineDiff.compute(old: nil, new: "[1]")))
+        #expect(try assets.read(name: "Decks/deck.json", limit: 10) == Data("[1]".utf8))
+        // A later write with different case lands on the same file.
+        let again = await exec.run(.writeAsset(name: "decks/DECK.json", contents: "[2]", encoding: .text))
+        #expect(!again.isError)
+        #expect(assets.list().map(\.name) == ["Decks/deck.json"])
+    }
+
+    @Test func readFileReadsNestedTextAsset() async throws {
+        let (exec, assets) = try makeExecutor()
+        try assets.write(name: "fr.lproj/Localizable.strings", data: Data("\"hi\" = \"salut\";".utf8))
+        let out = await exec.run(.readFile(name: "fr.lproj/Localizable.strings"))
+        #expect(!out.isError)
+        #expect(out.text == "\"hi\" = \"salut\";")
+        let folded = await exec.run(.readFile(name: "FR.lproj/localizable.STRINGS"))
+        #expect(folded.text == out.text)
+    }
+
+    @Test func deleteFileRemovesNestedAssetAndEmptyFolder() async throws {
+        let (exec, assets) = try makeExecutor()
+        try assets.write(name: "Sounds/click.caf", data: Data(count: 4))
+        try assets.write(name: "Sounds/keep.caf", data: Data(count: 4))
+        let out = await exec.run(.deleteFile(name: "Sounds/click.caf"))
+        #expect(!out.isError)
+        #expect(out.effect == .deletedAsset(name: "Sounds/click.caf"))
+        #expect(assets.list().map(\.name) == ["Sounds/keep.caf"])
+        _ = await exec.run(.deleteFile(name: "Sounds/keep.caf"))
+        #expect(assets.folders().isEmpty)
+    }
+
+    @Test func listFilesShowsPaths() async throws {
+        let (exec, assets) = try makeExecutor()
+        try assets.write(name: "Sounds/click.caf", data: Data(count: 4))
+        try assets.write(name: "top.json", data: Data(count: 4))
+        let text = await exec.run(.listFiles).text
+        #expect(text.contains("Assets:\n- Sounds/click.caf (4 B)\n- top.json (4 B)"))
+    }
+
+    @Test func writeAssetRejectsTraversalAndReserved() async throws {
+        let (exec, assets) = try makeExecutor()
+        try assets.write(name: "data.json", data: Data("{}".utf8))
+        // The project is named "A", so its executable is "A".
+        for name in ["../x.json", "a/../x.json", "/x.json", "a//x.json", "a/b/c/d/e.json", "Frameworks/x.json", "Foo.bundle/x.json",
+                     "_CodeSignature/x.json", "A/x.json", "a/x.json.exe", "data.json/x.json"] {
+            let out = await exec.run(.writeAsset(name: name, contents: "{}", encoding: .text))
+            #expect(out.isError, "\(name)")
+        }
+        #expect(assets.list().map(\.name) == ["data.json"])
+        #expect(assets.folders().isEmpty)
+        // A file can't take the path of a folder.
+        _ = await exec.run(.writeAsset(name: "Decks/a.json", contents: "{}", encoding: .text))
+        #expect(await exec.run(.writeAsset(name: "decks", contents: "{}", encoding: .text)).isError)
+    }
 }

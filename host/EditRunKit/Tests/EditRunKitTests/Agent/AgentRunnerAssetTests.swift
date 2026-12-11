@@ -12,7 +12,8 @@ private final class FakeDownloader: AssetDownloading, @unchecked Sendable {
     var result: AssetDownloadResult
     init(_ result: AssetDownloadResult = .downloaded(name: "photo.jpg", bytes: 1_258_291, host: "upload.wikimedia.org")) { self.result = result }
     var callCount: Int { lock.withLock { calls.count } }
-    func download(url: String, name: String, into store: ProjectAssetStore, swiftFiles: [String]) async -> AssetDownloadResult {
+    func download(url: String, name: String, into store: ProjectAssetStore, swiftFiles: [String],
+                  executableName: String?) async -> AssetDownloadResult {
         lock.withLock { calls.append((url, name)) }
         return result
     }

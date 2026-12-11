@@ -66,6 +66,18 @@ import Foundation
         #expect(!paths.contains { $0.hasSuffix("notes.md") || $0.hasSuffix("Packages.resolved") })
     }
 
+    @Test func nestedAssetFoldersAreIncluded() throws {
+        let fx = try makeFixture()
+        let assets = fx.store.assetStore(for: fx.project.id)
+        try assets.write(name: "Sounds/click.caf", data: Data("c".utf8))
+        try assets.write(name: "fr.lproj/Localizable.strings", data: Data("s".utf8))
+        let paths = try SourceArchive.entries(project: fx.project, dir: fx.dir).map(\.path)
+        for expected in ["Weather Card/Assets/Sounds/", "Weather Card/Assets/Sounds/click.caf", "Weather Card/Assets/fr.lproj/",
+                         "Weather Card/Assets/fr.lproj/Localizable.strings"] {
+            #expect(paths.contains(expected), "\(expected)")
+        }
+    }
+
     @Test func aSymlinkInAssetsIsRefusedWithAPlainMessage() throws {
         let fx = try makeFixture()
         try FileManager.default.createSymbolicLink(at: fx.dir.appendingPathComponent("Assets/link.png"),

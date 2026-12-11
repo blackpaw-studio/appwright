@@ -13,9 +13,12 @@ private final class Recorder: @unchecked Sendable {
     private(set) var modules: [String] = []
     private(set) var progress: [String] = []
     var failing: String?
+    private(set) var accessorsSeenAtCompile: [String] = []
     func compile(_ step: PackageBuildStep, _ args: [String]) -> PackageCompileOutput {
         lock.lock(); defer { lock.unlock() }
         modules.append(step.module)
+        if let bundle = step.resourceBundle, let url = step.sources.last,
+           let text = try? String(contentsOf: url, encoding: .utf8), text == bundle.accessorSource { accessorsSeenAtCompile.append(step.module) }
         if step.module == failing { return PackageCompileOutput(exitCode: 1, log: "x.swift:1:1: error: boom") }
         // Behave like the frontend: write both products.
         try? Data("m".utf8).write(to: step.moduleFile)
@@ -93,5 +96,26 @@ private func planFixture(tag: String = "1.0.0") throws -> PackageBuildPlan {
         guard case .failed(let step, _, let log) = result else { Issue.record("\(result)"); return }
         #expect(step.module == "Core")
         #expect(log.contains("didn't produce"))
+    }
+}
+
+
+@Suite struct PackageBuildRunnerResourceTests {
+    @Test func runnerWritesAccessorBeforeCompile() throws {
+        let manifest = try PackageManifest.parse("""
+        // swift-tools-version:5.9
+        import PackageDescription
+        let package = Package(name: "Kit", products: [.library(name: "Kit", targets: ["Kit"])],
+          targets: [.target(name: "Kit", resources: [.process("R")]), .target(name: "Plain")])
+        """)
+        let package = PackageBuildInput(
+            identity: PackageIdentity(owner: "o", repo: "kit"), tag: PackageTag(name: "1.0.0", version: SemanticVersion(tag: "1.0.0")!, commit: nil),
+            directory: try makePackageTree(["Sources/Kit/k.swift": swiftFile, "Sources/Kit/R/a.txt": "x", "Sources/Plain/p.swift": swiftFile]),
+            manifest: manifest, products: ["Kit"], dependencies: [])
+        let plan = try PackageBuildPlan.make(imports: ["Kit"], packages: [package], env: env, cacheRoot: try makeScratchDirectory())
+        let recorder = Recorder()
+        let result = PackageBuildRunner(env: env, compile: recorder.compile).run(plan, progress: recorder.report)
+        #expect(result == .built(compiled: ["Kit"], reused: []))
+        #expect(recorder.accessorsSeenAtCompile == ["Kit"])
     }
 }

@@ -66,6 +66,8 @@ print(f'packaged assets={r.get("packagedAssets")} downloads={[(d["name"], d["hos
 print(f'attachments={len(r.get("attachments", []))} ({[a["name"] for a in r.get("attachments", [])]}) addedToApp={len(r.get("addedToApp", []))} ({[(a["attachment"], a["asset"]) for a in r.get("addedToApp", [])]}) imageBlocksInFirstRequest={r.get("imageBlocksInFirstRequest")}')
 pk = r.get("packages") or {}
 print(f'packages: pinned={[(x["url"].rsplit("/", 1)[-1], x["tag"]) for x in pk.get("records") or []]} compiledPackage rows={pk.get("compiledNames")} executable holds package code={pk.get("executableHasPackageCode")}')
+rs = r.get("resources") or {}
+print(f'resources: deck={"ok" if rs.get("deck") == rs.get("expectedDeck") else "WRONG"} fr strings={"yes" if rs.get("frenchStrings") else "no"} stringsdict={rs.get("hasFrenchStringsdict")} catalog in app={rs.get("hasCatalogInApp")} CFBundleLocalizations={rs.get("localizations")} region={rs.get("developmentRegion")} GreetKit bundle id={rs.get("greetBundleIdentifier")} greeting.txt={"yes" if rs.get("greetingFile") else "no"} bundle fr={rs.get("greetBundleHasFrench")}')
 ss = r.get("screenshot") or {}
 print(f'screenshot run: image blocks in result={ss.get("imageBlocks")} Screen( text={ss.get("hasScreenText")} agent.json screenshots={[(x["runId"], x["bytes"], x["blank"]) for x in ss.get("records") or []]}')
 print(f'rename_app: project.json name={r.get("renamedProjectName")} feed row={r.get("sawRenamedRow")}')

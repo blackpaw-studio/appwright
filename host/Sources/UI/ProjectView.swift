@@ -343,15 +343,17 @@ private struct AssetsPresentation: ViewModifier {
     let model: ProjectEditorModel
     let isLocked: Bool
     /// `-ui-demo assets-attachments` opens tall, so both sections show.
-    @State private var detent: PresentationDetent = DebugLaunch.contains("assets-attachments") ? .large : .medium
+    @State private var detent: PresentationDetent = DebugLaunch.containsAny(of: ["assets-attachments", "assets-expanded"]) ? .large : .medium
 
     func body(content: Content) -> some View {
         content
             .sheet(isPresented: $isPresented) {
-                AssetsSheet(assets: model.assets, directory: model.assetDirectory,
+                AssetsSheet(assets: model.assets, folders: model.assetFolders, directory: model.assetDirectory,
                             attachments: model.attachments, attachmentDirectory: model.attachmentDirectory,
                             isLocked: isLocked, onDelete: model.deleteAsset, onDeleteAttachment: model.deleteAttachment,
-                            onAdd: model.importAssets)
+                            onAdd: model.importAssets,
+                            folderActions: AssetFolderActions(create: model.createAssetFolder, move: model.moveAsset,
+                                                              rename: model.renameAsset, deleteFolder: model.deleteAssetFolder))
                     .presentationDetents([.medium, .large], selection: $detent)
             }
             .onChange(of: isLocked) { _, locked in if !locked { model.refreshAssets() } }

@@ -60,6 +60,8 @@ public struct PackageBuildStep: Equatable, Sendable {
     public let importPaths: [String]
     /// `-Xcc` flags for every header-only C shim this one needs, transitively.
     public let clangFlags: [String]
+    /// The target's resource bundle; its accessor is the last of `sources`, written by the runner before compiling.
+    public var resourceBundle: ResourceBundleSpec?
 
     public var moduleFile: URL { directory.appendingPathComponent("\(module).swiftmodule") }
     public var objectFile: URL { directory.appendingPathComponent("\(module).o") }
@@ -87,6 +89,8 @@ public struct PackageBuildPlan: Equatable, Sendable {
     public var objectPaths: [String] { swiftSteps.map(\.objectFile.path) }
     /// What the app's `SourceDigest` folds in so a package change invalidates the reused executable.
     public var digestSalt: [String] { steps.map(\.key) }
+    /// The resource bundles to lay out in the app, in build order.
+    public var resourceBundles: [ResourceBundleSpec] { steps.compactMap(\.resourceBundle) }
 
     static func clangFlags(for shim: PackageBuildStep) -> [String] {
         ["-Xcc", "-fmodule-map-file=\(shim.moduleMap.path)", "-Xcc", "-I\(shim.directory.path)"]
@@ -99,7 +103,7 @@ extension PackageBuildPlan {
 
     /// Plans the modules the app's `imports` reach through the pinned `packages`. Nothing imported means no steps.
     public static func make(imports: Set<String>, packages: [PackageBuildInput], env: BuildEnvironment,
-                            cacheRoot: URL) throws -> PackageBuildPlan {
+                            cacheRoot: URL, accessorSource: @escaping @Sendable (String) -> String = ResourceAccessor.source(bundleName:)) throws -> PackageBuildPlan {
         let byID = Dictionary(packages.map { ($0.identity, $0) }, uniquingKeysWith: { first, _ in first })
         var wanted: [PackageIdentity: [String]] = [:]
         for package in packages {
@@ -112,7 +116,8 @@ extension PackageBuildPlan {
 
         let closures = try settle(&wanted, byID: byID, order: packages.map(\.identity))
         let order = try topologicalOrder(packages: packages, closures: closures, byID: byID)
-        return PackageBuildPlan(steps: try steps(for: order, closures: closures, byID: byID, env: env, cacheRoot: cacheRoot))
+        return PackageBuildPlan(steps: try steps(for: order, closures: closures, byID: byID, env: env, cacheRoot: cacheRoot,
+                                                 accessorSource: accessorSource))
     }
 
     /// Adds the products other packages' closures need until nothing changes; returns each package's closure.
@@ -198,7 +203,8 @@ extension PackageBuildPlan {
     }
 
     private static func steps(for order: [Node], closures: [PackageIdentity: Closure], byID: [PackageIdentity: PackageBuildInput],
-                              env: BuildEnvironment, cacheRoot: URL) throws -> [PackageBuildStep] {
+                              env: BuildEnvironment, cacheRoot: URL,
+                              accessorSource: (String) -> String) throws -> [PackageBuildStep] {
         var built: [Node: PackageBuildStep] = [:]
         var modules: [String: String] = [:]
         var steps: [PackageBuildStep] = []
@@ -218,21 +224,51 @@ extension PackageBuildPlan {
             let dependencies = order.filter(needed.contains).compactMap { built[$0] }
             let settings = validated.target.settings.flags.flatMap { $0 }
             let swiftVersion = package.manifest.languageMode(for: validated.target)
-            let key = SourceDigest.compute(files: [], salt: [
+            let bundle = try resourceBundle(of: validated, package: package, accessorSource: accessorSource)
+            let key = SourceDigest.compute(files: try resourceDigestFiles(validated), salt: [
                 package.identity.id, package.tag.name, package.tag.commit ?? "-", validated.target.name,
                 validated.kind == .swift ? "swift" : "shim", validated.headers.joined(separator: ","),
                 env.compilerID, env.sdkVersion, env.triple, String(swiftVersion), settings.joined(separator: "\n"),
+                bundle?.directoryName ?? "-", bundle?.accessorSource ?? "-", bundle?.defaultLocalization ?? "-",
             ] + dependencies.map(\.key))
-            let step = PackageBuildStep(
+            let directory = cacheRoot.appendingPathComponent(key)
+            var step = PackageBuildStep(
                 package: package.manifest.name, identity: package.identity.id, tag: package.tag.name, module: module,
-                kind: validated.kind, key: key, directory: cacheRoot.appendingPathComponent(key), packageRoot: package.directory,
-                sources: validated.sourceFiles, includeDirectory: validated.includeDirectory, headers: validated.headers,
+                kind: validated.kind, key: key, directory: directory, packageRoot: package.directory,
+                sources: validated.sourceFiles + (validated.kind == .swift && bundle != nil ? [directory.appendingPathComponent(ResourceAccessor.fileName)] : []),
+                includeDirectory: validated.includeDirectory, headers: validated.headers,
                 swiftVersion: swiftVersion, settings: settings,
                 importPaths: dependencies.filter { $0.kind == .swift }.map(\.directory.path),
                 clangFlags: dependencies.filter { $0.kind == .headerOnlyC }.flatMap(PackageBuildPlan.clangFlags(for:)))
+            step.resourceBundle = bundle
             built[node] = step
             steps.append(step)
         }
         return steps
+    }
+
+    /// The bundle a target with resources ships. The names become a folder name in the app and are embedded in the
+    /// accessor, so they must be plain.
+    private static func resourceBundle(of validated: ValidatedTarget, package: PackageBuildInput,
+                                       accessorSource: (String) -> String) throws -> ResourceBundleSpec? {
+        guard !validated.resources.isEmpty else { return nil }
+        let name = package.manifest.name
+        guard TargetValidator.isSafeTargetName(name) else {
+            throw PackageBuildPlanError.rejected(TargetRejection(target: validated.target.name, reason: "the package's name can't be a folder name"))
+        }
+        let bundle = ResourceBundleSpec(package: name, target: validated.target.name, files: validated.resources,
+                                        defaultLocalization: package.manifest.defaultLocalization, accessorSource: "")
+        return ResourceBundleSpec(package: name, target: bundle.target, files: bundle.files,
+                                  defaultLocalization: bundle.defaultLocalization, accessorSource: accessorSource(bundle.directoryName))
+    }
+
+    /// The resource files as digest input: how each is laid out, and what it holds.
+    private static func resourceDigestFiles(_ validated: ValidatedTarget) throws -> [(name: String, contents: Data)] {
+        try validated.resources.map { file in
+            guard let data = try? Data(contentsOf: file.source) else {
+                throw PackageBuildPlanError.rejected(TargetRejection(target: validated.target.name, reason: "the resource file \(file.destination) can't be read"))
+            }
+            return ((file.isCopy ? "copy:" : "process:") + file.destination, data)
+        }
     }
 }

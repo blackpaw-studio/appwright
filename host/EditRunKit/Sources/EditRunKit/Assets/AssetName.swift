@@ -7,6 +7,7 @@ public enum AssetKind: String, Equatable, Sendable, CaseIterable, Codable {
     static let extensions: [String: AssetKind] = [
         "png": .image, "jpg": .image, "jpeg": .image, "gif": .image, "heic": .image, "webp": .image,
         "json": .text, "txt": .text, "csv": .text, "md": .text,
+        "strings": .text, "stringsdict": .text, "xcstrings": .text,
         "mp3": .audio, "m4a": .audio, "wav": .audio, "caf": .audio,
         "mp4": .video, "mov": .video,
         "ttf": .font, "otf": .font,

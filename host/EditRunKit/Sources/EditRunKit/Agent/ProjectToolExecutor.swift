@@ -81,6 +81,18 @@ public struct ProjectToolExecutor {
 
     public func fileNames() -> [String] { (try? store.load(projectID).fileOrder) ?? [] }
 
+    /// The executable's name in the built `.app`, which no top-level asset may share. The host adds a suffix when the
+    /// derived name clashes with a framework, so the assembler checks the real name again at packaging time.
+    public func executableName() -> String? {
+        (try? store.load(projectID)).map { ModuleName.derive(projectName: $0.name, reserved: []) }
+    }
+
+    /// Checks an asset path against what the project has now: the path rules, reserved names and collisions.
+    func validatedAssetPath(_ path: String, existing: [ProjectAsset]) throws -> Result<AssetName.Validated, ToolInputError> {
+        AssetPath.validate(path, existingFiles: existing.map(\.name), existingFolders: assets.folders(),
+                           swiftFiles: try store.load(projectID).fileOrder, executableName: executableName())
+    }
+
     /// The network domains the user has approved for this project, read fresh each time so an approval saved during
     /// the request counts.
     public func approvedDomains() -> [String] { (try? store.load(projectID).allowedDomains) ?? [] }
@@ -230,7 +242,7 @@ public struct ProjectToolExecutor {
         let store = assets
         let existing = store.list()
         let validated: AssetName.Validated
-        switch AssetName.validate(name, existingAssets: existing.map(\.name), swiftFiles: try self.store.load(projectID).fileOrder) {
+        switch try validatedAssetPath(name, existing: existing) {
         case .failure(let error): return ToolOutcome(text: error.message, isError: true)
         case .success(let ok): validated = ok
         }
@@ -271,6 +283,7 @@ public struct ProjectToolExecutor {
         return LineDiff.compute(old: oldText, new: new)
     }
 
+    /// The asset at that path: an exact match, else one that differs only in case.
     private func findAsset(_ name: String) -> ProjectAsset? {
         let list = assets.list()
         return list.first { $0.name == name } ?? list.first { $0.name.caseInsensitiveCompare(name) == .orderedSame }

@@ -5,9 +5,14 @@ public struct PackageLimits: Equatable, Sendable {
     public var compressedBytes: Int
     public var extractedBytes: Int
     public var entries: Int
+    /// Files and bytes one target may ship as resources; they are copied into the app bundle.
+    public var resourceFiles: Int
+    public var resourceBytes: Int
 
-    public init(compressedBytes: Int = 25 << 20, extractedBytes: Int = 150 << 20, entries: Int = 10_000) {
+    public init(compressedBytes: Int = 25 << 20, extractedBytes: Int = 150 << 20, entries: Int = 10_000,
+                resourceFiles: Int = 2_000, resourceBytes: Int = 25 << 20) {
         self.compressedBytes = compressedBytes; self.extractedBytes = extractedBytes; self.entries = entries
+        self.resourceFiles = resourceFiles; self.resourceBytes = resourceBytes
     }
 
     public static let standard = PackageLimits()

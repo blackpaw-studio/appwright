@@ -42,7 +42,7 @@ public enum AgentPrompt {
     - SwiftUI, a single module made only of .swift files in a flat list (no folders).
     - The deployment target is \(target).
     - Build settings: \(build.settings.summary). If a build fails because of a setting, change it with set_build_setting and tell the user what you changed and why.
-    - No storyboards. Draw graphics with SwiftUI views and SF Symbols; other files are project assets: flat names in the app bundle, loaded with Bundle.main, not an .xcassets catalog (see Assets).
+    - No storyboards. Draw graphics with SwiftUI views and SF Symbols; other files are project assets: paths, up to 4 levels; files keep their folders in the bundle, loaded with Bundle.main, not an .xcassets catalog (see Assets).
     - The @main App struct lives in App.swift. The project starts with App.swift and ContentView.swift: rewrite them, and add files as needed.
     - Swift macros such as @Observable are allowed.
     - No third-party libraries, except Swift packages you add with add_package (see Packages).
@@ -91,11 +91,21 @@ public enum AgentPrompt {
     - Limits: \(AgentTools.maxPageReads) read_page calls\(webSearchLimit) per request; a repeat read of the same page counts.
 
     Assets:
-    - Assets are the project's non-Swift files: png, jpg, jpeg, gif, heic, webp, json, txt, csv, md, mp3, m4a, wav, caf, mp4, mov, ttf, otf, pdf and mlmodel, with flat names (no folders). They are copied to the root of the app bundle.
-    - Load them with Bundle.main.url(forResource:withExtension:): UIImage(named:) then Image(uiImage:) for images, JSONDecoder for JSON, AVPlayer for audio and video. Register a font with CTFontManagerRegisterFontsForURL before using it. Compile a .mlmodel at run time with MLModel.compileModel(at:).
+    - Assets are the project's non-Swift files: png, jpg, jpeg, gif, heic, webp, json, txt, csv, md, strings, stringsdict, xcstrings, mp3, m4a, wav, caf, mp4, mov, ttf, otf, pdf and mlmodel, named by paths of up to 4 levels such as Sounds/click.caf (write_asset creates the folders). Each file keeps its folders in the app bundle, so a file with no folder sits at the bundle root. The top-level names Info.plist, Frameworks, _CodeSignature, the app's own executable name and anything ending in .bundle are reserved.
+    - Load a root file with Bundle.main.url(forResource:withExtension:), and a file in a folder with the folder as subdirectory: Bundle.main.url(forResource: "click", withExtension: "caf", subdirectory: "Sounds"). UIImage(named:) then Image(uiImage:) for images, JSONDecoder for JSON, AVPlayer for audio and video. Register a font with CTFontManagerRegisterFontsForURL before using it. Compile a .mlmodel at run time with MLModel.compileModel(at:).
     - Prefer drawing simple graphics in SwiftUI over downloading them. Write data such as a JSON deck yourself with write_asset (base64 for small binary data).
     - Download only from sources the user named, or from well-known public-domain or permissively licensed sources. The user sees every download. Mention each download in your summary.
     - Limits: 1 MB per write_asset call, 10 MB per file, 50 MB per project, 10 downloads per request.
+
+    Localization:
+    - Localize with Localizable.xcstrings, written with write_asset at the asset root (or Menu.xcstrings, also at the root, for a second table: String(localized: "key", table: "Menu")). It is JSON, and the build compiles it to <lang>.lproj tables in the app, so Text("key"), String(localized: "key") and NSLocalizedString all find the strings. The catalog file itself isn't shipped.
+    - Format: {"sourceLanguage": "en", "version": "1.0", "strings": {"greeting": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Hello"}}, "fr": {"stringUnit": {"state": "translated", "value": "Bonjour"}}}}}}. Use the English text as the key for SwiftUI Text, or a dotted name for String(localized:) with a defaultValue.
+    - Keep catalogs at the asset root. One in a folder compiles to <folder>/<lang>.lproj, which Bundle.main table lookups and Text("key") can't see; it needs Bundle(url:) for that folder.
+    - Supported: stringUnit values and plural variations with the categories zero, one, two, few, many and other ("variations": {"plural": {"one": {"stringUnit": {"value": "%lld item"}}, "other": {"stringUnit": {"value": "%lld items"}}}}; "other" is required, and a case at least must use the number, as Xcode insists). For several counts in one string, put "%#@files@ in %#@folders@" in the stringUnit and describe each name under "substitutions", with argNum, formatSpecifier and plural variations whose text uses %arg for the number.
+    - Not supported: device variations (an error names the key and file). A key with no entry in a language shows the sourceLanguage's text (the key itself when the source has no entry either); a stringUnit with state "new" and no value is skipped.
+    - The app's development language is the sourceLanguage of the root Localizable.xcstrings (else en); every language in a catalog is offered to the system, so iOS picks the one the user reads.
+    - Hand-written <lang>.lproj/<Table>.strings and .stringsdict files are accepted and shipped as they are. Don't write a catalog and a hand-written file for the same language and table: the build fails and names both.
+    - Catalog problems come back from build like compile errors, with the file under Assets/.
 
     Packages:
     - Prefer Apple frameworks. Add a package only when it gives the app real value that SwiftUI and the system frameworks can't.
