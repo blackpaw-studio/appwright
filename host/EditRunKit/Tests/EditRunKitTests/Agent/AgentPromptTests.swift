@@ -153,6 +153,8 @@ import Testing
         #expect(prompt.contains(".lproj"), "hand-written lproj files are accepted")
         #expect(prompt.contains("sourceLanguage"))
         #expect(prompt.contains("Localization:"), "its own section, so the agent finds it")
+        #expect(prompt.contains(#"table: "Menu""#) && !prompt.contains("Menus/Menu.xcstrings"), "the second-table example is at the root")
+        #expect(prompt.contains("Bundle(url:)"), "a catalog in a folder needs its own bundle lookup")
     }
 
     @Test func theTargetStatesTheInjectedDeploymentTargetAndAsksForAvailabilityChecks() {

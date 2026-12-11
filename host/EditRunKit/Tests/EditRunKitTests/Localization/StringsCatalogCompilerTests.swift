@@ -191,6 +191,35 @@ private func strings(_ catalog: CompiledCatalog, _ language: String) throws -> [
         return isStrings ? plist.filter { ($0.value as? String) != $0.key } : plist
     }
 
+    /// The count that goes with each word must follow the translation's word order, not the argument order.
+    @Test func reorderedSubstitutionsPutEachCountOnItsOwnWord() throws {
+        let catalog = try compiled("positional")
+        let key = "reordered.by.language"
+        func rendered(_ language: String, files: Int, folders: Int) throws -> String {
+            let bundle = try #require(Bundle(url: writeLproj(for: catalog, language: language)))
+            let format = bundle.localizedString(forKey: key, value: "MISSING", table: nil)
+            return String(format: format, locale: Locale(identifier: language), arguments: [files, folders])
+        }
+        #expect(try rendered("en", files: 1, folders: 3) == "1 file in 3 folders")
+        #expect(try rendered("en", files: 2, folders: 1) == "2 files in 1 folder")
+        #expect(try rendered("fr", files: 1, folders: 3) == "3 dossiers dans 1 fichier")
+        #expect(try rendered("fr", files: 2, folders: 1) == "1 dossier dans 2 fichiers")
+        let table = try dictionary(catalog.perLanguage["fr"]?.stringsdict)
+        let entry = try #require(table[key] as? [String: Any])
+        #expect(entry["NSStringLocalizedFormatKey"] as? String == "%2$#@folders@ dans %1$#@files@")
+    }
+
+    @Test func aPlainPluralWithSeveralArgumentsFormatsAtRunTime() throws {
+        let catalog = try compiled("mixed")
+        for (language, one, other) in [("en", "Ana has 1 message", "Ana has 5 messages"), ("fr", "Ana a 1 message", "Ana a 5 messages")] {
+            let bundle = try #require(Bundle(url: writeLproj(for: catalog, language: language)))
+            let format = bundle.localizedString(forKey: "inbox.summary", value: "MISSING", table: nil)
+            let locale = Locale(identifier: language)
+            #expect(String(format: format, locale: locale, arguments: ["Ana", 1 as Int]) == one)
+            #expect(String(format: format, locale: locale, arguments: ["Ana", 5 as Int]) == other)
+        }
+    }
+
     private func writeLproj(for catalog: CompiledCatalog, language: String) throws -> URL {
         let lproj = FileManager.default.temporaryDirectory.appendingPathComponent("Catalog-\(UUID().uuidString)/\(language).lproj")
         try FileManager.default.createDirectory(at: lproj, withIntermediateDirectories: true)
