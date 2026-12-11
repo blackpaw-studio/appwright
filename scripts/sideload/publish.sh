@@ -58,12 +58,12 @@ gh_preflight() {  # gh_preflight <tag> <sha>: fail early unless a release for <t
 
 release_sha() {  # release_sha <ipa> <target-or-empty>: the commit to tag; an explicit target wins over the build's .sha file
   local ipa=$1 target=$2 f line
-  if [ -n "$target" ]; then git -C "$ROOT" rev-parse --verify "$target^{commit}" || echo "unknown commit $target" >&2; return; fi
+  if [ -n "$target" ]; then git -C "$ROOT" rev-parse --verify --quiet "$target^{commit}" || { echo "unknown commit $target" >&2; return 1; }; return; fi
   f="${ipa%.ipa}.sha"
   [ -f "$f" ] || { echo "missing $f (the build commit is unknown); pass --target <sha> to name the commit" >&2; return 1; }
   line=$(cat "$f")
   [ "${line#* }" = clean ] || { echo "$f says the build tree was dirty; build from a clean commit or pass --target <sha>" >&2; return 1; }
-  git -C "$ROOT" rev-parse --verify "${line%% *}^{commit}" || echo "unknown commit in $f" >&2
+  git -C "$ROOT" rev-parse --verify --quiet "${line%% *}^{commit}" || { echo "unknown commit in $f" >&2; return 1; }
 }
 
 gh_release() {  # gh_release <tag> <sha> <ipa> <name> <version> <build> <notes>; honours $DRY
@@ -97,10 +97,10 @@ if [ "${1:-}" = "--github-release-only" ]; then
   done
   case $TAG in v*) ;; *) echo "GitHub releases are for public v* tags only, not $TAG" >&2; exit 2 ;; esac
   tag_versions "$TAG" >/dev/null
-  GH_SHA=$(git -C "$ROOT" rev-parse --verify "${TARGET:-HEAD}^{commit}") || { echo "unknown commit ${TARGET:-HEAD}" >&2; exit 1; }
   NAME=$(app_file_name "$ROOT")
   IPA_SRC="$ROOT/work/dist/$NAME-$(tag_slug "$TAG").ipa"
   [ -f "$IPA_SRC" ] || { echo "missing $IPA_SRC (run scripts/build-device-ipa.sh $TAG)" >&2; exit 1; }
+  GH_SHA=$(release_sha "$IPA_SRC" "$TARGET") || exit 1
   gh_preflight "$TAG" "$GH_SHA"
   read -r VERSION BUILD < <(tag_versions "$TAG")
   gh_release "$TAG" "$GH_SHA" "$IPA_SRC" "$NAME" "$VERSION" "$BUILD" "$NOTES"
