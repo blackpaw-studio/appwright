@@ -17,7 +17,6 @@ from pathlib import Path
 
 SIZE = 1024
 C = SIZE / 2
-SHIPPED = "becoming"
 
 Point = tuple[float, float]
 
@@ -221,6 +220,63 @@ def becoming(p: Palette) -> str:
     return svg(defs, body)
 
 
+# ---------------------------------------------------------------- concept 2, redrafted
+# Every construction line lands on a real feature of the tile:
+#   - the diagonal runs between the 45-degree points of two opposite corner arcs,
+#     through both arc centres and the tile centre;
+#   - the large circle is inscribed in the square of the four corner-arc centres:
+#     it touches the lines through those centres where the centre lines cross them;
+#   - the dashed circle is the top-left corner arc completed, with its centre marked;
+#   - centre lines run through the tile centre and stop a short, fixed overshoot
+#     past the outline.
+THIN = 5.0            # construction lines share one weight
+OUTLINE = 20.0
+
+
+def app_icon(p: Palette) -> str:
+    t = Tile(262, 262, 500)
+    x0, y0, x1, y1 = t.x, t.y, t.x + t.s, t.y + t.s
+    r = t.s * 0.2237
+    rc = (x0 + r, y0 + r)                                   # top-left corner-arc centre
+    k = r / math.sqrt(2)
+    diag_a, diag_b = (rc[0] - k, rc[1] - k), (x1 - r + k, y1 - r + k)   # 45-degree arc points
+    circle_r = C - rc[0]
+    off = 40
+    built = f"M{x0 - off},{y1 + off} L{x1 + off},{y0 - off} L{SIZE},{y0 - off} L{SIZE},{SIZE} L0,{SIZE}Z"
+    drawn = f"M0,0 L{SIZE},0 L{SIZE},{y0 - off} L{x1 + off},{y0 - off} L{x0 - off},{y1 + off} L0,{y1 + off}Z"
+    defs = common_defs(p) + [
+        f'<clipPath id="built"><path d="{built}"/></clipPath>',
+        f'<clipPath id="drawn"><path d="{drawn}"/></clipPath>',
+        f'<clipPath id="tile">{t.rect()}</clipPath>',
+        '<linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">'
+        f'<stop offset="0" stop-color="{p.gloss}" stop-opacity="{p.gloss_opacity}"/>'
+        f'<stop offset="1" stop-color="{p.gloss}" stop-opacity="0"/></linearGradient>',
+        '<filter id="lift" x="-20%" y="-20%" width="140%" height="150%">'
+        '<feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#021A45" flood-opacity="0.45"/></filter>',
+    ]
+    construction = [
+        line(diag_a, diag_b, p.soft, THIN),
+        f'<circle cx="{C}" cy="{C}" r="{circle_r:.2f}" fill="none" stroke="{p.soft}" stroke-width="{THIN}"/>',
+        f'<circle cx="{rc[0]:.2f}" cy="{rc[1]:.2f}" r="{r:.2f}" fill="none" stroke="{p.soft}" stroke-width="4" stroke-dasharray="14 10"/>',
+        line((C, y0), (C, y1), p.soft, THIN, "40 14 8 14"),
+        line((x0, C), (x1, C), p.soft, THIN, "40 14 8 14"),
+        *cross(rc, p.soft, width=THIN),
+    ]
+    body = background(p)
+    body += [
+        '<g clip-path="url(#drawn)">',
+        *construction,
+        t.rect(fill="none", stroke=p.line, stroke_width=OUTLINE),
+        "</g>",
+        '<g clip-path="url(#built)">',
+        f'<g filter="url(#lift)">{t.rect(fill="url(#fill)", stroke=p.line, stroke_width=OUTLINE)}</g>',
+        f'<g clip-path="url(#tile)"><rect x="{x0}" y="{y0}" width="{t.s}" height="{t.s * 0.5}" fill="url(#gloss)"/></g>',
+        "</g>",
+        f'<g clip-path="url(#tile)">{line((x0 - off, y1 + off), (x1 + off, y0 - off), p.line, 6)}</g>',
+    ]
+    return svg(defs, body)
+
+
 # ---------------------------------------------------------------- concept 3: exploded isometric
 def rounded_square(s: float, r: float, n=24) -> list[Point]:
     """Outline of a centred rounded square in local coords, clockwise."""
@@ -296,7 +352,7 @@ CONCEPTS = {"hero": hero, "becoming": becoming, "exploded": exploded}
 def main(out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
     files = {f"blueprint-{name}.svg": fn(PALETTES["light"]) for name, fn in CONCEPTS.items()}
-    files |= {f"appwright-{v}.svg": CONCEPTS[SHIPPED](PALETTES[v]) for v in PALETTES}
+    files |= {f"appwright-{v}.svg": app_icon(PALETTES[v]) for v in PALETTES}
     for name, text in files.items():
         (out / name).write_text(text)
         print(out / name)
