@@ -267,4 +267,31 @@ private func makeStore() throws -> (ProjectStore, URL) {
         #expect(listing.projects.isEmpty)
         #expect(listing.readError != nil)
     }
+
+    @Test func oldFlatProjectLoadsUnchanged() throws {
+        let (store, root) = try makeStore()
+        let id = "ABCDEF09-0000-0000-0000-000000000000"
+        let dir = root.appendingPathComponent(id)
+        try FileManager.default.createDirectory(at: dir.appendingPathComponent("Assets"), withIntermediateDirectories: true)
+        try Data("import SwiftUI\n".utf8).write(to: dir.appendingPathComponent("App.swift"))
+        try Data("x".utf8).write(to: dir.appendingPathComponent("Assets/b.txt"))
+        try Data("y".utf8).write(to: dir.appendingPathComponent("Assets/a.json"))
+        let manifest = #"{"id":"\#(id)","name":"Old","displayName":"Old","bundleID":"b","fileOrder":["App.swift"],"assetOrder":["b.txt","gone.png"]}"#
+        try Data(manifest.utf8).write(to: dir.appendingPathComponent("project.json"))
+        let project = try store.load(UUID(uuidString: id)!)
+        #expect(project.assetOrder == ["b.txt", "a.json"])
+    }
+
+    @Test func assetOrderKeepsNestedPaths() throws {
+        let (store, _) = try makeStore()
+        let p = try store.create(name: "A")
+        let assets = store.assetStore(for: p.id)
+        try assets.write(name: "z.txt", data: Data("x".utf8))
+        try assets.write(name: "Sounds/click.caf", data: Data("x".utf8))
+        #expect(try store.load(p.id).assetOrder == ["Sounds/click.caf", "z.txt"])
+        // A saved order is kept, nested entries that vanished are dropped, new ones are appended.
+        try assets.delete(name: "Sounds/click.caf")
+        try assets.write(name: "Decks/d.json", data: Data("x".utf8))
+        #expect(try store.load(p.id).assetOrder == ["z.txt", "Decks/d.json"])
+    }
 }
