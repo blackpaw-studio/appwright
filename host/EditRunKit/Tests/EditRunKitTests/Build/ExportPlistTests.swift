@@ -108,3 +108,14 @@ import Foundation
         #expect(Self.expectedKeys.isSubset(of: declared), "missing: \(Self.expectedKeys.subtracting(declared))")
     }
 }
+
+@Suite struct ExportPlistLocalizationTests {
+    /// An exported app keeps the region and languages the build wrote: dropping them makes iOS ignore the lprojs.
+    @Test func keepsLocalizationKeys() {
+        let plist = ExportPlist.patched(["CFBundleIdentifier": "a.b", "CFBundleDevelopmentRegion": "fr",
+                                         "CFBundleLocalizations": ["en", "fr"]],
+                                        displayName: "App", bundleVersion: "1", usageDescriptions: [:])
+        #expect(plist["CFBundleDevelopmentRegion"] as? String == "fr")
+        #expect(plist["CFBundleLocalizations"] as? [String] == ["en", "fr"])
+    }
+}

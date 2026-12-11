@@ -48,7 +48,7 @@ import Foundation
         #expect(try FileManager.default.contentsOfDirectory(atPath: app.path).sorted() == ["Guest", "Info.plist"])
         let written = try PropertyListSerialization.propertyList(from: Data(contentsOf: app.appendingPathComponent("Info.plist")),
                                                                  options: [], format: nil) as? [String: String]
-        #expect(written == ["CFBundleIdentifier": "x.y", "CFBundleExecutable": "Guest"])
+        #expect(written == ["CFBundleIdentifier": "x.y", "CFBundleExecutable": "Guest", "CFBundleDevelopmentRegion": "en"])
         let attributes = try FileManager.default.attributesOfItem(atPath: app.appendingPathComponent("Guest").path)
         #expect((attributes[.posixPermissions] as? Int) == 0o755)
     }
