@@ -10,25 +10,17 @@
 </defs>
 <rect width="1024" height="1024" fill="url(#bg)"/>
 <g clip-path="url(#drawn)">
-<line x1="262.0" y1="262.0" x2="762.0" y2="762.0" stroke="#9A9A9A" stroke-width="5" stroke-linecap="butt"/>
-<circle cx="512.0" cy="512.0" r="155.0" fill="none" stroke="#9A9A9A" stroke-width="5"/>
-<circle cx="373.85" cy="373.85" r="111.9" fill="none" stroke="#9A9A9A" stroke-width="4" stroke-dasharray="14 10"/>
-<line x1="512.0" y1="202.0" x2="512.0" y2="762.0" stroke="#9A9A9A" stroke-width="5" stroke-linecap="butt" stroke-dasharray="40 14 8 14"/>
-<line x1="202.0" y1="512.0" x2="762.0" y2="512.0" stroke="#9A9A9A" stroke-width="5" stroke-linecap="butt" stroke-dasharray="40 14 8 14"/>
+<line x1="294.8" y1="294.8" x2="729.2" y2="729.2" stroke="#9A9A9A" stroke-width="5.0" stroke-linecap="butt"/>
+<circle cx="512.0" cy="512.0" r="138.15" fill="none" stroke="#9A9A9A" stroke-width="5.0"/>
+<circle cx="373.85" cy="373.85" r="111.85" fill="none" stroke="#9A9A9A" stroke-width="4" stroke-dasharray="14 10"/>
+<line x1="512.0" y1="262.0" x2="512.0" y2="762.0" stroke="#9A9A9A" stroke-width="5.0" stroke-linecap="butt" stroke-dasharray="40 14 8 14"/>
+<line x1="262.0" y1="512.0" x2="762.0" y2="512.0" stroke="#9A9A9A" stroke-width="5.0" stroke-linecap="butt" stroke-dasharray="40 14 8 14"/>
 <line x1="351.9" y1="373.9" x2="395.9" y2="373.9" stroke="#9A9A9A" stroke-width="5.0" stroke-linecap="butt"/>
 <line x1="373.9" y1="351.9" x2="373.9" y2="395.9" stroke="#9A9A9A" stroke-width="5.0" stroke-linecap="butt"/>
-<line x1="262.0" y1="238.0" x2="262.0" y2="150.0" stroke="#9A9A9A" stroke-width="5" stroke-linecap="butt"/>
-<line x1="262.0" y1="176.0" x2="572.0" y2="176.0" stroke="#9A9A9A" stroke-width="7.0" stroke-linecap="butt"/>
-<path d="M262.0,176.0 L296.0,187.0 L296.0,165.0Z" fill="#9A9A9A"/>
-<path d="M572.0,176.0 L538.0,165.0 L538.0,187.0Z" fill="#9A9A9A"/>
-<line x1="238.0" y1="262.0" x2="150.0" y2="262.0" stroke="#9A9A9A" stroke-width="5" stroke-linecap="butt"/>
-<line x1="176.0" y1="262.0" x2="176.0" y2="572.0" stroke="#9A9A9A" stroke-width="7.0" stroke-linecap="butt"/>
-<path d="M176.0,262.0 L165.0,296.0 L187.0,296.0Z" fill="#9A9A9A"/>
-<path d="M176.0,572.0 L187.0,538.0 L165.0,538.0Z" fill="#9A9A9A"/>
-<rect x="262" y="262" width="500" height="500" rx="111.9" fill="none" stroke="#E6E6E6" stroke-width="20"/>
+<rect x="262" y="262" width="500" height="500" rx="111.9" fill="none" stroke="#E6E6E6" stroke-width="20.0"/>
 </g>
 <g clip-path="url(#built)">
-<g filter="url(#lift)"><rect x="262" y="262" width="500" height="500" rx="111.9" fill="url(#fill)" stroke="#E6E6E6" stroke-width="20"/></g>
+<g filter="url(#lift)"><rect x="262" y="262" width="500" height="500" rx="111.9" fill="url(#fill)" stroke="#E6E6E6" stroke-width="20.0"/></g>
 <g clip-path="url(#tile)"><rect x="262" y="262" width="500" height="250.0" fill="url(#gloss)"/></g>
 </g>
 <g clip-path="url(#tile)"><line x1="222.0" y1="802.0" x2="802.0" y2="222.0" stroke="#E6E6E6" stroke-width="6" stroke-linecap="butt"/></g>
