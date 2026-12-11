@@ -130,8 +130,8 @@ final class ProjectEditorModel: AgentEditorHooks {
         organize { try $0.rename(path, to: name).get() }
     }
 
-    func deleteAssetFolder(_ path: String) {
-        _ = organize { try $0.deleteFolder(path).get() }
+    func deleteAssetFolder(_ path: String) -> String? {
+        organize { try $0.deleteFolder(path).get() }
     }
 
     private func organize<T>(_ action: (AssetOrganizer) throws -> T) -> String? {

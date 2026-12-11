@@ -7,7 +7,7 @@ struct AssetFolderActions {
     let create: (_ name: String, _ parent: String?) -> String?
     let move: (_ path: String, _ folder: String?) -> String?
     let rename: (_ path: String, _ name: String) -> String?
-    let deleteFolder: (_ path: String) -> Void
+    let deleteFolder: (_ path: String) -> String?
 }
 
 /// The project's non-Swift files as a folder tree: name, size and, for images, a thumbnail. Folders open and close like
@@ -159,13 +159,26 @@ struct AssetsSheet: View {
         switch item {
         case .asset(let name): onDelete(name)
         case .attachment(let name): onDeleteAttachment(name)
-        case .folder(let path, _): folderActions.deleteFolder(path)
+        case .folder(let path, _): deleteFolder(path)
         }
     }
 
     private func move(_ path: String, to folder: String?) {
         guard !isLocked else { return }
         actionProblem = folderActions.move(path, folder)
+        if actionProblem == nil { renameExpanded(path, to: folder.map { "\($0)/\(AssetTree.lastComponent(path))" } ?? AssetTree.lastComponent(path)) }
+    }
+
+    /// The one way a folder is deleted, so the lock check covers the confirmed and the empty-folder paths alike.
+    private func deleteFolder(_ path: String) {
+        guard !isLocked else { return }
+        actionProblem = folderActions.deleteFolder(path)
+        if actionProblem == nil { expanded = expanded.filter { $0 != path && !$0.hasPrefix(path + "/") } }
+    }
+
+    /// Keeps open folders open after a rename or move: the old path (and any open folder below it) becomes the new one.
+    private func renameExpanded(_ old: String, to new: String) {
+        expanded = Set(expanded.map { $0 == old ? new : $0.hasPrefix(old + "/") ? new + String($0.dropFirst(old.count)) : $0 })
     }
 
     private struct MovingItem: Identifiable {
@@ -224,6 +237,10 @@ struct AssetsSheet: View {
             if actionProblem == nil, let parent { expanded.insert(parent) }
         case .rename(let path):
             actionProblem = folderActions.rename(path, name)
+            if actionProblem == nil {
+                let parent = AssetTree.parentPath(of: path)
+                renameExpanded(path, to: parent.map { "\($0)/\(name)" } ?? name)
+            }
         }
     }
 
@@ -232,7 +249,7 @@ struct AssetsSheet: View {
         switch node {
         case .file(let asset): deletion = .asset(asset.name)
         case .folder(let path, _):
-            if node.fileCount == 0 { folderActions.deleteFolder(path) } else { deletion = .folder(path: path, files: node.fileCount) }
+            if node.fileCount == 0 { deleteFolder(path) } else { deletion = .folder(path: path, files: node.fileCount) }
         }
     }
 
@@ -327,13 +344,16 @@ private struct AssetNodeView: View {
             } label: {
                 FolderRow(name: node.name, fileCount: node.fileCount)
                     .contextMenu { menu }
+                    #if DEBUG
                     .popover(isPresented: .constant(path == "Decks" && DebugLaunch.contains("assets-folder-menu")), arrowEdge: .top) {
                         standInMenu.presentationCompactAdaptation(.popover)
                     }
+                    #endif
             }
         }
     }
 
+    #if DEBUG
     /// Screenshots only (`-ui-demo assets-folder-menu`): a launch argument can't open the system context menu, so this
     /// popover shows the same actions to review their wording, icons and order. It is not the system menu's look.
     private var standInMenu: some View {
@@ -342,6 +362,7 @@ private struct AssetNodeView: View {
             .padding(.vertical, 8).padding(.horizontal, 16)
             .frame(minWidth: 220, alignment: .leading)
     }
+    #endif
 
     @ViewBuilder private var menu: some View {
         if case .folder(let path, _) = node {
@@ -353,12 +374,14 @@ private struct AssetNodeView: View {
     }
 }
 
+#if DEBUG
 /// Title first, symbol at the trailing edge: how the system context menu lays out its items.
 private struct TrailingIconLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 24) { configuration.title; Spacer(minLength: 0); configuration.icon }
     }
 }
+#endif
 
 private struct FolderRow: View {
     let name: String
@@ -367,10 +390,7 @@ private struct FolderRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            // A fixed glyph size: at accessibility text sizes a scaled one outgrows its 44 pt tile and touches the name.
-            Image(systemName: "folder.fill").font(.system(size: 22)).foregroundStyle(.tint)
-                .frame(width: AssetThumbnail.side, height: AssetThumbnail.side)
-                .accessibilityHidden(true)
+            AssetTile(symbol: "folder.fill", tint: .blue)
             VStack(alignment: .leading, spacing: 2) {
                 Text(name).font(.body).lineLimit(typeSize.isAccessibilitySize ? 3 : 1).truncationMode(.middle)
                 Text(fileCount == 1 ? "1 file" : fileCount == 0 ? "Empty" : "\(fileCount) files")
@@ -414,9 +434,35 @@ private struct AssetRow: View {
     }
 }
 
-/// 44 pt tile: a real thumbnail for images, a symbol for everything else.
+/// The tile every row leads with: 44 pt at the default text size, growing with Dynamic Type up to `maxSide`, so the
+/// symbol keeps its proportions beside large text instead of overflowing a fixed square.
+private struct AssetTileMetrics: DynamicProperty {
+    @ScaledMetric(relativeTo: .body) private var scaled = AssetThumbnail.side
+    var side: CGFloat { min(scaled, AssetThumbnail.maxSide) }
+    var glyph: CGFloat { side * 0.5 }
+}
+
+/// A rounded tile with a symbol on it: what a folder, or a file with no thumbnail, shows.
+private struct AssetTile: View {
+    let symbol: String
+    let tint: Color
+    private let metrics = AssetTileMetrics()
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 8, style: .continuous).fill(.quaternary)
+            Image(systemName: symbol).font(.system(size: metrics.glyph)).foregroundStyle(tint)
+        }
+        .frame(width: metrics.side, height: metrics.side)
+        .accessibilityHidden(true)
+    }
+}
+
+/// A real thumbnail for images, a symbol tile for everything else.
 struct AssetThumbnail: View {
     static let side: CGFloat = 44
+    static let maxSide: CGFloat = 72
+    private let metrics = AssetTileMetrics()
 
     let kind: AssetKind
     let url: URL
@@ -426,18 +472,18 @@ struct AssetThumbnail: View {
     init(kind: AssetKind, url: URL, bytes: Int) { self.kind = kind; self.url = url; self.bytes = bytes }
 
     var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 8, style: .continuous).fill(.quaternary)
+        Group {
             if let image {
                 Image(decorative: image, scale: UITraitCollection.current.displayScale)
                     .resizable().scaledToFill()
+                    .frame(width: metrics.side, height: metrics.side)
+                    .background(.quaternary)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .accessibilityHidden(true)
             } else {
-                Image(systemName: Self.symbol(kind)).font(.title3).foregroundStyle(.secondary)
+                AssetTile(symbol: Self.symbol(kind), tint: .secondary)
             }
         }
-        .frame(width: Self.side, height: Self.side)
-        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .accessibilityHidden(true)
         .task(id: AssetThumbnails.key(for: url, bytes: bytes)) {
             guard kind.isImage else { return }
             image = await AssetThumbnails.shared.thumbnail(for: url, bytes: bytes)
@@ -482,7 +528,7 @@ actor AssetThumbnails {
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: AssetThumbnail.side * scale,
+            kCGImageSourceThumbnailMaxPixelSize: AssetThumbnail.maxSide * scale,
         ]
         return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
     }
