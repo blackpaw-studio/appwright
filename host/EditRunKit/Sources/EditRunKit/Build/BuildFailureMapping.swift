@@ -9,13 +9,14 @@ public enum BuildFailureMapping {
         guard let failure = error as? GuestBundleAssembler.Failure else { return nil }
         switch failure {
         case .catalog(.malformed(let file, let reason)): return [diagnostic(file: file, message: reason)]
+        case .catalog(.overBudget(let file, let reason)): return [diagnostic(file: file, message: "\(file) \(reason). Make it smaller.")]
         case .catalog(.unsupported(let key, let file)):
             return [diagnostic(file: file, message: "\"\(key)\" uses a device variation, which isn't supported. Use a plain string or a plural variation instead.")]
         case .compiledOutputClash(let catalog, let output, let existing):
             let hand = existing == output ? "the hand-written file \(existing)" : "the hand-written file \(existing) (same path, different case)"
             return [diagnostic(file: catalog, message: "\(catalog) compiles to \(output), which clashes with \(hand). Delete one of them.")]
         case .assetClashesWithBundle, .invalidAssetPath, .invalidResourcePath, .unreadableResource, .duplicateResourceBundle,
-             .packageResources: return nil
+             .packageResources, .resourceClash: return nil
         }
     }
 

@@ -6,17 +6,22 @@ import Foundation
 enum GuestBundleResources {
     private static let maxNameBytes = 255
 
-    /// Writes every bundle under `app`. Throws before writing anything when a spec is unsafe or a catalog is broken.
-    static func lay(_ specs: [ResourceBundleSpec], into app: URL, appBundleID: String, executableName: String) throws {
+    /// Writes every bundle under `app`, one at a time so only one bundle's compiled tables are in memory. Everything
+    /// about a bundle is checked before its first file is written: its catalogs compile within the budget (the bundle's
+    /// files count against it too), and no two of its final files share a path.
+    static func lay(_ specs: [ResourceBundleSpec], into app: URL, appBundleID: String, executableName: String,
+                    byteBudget: Int = PackageLimits.standard.resourceBytes) throws {
         guard !specs.isEmpty else { return }
         try validate(specs, executableName: executableName)
-        let prepared = try specs.map { ($0, try compile($0)) }
         let fm = FileManager.default
-        for (spec, localization) in prepared {
+        for spec in specs {
+            let localization = try compile(spec, byteBudget: byteBudget)
+            let copies = spec.files.filter(\.isCopy).map { (path: $0.destination, url: $0.source) }
+            let files = localization.copied + copies
+            try checkDestinations(spec.directoryName, files.map(\.path) + localization.outputs.map(\.path))
             let bundle = app.appendingPathComponent(spec.directoryName, isDirectory: true)
             try fm.createDirectory(at: bundle, withIntermediateDirectories: true)
-            let copies = spec.files.filter(\.isCopy).map { (path: $0.destination, url: $0.source) }
-            for file in localization.copied + copies {
+            for file in files {
                 let target = bundle.appendingPathComponent(file.path)
                 try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try fm.copyItem(at: file.url, to: target)
@@ -31,10 +36,33 @@ enum GuestBundleResources {
         }
     }
 
-    /// The bundle's catalogs, compiled. A failure belongs to the package, not to the project's own files.
-    private static func compile(_ spec: ResourceBundleSpec) throws -> GuestBundleLocalization.Compilation {
-        do { return try GuestBundleLocalization.compile(assets: processed(spec)) } catch let error as GuestBundleAssembler.Failure {
+    /// The bundle's catalogs, compiled. A failure belongs to the package, not to the project's own files. The compiled
+    /// output may use what is left of the byte budget after the bundle's own files.
+    private static func compile(_ spec: ResourceBundleSpec, byteBudget: Int) throws -> GuestBundleLocalization.Compilation {
+        let inputBytes = spec.files.reduce(0) { $0 + ((try? FileManager.default.attributesOfItem(atPath: $1.source.path)[.size] as? Int) ?? 0) }
+        do {
+            return try GuestBundleLocalization.compile(assets: processed(spec), maxOutputBytes: max(0, byteBudget - inputBytes))
+        } catch let error as GuestBundleAssembler.Failure {
             throw GuestBundleAssembler.Failure.packageResources(bundle: spec.directoryName, reason: error.errorDescription ?? "\(error)")
+        }
+    }
+
+    /// The final paths of a bundle (copied, processed and compiled together): no two equal ignoring case, and none a
+    /// file where another needs a folder.
+    private static func checkDestinations(_ bundle: String, _ paths: [String]) throws {
+        var byKey: [String: String] = [:]
+        for path in paths {
+            let key = path.lowercased()
+            if let other = byKey[key] { throw GuestBundleAssembler.Failure.resourceClash(bundle: bundle, first: other, second: path) }
+            byKey[key] = path
+        }
+        for path in paths {
+            let parts = path.lowercased().split(separator: "/").map(String.init)
+            for end in 1..<max(parts.count, 1) {
+                if let file = byKey[parts[..<end].joined(separator: "/")] {
+                    throw GuestBundleAssembler.Failure.resourceClash(bundle: bundle, first: file, second: path)
+                }
+            }
         }
     }
 

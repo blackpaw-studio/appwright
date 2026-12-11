@@ -4,21 +4,42 @@ import Foundation
 public enum CatalogError: Error, Equatable, LocalizedError {
     case malformed(file: String, reason: String)
     case unsupported(key: String, file: String)
+    /// The catalog, or what it compiles to, is bigger than the budget allows. `reason` completes "<file> …".
+    case overBudget(file: String, reason: String)
 
     public var errorDescription: String? {
         switch self {
         case .malformed(let file, let reason): "\(file) isn't a valid string catalog: \(reason)"
         case .unsupported(let key, let file):
             "\(file): \"\(key)\" uses a device variation, which isn't supported. Use a plain string or a plural variation instead."
+        case .overBudget(let file, let reason): "\(file) \(reason)"
         }
     }
 
     /// The file the error is about, as the catalog's path in `Assets/`.
     public var file: String {
         switch self {
-        case .malformed(let file, _), .unsupported(_, let file): file
+        case .malformed(let file, _), .unsupported(_, let file), .overBudget(let file, _): file
         }
     }
+}
+
+/// What one catalog may cost, checked while compiling so a small file can't expand into an unbounded set of tables.
+public struct CatalogLimits: Equatable, Sendable {
+    /// The catalog file itself, in bytes. Checked before it is parsed.
+    public var maxInputBytes: Int
+    /// Distinct languages, source included. Each becomes a `<lang>.lproj` folder with up to two tables.
+    public var maxLanguages: Int
+    /// Keys in `strings`.
+    public var maxEntries: Int
+    /// The compiled tables of all languages together, in bytes.
+    public var maxOutputBytes: Int
+
+    public init(maxInputBytes: Int = 4 << 20, maxLanguages: Int = 40, maxEntries: Int = 5_000, maxOutputBytes: Int = 8 << 20) {
+        self.maxInputBytes = maxInputBytes; self.maxLanguages = maxLanguages; self.maxEntries = maxEntries; self.maxOutputBytes = maxOutputBytes
+    }
+
+    public static let standard = CatalogLimits()
 }
 
 /// A `.xcstrings` catalog as the `.strings` and `.stringsdict` tables of each language.
@@ -47,8 +68,12 @@ public struct CompiledCatalog: Equatable, Sendable {
 public enum StringsCatalogCompiler {
     private static let pluralCategories: Set<String> = ["zero", "one", "two", "few", "many", "other"]
 
-    public static func compile(_ data: Data, path: String) throws(CatalogError) -> CompiledCatalog {
+    public static func compile(_ data: Data, path: String, limits: CatalogLimits = .standard) throws(CatalogError) -> CompiledCatalog {
         func fail(_ reason: String) -> CatalogError { .malformed(file: path, reason: reason) }
+        func over(_ reason: String) -> CatalogError { .overBudget(file: path, reason: reason) }
+        guard data.count <= limits.maxInputBytes else {
+            throw over("is \(data.count) bytes, over the \(limits.maxInputBytes) byte limit for a catalog")
+        }
         let root: Any
         do { root = try JSONSerialization.jsonObject(with: data) } catch {
             throw fail((error as NSError).userInfo[NSDebugDescriptionErrorKey] as? String ?? error.localizedDescription)
@@ -58,13 +83,19 @@ public enum StringsCatalogCompiler {
         guard isLanguageCode(source) else { throw fail("\"\(source)\" isn't a language code") }
         guard let entries = catalog["strings"] as? [String: Any] else { throw fail("\"strings\" is missing or isn't an object") }
 
+        guard entries.count <= limits.maxEntries else {
+            throw over("has \(entries.count) entries; a catalog can have at most \(limits.maxEntries)")
+        }
         var plain: [String: [String: String]] = [source: [:]]
+        var seen: Set<String> = [source]
         var plurals: [String: [String: [String: Any]]] = [:]
         for key in entries.keys.sorted() {
             guard let entry = entries[key] as? [String: Any] else { throw fail("\"\(key)\" isn't an object") }
             guard let localizations = entry["localizations"] as? [String: Any] else { continue }
             for language in localizations.keys.sorted() {
                 guard isLanguageCode(language) else { throw fail("\"\(language)\" isn't a language code") }
+                seen.insert(language)
+                guard seen.count <= limits.maxLanguages else { throw over("has more than \(limits.maxLanguages) languages") }
                 guard let localization = localizations[language] as? [String: Any] else { throw fail("\"\(key)\" in \(language) isn't an object") }
                 switch try Localization.read(localization, key: key, language: language, file: path) {
                 case .text(let value): plain[language, default: [:]][key] = value
@@ -75,10 +106,14 @@ public enum StringsCatalogCompiler {
         }
         let languages = Set(plain.keys).union(plurals.keys)
         var tables: [String: CompiledCatalog.Tables] = [:]
-        for language in languages {
+        var outputBytes = 0
+        for language in languages.sorted() {
             var dictionary: Data?
             if let entries = plurals[language] { dictionary = try serialize(entries, path: path) }
-            tables[language] = CompiledCatalog.Tables(strings: try serialize(plain[language] ?? [:], path: path), stringsdict: dictionary)
+            let strings = try serialize(plain[language] ?? [:], path: path)
+            outputBytes += strings.count + (dictionary?.count ?? 0)
+            guard outputBytes <= limits.maxOutputBytes else { throw over("has compiled tables over \(limits.maxOutputBytes) bytes") }
+            tables[language] = CompiledCatalog.Tables(strings: strings, stringsdict: dictionary)
         }
         return CompiledCatalog(sourceLanguage: source, perLanguage: tables)
     }

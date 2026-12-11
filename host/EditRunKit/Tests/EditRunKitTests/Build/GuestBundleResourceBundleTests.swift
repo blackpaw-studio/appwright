@@ -169,4 +169,64 @@ import Testing
             #expect(BuildFailureMapping.diagnostics(for: failure) == nil)
         }
     }
+
+    // MARK: Final destination set
+
+    private let catalog = #"{"sourceLanguage":"en","version":"1.0","strings":{"hello":{"localizations":{"en":{"stringUnit":{"state":"translated","value":"Hello"}},"fr":{"stringUnit":{"state":"translated","value":"Bonjour"}}}}}}"#
+
+    @Test func aCopiedTableCannotBeOverwrittenByACompiledCatalog() throws {
+        let f = try Fixture()
+        #expect(throws: GuestBundleAssembler.Failure.self) {
+            try assemble(f, bundles: [f.spec(files: [
+                try f.file("Localizable.xcstrings", catalog),
+                try f.file("Localizable.strings", "\"hello\" = \"Hand\";", destination: "fr.lproj/Localizable.strings", isCopy: true),
+            ])])
+        }
+        // Nothing of the bundle was written.
+        #expect(!FileManager.default.fileExists(atPath: f.app.appendingPathComponent("GreetKit_GreetKit.bundle/fr.lproj/Localizable.strings").path)
+                || (try? String(contentsOf: f.app.appendingPathComponent("GreetKit_GreetKit.bundle/fr.lproj/Localizable.strings"), encoding: .utf8))?.contains("Hand") == true)
+    }
+
+    @Test func theClashIsFoundIgnoringCaseAndNamesBothPaths() throws {
+        let f = try Fixture()
+        do {
+            try assemble(f, bundles: [f.spec(files: [
+                try f.file("Localizable.xcstrings", catalog),
+                try f.file("x.strings", "\"a\" = \"b\";", destination: "FR.lproj/localizable.STRINGS", isCopy: true),
+            ])])
+            Issue.record("assembled")
+        } catch GuestBundleAssembler.Failure.resourceClash(let bundle, let first, let second) {
+            #expect(bundle == "GreetKit_GreetKit.bundle")
+            #expect([first, second].contains("fr.lproj/Localizable.strings") && [first, second].contains("FR.lproj/localizable.STRINGS"))
+        }
+    }
+
+    @Test func aCopiedFileWhereACompiledFolderIsNeededIsRefused() throws {
+        let f = try Fixture()
+        #expect(throws: GuestBundleAssembler.Failure.self) {
+            try assemble(f, bundles: [f.spec(files: [
+                try f.file("Localizable.xcstrings", catalog), try f.file("fr.lproj", "x", destination: "fr.lproj", isCopy: true),
+            ])])
+        }
+    }
+
+    @Test func aCatalogCompilingToDifferentTablesThanTheCopiesIsFine() throws {
+        let f = try Fixture()
+        try assemble(f, bundles: [f.spec(files: [
+            try f.file("Localizable.xcstrings", catalog),
+            try f.file("Other.strings", "\"a\" = \"b\";", destination: "fr.lproj/Other.strings", isCopy: true),
+        ])])
+        #expect(FileManager.default.fileExists(atPath: f.app.appendingPathComponent("GreetKit_GreetKit.bundle/fr.lproj/Other.strings").path))
+        #expect(FileManager.default.fileExists(atPath: f.app.appendingPathComponent("GreetKit_GreetKit.bundle/fr.lproj/Localizable.strings").path))
+    }
+
+    @Test func aBundlesCompiledOutputIsBudgetedWithItsInput() throws {
+        let f = try Fixture()
+        let langs = (0..<5).map { #""l\#($0)":{"stringUnit":{"value":"v"}}"# }.joined(separator: ",")
+        let big = #"{"sourceLanguage":"l0","strings":{"k":{"localizations":{\#(langs)}}}}"#
+        #expect(throws: GuestBundleAssembler.Failure.self) {
+            try GuestBundleResources.lay([f.spec(files: [try f.file("A.xcstrings", big)])], into: f.app, appBundleID: "x.y", executableName: "Guest",
+                                         byteBudget: 10)
+        }
+    }
 }

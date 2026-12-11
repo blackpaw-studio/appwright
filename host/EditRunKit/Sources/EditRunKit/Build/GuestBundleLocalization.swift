@@ -5,6 +5,9 @@ import Foundation
 enum GuestBundleLocalization {
     static let catalogExtension = "xcstrings"
     static let defaultRegion = "en"
+    /// Compiled files and bytes of all catalogs together; the byte budget is a package target's resource budget.
+    static let defaultMaxOutputFiles = 400
+    static let defaultMaxOutputBytes = PackageLimits.standard.resourceBytes
     private static let primaryCatalog = "Localizable.xcstrings"
 
     /// A compiled file to write into the bundle, with the catalog it came from.
@@ -23,16 +26,31 @@ enum GuestBundleLocalization {
 
     /// Compiles every `<dir>/<Table>.xcstrings` to `<dir>/<lang>.lproj/<Table>.strings` (and `.stringsdict`). Throws
     /// before anything is written, so a bad catalog can't leave a half-built bundle.
-    static func compile(assets: [(path: String, url: URL)]) throws -> Compilation {
+    static func compile(assets: [(path: String, url: URL)], limits: CatalogLimits = .standard,
+                        maxOutputFiles: Int = defaultMaxOutputFiles, maxOutputBytes: Int = defaultMaxOutputBytes) throws -> Compilation {
         let catalogs = assets.filter { isCatalog($0.path) }
         let copied = assets.filter { !isCatalog($0.path) }
         var outputs: [Output] = []
         var regions: [String: String] = [:]  // catalog path -> source language
+        var outputBytes = 0
         for catalog in catalogs.sorted(by: { $0.path < $1.path }) {
+            // The size is read from the file system first, so an oversized catalog is never loaded.
+            let size = (try? FileManager.default.attributesOfItem(atPath: catalog.url.path)[.size] as? Int) ?? 0
+            guard size <= limits.maxInputBytes else {
+                throw GuestBundleAssembler.Failure.catalog(.overBudget(
+                    file: catalog.path, reason: "is \(size) bytes, over the \(limits.maxInputBytes) byte limit for a catalog"))
+            }
+            var perCatalog = limits
+            perCatalog.maxOutputBytes = min(limits.maxOutputBytes, max(0, maxOutputBytes - outputBytes))
             let compiled: CompiledCatalog
-            do { compiled = try StringsCatalogCompiler.compile(Data(contentsOf: catalog.url), path: catalog.path) } catch let error as CatalogError {
+            do { compiled = try StringsCatalogCompiler.compile(Data(contentsOf: catalog.url), path: catalog.path, limits: perCatalog) } catch let error as CatalogError {
                 throw GuestBundleAssembler.Failure.catalog(error)
             }
+            let files = compiled.perLanguage.values.reduce(0) { $0 + ($1.stringsdict == nil ? 1 : 2) }
+            if outputs.count + files > maxOutputFiles {
+                throw GuestBundleAssembler.Failure.catalog(.overBudget(file: catalog.path, reason: "would bring the compiled files to more than \(maxOutputFiles)"))
+            }
+            outputBytes += compiled.perLanguage.values.reduce(0) { $0 + $1.strings.count + ($1.stringsdict?.count ?? 0) }
             regions[catalog.path] = compiled.sourceLanguage
             let (directory, table) = split(catalog.path)
             for (language, tables) in compiled.perLanguage.sorted(by: { $0.key < $1.key }) {
