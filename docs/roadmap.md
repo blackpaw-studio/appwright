@@ -3,9 +3,9 @@
 Capability gaps in what Appwright can build, from a code/docs audit on 2026-12-10.
 Status: **supported** / **unsupported** / **untested**. Specs live in `docs/specs/`.
 
-## In progress
+## Done
 
-- **Resources** — `Bundle.module` in Swift packages, folder assets, `.strings`/`.lproj` localization.
+- **Resources** (s45) — folder assets, `.xcstrings` localization compiled on device, package `resources:` with `Bundle.module`. Spec `docs/specs/2026-12-10-resources.md`. Device checks pending in `work/dist/s15-retest.md`.
 
 ## Next
 
