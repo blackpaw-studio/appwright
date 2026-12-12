@@ -1,16 +1,55 @@
 import Foundation
 
-/// What a shared project's `project.json` holds: the name, icon and template, nothing machine- or account-specific
-/// (no bundle ID, no approved domains).
+/// A shared project's `project.json`. Version 1 held only the name, icon and template; version 2 adds every field
+/// import needs to bring the project back as it was. `bundleID` is the base ID (the SideStore team suffix is added at
+/// install time, never stored). Every field but `name` is optional and unknown keys are ignored, so any version decodes.
 public struct SharedProjectManifest: Codable, Equatable, Sendable {
-    public let name: String
-    public let icon: AppIcon
-    public let template: ProjectTemplate?
+    public static let currentFormatVersion = 2
+
+    public var formatVersion: Int
+    public var name: String
+    public var icon: AppIcon
+    public var template: ProjectTemplate?
+    public var displayName: String?
+    public var bundleID: String?
+    public var build: BuildSettings?
+    public var allowedDomains: [String]?
+    public var fileOrder: [String]?
+    public var assetOrder: [String]?
+    public var origin: ProjectOrigin?
 
     public init(project: Project) {
+        formatVersion = Self.currentFormatVersion
         name = project.name
         icon = project.icon
         template = project.template
+        displayName = project.displayName
+        bundleID = project.bundleID
+        build = project.build
+        allowedDomains = project.allowedDomains
+        fileOrder = project.fileOrder
+        assetOrder = project.assetOrder
+        origin = project.origin
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case formatVersion, name, icon, template, displayName, bundleID, build, allowedDomains, fileOrder, assetOrder, origin
+    }
+
+    /// Version 1 manifests have no `formatVersion`; one without an icon gets the icon derived from its name.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = try c.decode(String.self, forKey: .name)
+        formatVersion = try c.decodeIfPresent(Int.self, forKey: .formatVersion) ?? 1
+        icon = try c.decodeIfPresent(AppIcon.self, forKey: .icon) ?? .derived(from: name)
+        template = try c.decodeIfPresent(ProjectTemplate.self, forKey: .template)
+        displayName = try c.decodeIfPresent(String.self, forKey: .displayName)
+        bundleID = try c.decodeIfPresent(String.self, forKey: .bundleID)
+        build = try c.decodeIfPresent(BuildSettings.self, forKey: .build)
+        allowedDomains = try c.decodeIfPresent([String].self, forKey: .allowedDomains)
+        fileOrder = try c.decodeIfPresent([String].self, forKey: .fileOrder)
+        assetOrder = try c.decodeIfPresent([String].self, forKey: .assetOrder)
+        origin = try c.decodeIfPresent(ProjectOrigin.self, forKey: .origin)
     }
 }
 
@@ -29,7 +68,7 @@ public enum SourceArchiveError: Error, Equatable, LocalizedError {
 }
 
 /// The zip behind Share Source…: a project's source and nothing else. The entry list is explicit, so chats,
-/// checkpoints, attachments, build records and the bundle ID are left out by construction. Everything sits under one
+/// checkpoints, attachments and build records are left out by construction. Everything sits under one
 /// folder named after the project. Symlinks, hard links and special files are refused as they are in an export.
 public enum SourceArchive {
     public static let manifestName = "project.json"

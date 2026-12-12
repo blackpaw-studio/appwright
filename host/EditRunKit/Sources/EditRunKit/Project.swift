@@ -20,12 +20,15 @@ public struct Project: Codable, Equatable, Sendable, Identifiable {
     public var template: ProjectTemplate?
     /// Compiler settings for the app module. Manifests written before they existed decode as the defaults.
     public var build: BuildSettings
+    /// The GitHub repo the project was imported from; nil for projects made here or imported from a zip.
+    public var origin: ProjectOrigin?
 
     public init(id: UUID, name: String, displayName: String, bundleID: String, fileOrder: [String],
                 icon: AppIcon? = nil, assetOrder: [String] = [], nameIsAutomatic: Bool = false,
                 allowedDomains: [String] = [], template: ProjectTemplate? = nil,
-                build: BuildSettings = .default) {
+                build: BuildSettings = .default, origin: ProjectOrigin? = nil) {
         self.build = build
+        self.origin = origin
         self.allowedDomains = allowedDomains
         self.template = template
         self.id = id
@@ -39,7 +42,7 @@ public struct Project: Codable, Equatable, Sendable, Identifiable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, displayName, bundleID, fileOrder, icon, assetOrder, nameIsAutomatic, allowedDomains, template, build
+        case id, name, displayName, bundleID, fileOrder, icon, assetOrder, nameIsAutomatic, allowedDomains, template, build, origin
     }
 
     /// Manifests written before the home screen have no `icon`; derive one from the name.
@@ -56,7 +59,8 @@ public struct Project: Codable, Equatable, Sendable, Identifiable {
                   nameIsAutomatic: try c.decodeIfPresent(Bool.self, forKey: .nameIsAutomatic) ?? false,
                   allowedDomains: try c.decodeIfPresent([String].self, forKey: .allowedDomains) ?? [],
                   template: try c.decodeIfPresent(ProjectTemplate.self, forKey: .template),
-                  build: try c.decodeIfPresent(BuildSettings.self, forKey: .build) ?? .default)
+                  build: try c.decodeIfPresent(BuildSettings.self, forKey: .build) ?? .default,
+                  origin: try c.decodeIfPresent(ProjectOrigin.self, forKey: .origin))
     }
 }
 
