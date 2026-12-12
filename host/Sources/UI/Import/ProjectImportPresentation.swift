@@ -19,6 +19,9 @@ struct ProjectImportPresentation: ViewModifier {
     let onImported: (Project) -> Void
     var gitHubSeed = ""
 
+    /// Long enough for an alert's closing animation, so the next one isn't dropped.
+    private static let alertCloseDelay: Duration = .milliseconds(450)
+
     @State private var isSheetVisible = false
     @State private var choice: Choice?
     @State private var failure: String?
@@ -72,10 +75,17 @@ struct ProjectImportPresentation: ViewModifier {
         }
         switch phase {
         case .needsChoice(let existing, let refusal):
-            // A refused Replace comes back from the alert's own button: wait for that alert to finish closing.
+            // A refused Replace comes back while the alert may still be up, and an alert that is up doesn't redraw
+            // for a new value: close it first, then present the refusal once it has gone.
+            let next = Choice(existing: existing, refusal: refusal)
             Task { @MainActor in
-                await Task.yield()
-                choice = Choice(existing: existing, refusal: refusal)
+                if choice != nil {
+                    choice = nil
+                    try? await Task.sleep(for: Self.alertCloseDelay)
+                } else {
+                    await Task.yield()
+                }
+                choice = next
             }
         case .finished(let project, let report):
             model.dismiss()
