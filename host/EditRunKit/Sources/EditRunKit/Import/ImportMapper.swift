@@ -46,7 +46,11 @@ public enum ImportMapper {
         guard !flatSwift.isEmpty else { return nil }
 
         var report = ImportReport()
-        let sources = orderedSources(flatSwift.map { ($0.rest, $0.file.path) }, order: manifest.fileOrder ?? [], report: &report)
+        let notUTF8 = Set(try nonUTF8Sources(flatSwift.map(\.file), in: tree))
+        report.skips += flatSwift.filter { notUTF8.contains($0.file.path) }.map { .init(path: $0.file.path, reason: .invalidContents) }
+        let readable = flatSwift.filter { !notUTF8.contains($0.file.path) }
+        guard !readable.isEmpty else { throw .noSwiftSources }
+        let sources = orderedSources(readable.map { ($0.rest, $0.file.path) }, order: manifest.fileOrder ?? [], report: &report)
         let assetPrefix = assetsFolder + "/"
         let candidates = relative.filter { $0.rest.hasPrefix(assetPrefix) }.map {
             ImportAssetPlanner.Candidate(path: $0.file.path, size: $0.file.size, desired: String($0.rest.dropFirst(assetPrefix.count)),
@@ -126,6 +130,16 @@ public enum ImportMapper {
     }
 
     // MARK: Shared
+
+    /// Swift files whose bytes aren't UTF-8: the editor and compiler can't use them, so they are skipped and reported.
+    static func nonUTF8Sources(_ files: [ImportTree.File], in tree: ImportTree) throws(ImportError) -> [String] {
+        var invalid: [String] = []
+        for file in files {
+            guard let data = try? tree.read(file.path) else { throw .unreadable(file.path) }
+            if String(data: data, encoding: .utf8) == nil { invalid.append(file.path) }
+        }
+        return invalid
+    }
 
     static func projectName(_ tree: ImportTree, context: ImportContext) -> String {
         for candidate in [context.name, singleTopFolder(tree), context.fallbackName].compactMap({ $0 }) {

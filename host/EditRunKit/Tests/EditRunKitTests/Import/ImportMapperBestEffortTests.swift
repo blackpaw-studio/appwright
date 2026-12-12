@@ -37,6 +37,13 @@ import Foundation
         #expect(mapping.plan.sources.map(\.name) == ["main.swift", "B_Main.swift"])
     }
 
+    @Test func aSwiftFileThatIsNotUTF8IsSkippedAndReported() throws {
+        let tree = ImportTree.memory(["A/App.swift": Data(app.utf8), "A/Bad.swift": Data([0x73, 0xFF, 0xFE, 0x0A])])
+        let mapping = try TreeFixture.map(tree)
+        #expect(mapping.plan.sources.map(\.name) == ["App.swift"])
+        #expect(mapping.report.skips == [.init(path: "A/Bad.swift", reason: .invalidContents)])
+    }
+
     @Test func collisionsUseUnicodeCaseFolding() throws {
         let mapping = try TreeFixture.map(TreeFixture.tree(["A/\u{3C3}.swift": app, "B/\u{3C2}.swift": ""]))
         #expect(mapping.plan.sources.map(\.name) == ["\u{3C3}.swift", "B_\u{3C2}.swift"])

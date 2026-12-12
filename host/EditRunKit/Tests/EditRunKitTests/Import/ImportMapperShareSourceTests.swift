@@ -106,4 +106,10 @@ import Foundation
         #expect(mapping.report.skips.contains(.init(path: long, reason: .invalidName)))
         #expect(mapping.report.skips.contains(.init(path: "Weather/Assets/run.exe", reason: .invalidName)))
     }
+
+    @Test func aSourceThatIsNotUTF8IsSkippedAndReported() throws {
+        let mapping = try TreeFixture.map(v2Tree(v2Project(), extra: ["Weather/Bad.swift": Data([0xC3, 0x28])]))
+        #expect(!mapping.plan.sources.contains { $0.name == "Bad.swift" })
+        #expect(mapping.report.skips.contains(.init(path: "Weather/Bad.swift", reason: .invalidContents)))
+    }
 }

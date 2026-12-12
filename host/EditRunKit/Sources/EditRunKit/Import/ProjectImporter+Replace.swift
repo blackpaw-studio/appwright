@@ -34,10 +34,11 @@ extension ProjectImporter {
     /// The staging folder is removed either way.
     public func commitReplace(_ staged: StagedImport, into id: UUID) throws -> ImportReplaceResult {
         defer { discard(staged) }
+        let sources = try stagedSources(staged)
         let snapshots = AgentSnapshotStore(store: store, projectID: id)
         let checkpoint = try snapshots.takeNext(kind: .manual, label: Self.replaceCheckpointLabel, includesSettings: true)
         do {
-            try replaceContent(of: id, with: staged)
+            try replaceContent(of: id, with: staged, sources: sources)
         } catch {
             var rollbackFailed = false
             do { try snapshots.rollBack(to: checkpoint) } catch { rollbackFailed = true }
@@ -47,14 +48,20 @@ extension ProjectImporter {
         return ImportReplaceResult(project: try store.load(id), checkpointID: checkpoint)
     }
 
-    private func replaceContent(of id: UUID, with staged: StagedImport) throws {
+    /// The staged sources as text, read before anything changes; a file that isn't UTF-8 fails the replace.
+    private func stagedSources(_ staged: StagedImport) throws(ImportError) -> [(name: String, contents: String)] {
+        try staged.project.fileOrder.map { name throws(ImportError) in
+            guard let data = try? Data(contentsOf: staged.directory.appendingPathComponent(name)),
+                  let text = String(data: data, encoding: .utf8) else { throw .unreadable(name) }
+            return (name: name, contents: text)
+        }
+    }
+
+    private func replaceContent(of id: UUID, with staged: StagedImport, sources: [(name: String, contents: String)]) throws {
         let source = staged.directory
         let target = store.directory(id)
 
         try replaceStepHook(.sources)
-        let sources = try staged.project.fileOrder.map { name in
-            (name: name, contents: String(decoding: try Data(contentsOf: source.appendingPathComponent(name)), as: UTF8.self))
-        }
         try store.replaceSources(of: id, with: sources)
 
         try replaceStepHook(.assets)

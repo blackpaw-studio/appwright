@@ -26,7 +26,9 @@ extension ImportMapper {
                 candidates.append(candidate(file, components: components))
             }
         }
-        let sources = flattenedSources(swift, report: &report)
+        let notUTF8 = Set(try nonUTF8Sources(swift, in: tree))
+        report.skips += swift.filter { notUTF8.contains($0.path) }.map { .init(path: $0.path, reason: .invalidContents) }
+        let sources = flattenedSources(swift.filter { !notUTF8.contains($0.path) }, report: &report)
         guard !sources.isEmpty else { throw .noSwiftSources }
         report.warnings += try entryPointWarnings(sources, tree: tree)
 

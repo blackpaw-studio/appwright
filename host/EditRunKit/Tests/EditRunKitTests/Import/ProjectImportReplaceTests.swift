@@ -163,4 +163,14 @@ import Foundation
         try snapshots.restoreLatest()
         #expect(try fx.store.load(original.id).fileOrder == ["App.swift", "View.swift"])
     }
+
+    @Test func aStagedSourceThatIsNotUTF8FailsBeforeAnythingChanges() throws {
+        defer { fx.cleanUp() }
+        let staged = try stageIncoming()
+        try Data([0xC3, 0x28]).write(to: staged.directory.appendingPathComponent("View.swift"))
+        let checkpoints = AgentSnapshotStore(store: fx.store, projectID: original.id).list().map(\.id)
+        #expect(throws: ImportError.unreadable("View.swift")) { try fx.importer.commitReplace(staged, into: original.id) }
+        #expect(try fx.store.load(original.id) == original)
+        #expect(AgentSnapshotStore(store: fx.store, projectID: original.id).list().map(\.id) == checkpoints)
+    }
 }
