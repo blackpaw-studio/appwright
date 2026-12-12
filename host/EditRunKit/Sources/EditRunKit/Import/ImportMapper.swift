@@ -157,10 +157,4 @@ public enum ImportMapper {
         if !dropped.isEmpty { report.warnings.append(.invalidDomainsDropped(dropped)) }
         return kept
     }
-
-    // MARK: Best effort
-
-    static func bestEffort(_ tree: ImportTree, context: ImportContext) throws(ImportError) -> ImportMapping {
-        throw .noSwiftSources
-    }
 }
