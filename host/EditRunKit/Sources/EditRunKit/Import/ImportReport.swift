@@ -68,6 +68,8 @@ public struct ImportReport: Equatable, Sendable {
         case packageManifestUnreadable(String)
         case packageFailed(url: String, reason: String)
         case bundleIDReplaced
+        /// A `project.json` field that couldn't be read, so its default was used.
+        case manifestFieldIgnored(String)
 
         public var text: String {
             switch self {
@@ -81,6 +83,7 @@ public struct ImportReport: Equatable, Sendable {
             case .packageManifestUnreadable(let why): "Package.swift couldn't be read (\(why)), so no packages were added from it."
             case .packageFailed(let url, let reason): "Package \(url) couldn't be added: \(reason)"
             case .bundleIDReplaced: "The archive's bundle ID couldn't be used, so the project got a new one."
+            case .manifestFieldIgnored(let field): "project.json's “\(field)” couldn't be read, so the default was used."
             }
         }
     }

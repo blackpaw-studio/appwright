@@ -17,6 +17,12 @@ public struct SharedProjectManifest: Codable, Equatable, Sendable {
     public var fileOrder: [String]?
     public var assetOrder: [String]?
     public var origin: ProjectOrigin?
+    /// Optional fields present but undecodable (an unknown enum case, a wrong type), dropped rather than failing the
+    /// whole manifest. Not encoded.
+    public private(set) var droppedFields: [String] = []
+    /// Whether the JSON had `formatVersion` or `icon`, which every Appwright manifest has; a bare `{"name": …}` from
+    /// some other tool doesn't make a tree a Share Source export. Not encoded.
+    public private(set) var hasManifestMarker = true
 
     public init(project: Project) {
         formatVersion = Self.currentFormatVersion
@@ -36,20 +42,32 @@ public struct SharedProjectManifest: Codable, Equatable, Sendable {
         case formatVersion, name, icon, template, displayName, bundleID, build, allowedDomains, fileOrder, assetOrder, origin
     }
 
-    /// Version 1 manifests have no `formatVersion`; one without an icon gets the icon derived from its name.
+    /// Version 1 manifests have no `formatVersion`; one without an icon gets the icon derived from its name. Only `name`
+    /// is required: any other field that doesn't decode is dropped and listed in `droppedFields`.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         name = try c.decode(String.self, forKey: .name)
-        formatVersion = try c.decodeIfPresent(Int.self, forKey: .formatVersion) ?? 1
-        icon = try c.decodeIfPresent(AppIcon.self, forKey: .icon) ?? .derived(from: name)
-        template = try c.decodeIfPresent(ProjectTemplate.self, forKey: .template)
-        displayName = try c.decodeIfPresent(String.self, forKey: .displayName)
-        bundleID = try c.decodeIfPresent(String.self, forKey: .bundleID)
-        build = try c.decodeIfPresent(BuildSettings.self, forKey: .build)
-        allowedDomains = try c.decodeIfPresent([String].self, forKey: .allowedDomains)
-        fileOrder = try c.decodeIfPresent([String].self, forKey: .fileOrder)
-        assetOrder = try c.decodeIfPresent([String].self, forKey: .assetOrder)
-        origin = try c.decodeIfPresent(ProjectOrigin.self, forKey: .origin)
+        var dropped: [String] = []
+        func optional<T: Decodable>(_ key: CodingKeys) -> T? {
+            guard c.contains(key) else { return nil }
+            do {
+                if let value = try c.decodeIfPresent(T.self, forKey: key) { return value }
+            } catch {}
+            dropped.append(key.stringValue)
+            return nil
+        }
+        formatVersion = optional(.formatVersion) ?? 1
+        icon = optional(.icon) ?? .derived(from: name)
+        template = optional(.template)
+        displayName = optional(.displayName)
+        bundleID = optional(.bundleID)
+        build = optional(.build)
+        allowedDomains = optional(.allowedDomains)
+        fileOrder = optional(.fileOrder)
+        assetOrder = optional(.assetOrder)
+        origin = optional(.origin)
+        droppedFields = dropped
+        hasManifestMarker = c.contains(.formatVersion) || c.contains(.icon)
     }
 }
 

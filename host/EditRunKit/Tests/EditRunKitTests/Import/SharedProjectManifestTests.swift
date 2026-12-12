@@ -71,4 +71,13 @@ import Foundation
         #expect(decoded == original)
         #expect(decoded.origin?.subdir == "App")
     }
+
+    @Test func oneBadOptionalFieldDoesNotFailTheDecode() throws {
+        let json = #"{"name":"S","icon":{"symbol":"x","tint":"plaid"},"template":"spaceship","fileOrder":["A.swift"]}"#
+        let manifest = try JSONDecoder().decode(SharedProjectManifest.self, from: Data(json.utf8))
+        #expect(manifest.icon == .derived(from: "S") && manifest.template == nil && manifest.fileOrder == ["A.swift"])
+        #expect(manifest.droppedFields == ["icon", "template"])
+        #expect(manifest.hasManifestMarker)
+        #expect(try !JSONDecoder().decode(SharedProjectManifest.self, from: Data(#"{"name":"S"}"#.utf8)).hasManifestMarker)
+    }
 }

@@ -112,4 +112,20 @@ import Foundation
         #expect(!mapping.plan.sources.contains { $0.name == "Bad.swift" })
         #expect(mapping.report.skips.contains(.init(path: "Weather/Bad.swift", reason: .invalidContents)))
     }
+
+    @Test func aProjectJSONWithOnlyANameIsNotAManifest() throws {
+        let mapping = try TreeFixture.map(TreeFixture.tree(["Tool/project.json": #"{"name":"tool"}"#, "Tool/A.swift": "@main struct A {}"]))
+        #expect(mapping.plan.shape == .bestEffort)
+        #expect(mapping.plan.name == "Tool")
+    }
+
+    @Test func anUndecodableOptionalFieldIsDroppedAndReported() throws {
+        let json = #"{"formatVersion":2,"name":"S","template":"spaceship","build":{"swiftMode":9},"allowedDomains":["a.example.com"]}"#
+        let mapping = try TreeFixture.map(TreeFixture.tree(["S/project.json": json, "S/A.swift": "@main struct A {}"]))
+        #expect(mapping.plan.shape == .shareSource)
+        #expect(mapping.plan.template == nil && mapping.plan.build == .default)
+        #expect(mapping.plan.allowedDomains == ["a.example.com"])
+        #expect(mapping.report.warnings.contains(.manifestFieldIgnored("template")))
+        #expect(mapping.report.warnings.contains(.manifestFieldIgnored("build")))
+    }
 }

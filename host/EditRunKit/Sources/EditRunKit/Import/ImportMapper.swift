@@ -40,12 +40,14 @@ public enum ImportMapper {
     private static func shareSource(_ tree: ImportTree, context: ImportContext) throws(ImportError) -> ImportMapping? {
         guard let base = manifestBase(tree),
               let data = try? tree.read(base + manifestName),
-              let manifest = try? JSONDecoder().decode(SharedProjectManifest.self, from: data) else { return nil }
+              let manifest = try? JSONDecoder().decode(SharedProjectManifest.self, from: data),
+              manifest.hasManifestMarker else { return nil }
         let relative = tree.files.map { (file: $0, rest: String($0.path.dropFirst(base.count))) }
         let flatSwift = relative.filter { !$0.rest.contains("/") && $0.rest.hasSuffix(ImportNames.swiftSuffix) && !$0.rest.hasPrefix(".") }
         guard !flatSwift.isEmpty else { return nil }
 
         var report = ImportReport()
+        report.warnings += manifest.droppedFields.map(ImportReport.Warning.manifestFieldIgnored)
         let notUTF8 = Set(try nonUTF8Sources(flatSwift.map(\.file), in: tree))
         report.skips += flatSwift.filter { notUTF8.contains($0.file.path) }.map { .init(path: $0.file.path, reason: .invalidContents) }
         let readable = flatSwift.filter { !notUTF8.contains($0.file.path) }

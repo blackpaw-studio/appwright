@@ -61,7 +61,7 @@ import Foundation
     }
 
     @Test func shareSourceAssetsObeyTheLimitsToo() throws {
-        let json = #"{"name":"S"}"#
+        let json = #"{"formatVersion":2,"name":"S"}"#
         let mapping = try TreeFixture.map(.memory([
             "S/project.json": Data(json.utf8), "S/A.swift": app, "S/Assets/big.json": Data(count: 11),
         ]), limits: .init(fileBytes: 10, projectBytes: 100))
