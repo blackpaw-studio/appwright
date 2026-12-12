@@ -46,13 +46,17 @@ public final class URLSessionAssetFetcher: AssetFetching, @unchecked Sendable {
 
     public func get(_ url: URL) async throws -> AssetHop { try await get(url, maxBytes: Int.max) }
 
-    public func get(_ url: URL, maxBytes: Int) async throws -> AssetHop {
+    public func get(_ url: URL, maxBytes: Int) async throws -> AssetHop { try await get(url, maxBytes: maxBytes, headers: [:]) }
+
+    public func get(_ url: URL, maxBytes: Int, headers: [String: String]) async throws -> AssetHop {
         let delegate = HopDelegate(maxBytes: maxBytes)
         let configuration = Self.makeConfiguration(timeout: timeout)
         configure(configuration)
         let session = URLSession(configuration: configuration, delegate: delegate, delegateQueue: nil)
         defer { session.finishTasksAndInvalidate() }
-        let task = session.dataTask(with: Self.makeRequest(url, timeout: timeout, accept: accept))
+        var request = Self.makeRequest(url, timeout: timeout, accept: accept)
+        for (field, value) in headers { request.setValue(value, forHTTPHeaderField: field) }
+        let task = session.dataTask(with: request)
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 delegate.start(task, continuation: continuation)

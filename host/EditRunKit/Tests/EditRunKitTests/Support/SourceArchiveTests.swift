@@ -46,16 +46,18 @@ import Foundation
         #expect(paths.count == expected.count)
     }
 
-    @Test func theManifestHoldsOnlyNameIconAndTemplate() throws {
+    @Test func theManifestIsVersionTwoWithTheProjectsFields() throws {
         let fx = try makeFixture()
         let entry = try #require(try SourceArchive.entries(project: fx.project, dir: fx.dir).first { $0.path.hasSuffix("project.json") })
         guard case .data(let data) = entry.source else { Issue.record("manifest should be in-memory"); return }
+        let manifest = try JSONDecoder().decode(SharedProjectManifest.self, from: data)
+        #expect(manifest == SharedProjectManifest(project: fx.project))
+        #expect(manifest.formatVersion == 2)
+        #expect(manifest.template == .list)
+        #expect(manifest.bundleID == fx.project.bundleID)
+        #expect(manifest.allowedDomains == ["api.example.com"])
         let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
-        #expect(Set(object.keys) == ["name", "icon", "template"])
-        #expect(object["name"] as? String == "Weather Card")
-        #expect(object["template"] as? String == "list")
-        let text = String(decoding: data, as: UTF8.self)
-        #expect(!text.contains(fx.project.bundleID) && !text.contains("api.example.com"))
+        #expect(object["id"] == nil && object["nameIsAutomatic"] == nil)
     }
 
     @Test func aProjectWithoutNotesOrPackagesOmitsThem() throws {

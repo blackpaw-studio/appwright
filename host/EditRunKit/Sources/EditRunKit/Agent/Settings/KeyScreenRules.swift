@@ -7,16 +7,18 @@ public struct KeyScreenRules: Equatable, Sendable {
     public let draft: String
     /// A save or a check is running.
     public let isBusy: Bool
+    /// What the secret is called: "key", or "token" for GitHub.
+    public let noun: String
 
-    public init(supportsCheck: Bool, hasKey: Bool, draft: String, isBusy: Bool) {
-        self.supportsCheck = supportsCheck; self.hasKey = hasKey; self.draft = draft; self.isBusy = isBusy
+    public init(supportsCheck: Bool, hasKey: Bool, draft: String, isBusy: Bool, noun: String = "key") {
+        self.supportsCheck = supportsCheck; self.hasKey = hasKey; self.draft = draft; self.isBusy = isBusy; self.noun = noun
     }
 
     public var canSave: Bool { !isBusy && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     public var showsCheck: Bool { supportsCheck && hasKey }
     public var canCheck: Bool { showsCheck && !isBusy }
     public var showsRemove: Bool { hasKey }
-    public var prompt: String { hasKey ? "Paste a new key" : "Paste your key" }
+    public var prompt: String { hasKey ? "Paste a new \(noun)" : "Paste your \(noun)" }
 
     private static let dots = "••••"
     private static let suffixLength = 4
@@ -51,6 +53,10 @@ public struct KeyScreenSpec: Equatable, Sendable {
     public let footer: String
     /// What the "Remove Key" confirmation says will change.
     public let removeMessage: String
+    /// What the secret is called in the screen's buttons: "key", or "token".
+    public var noun = "key"
+    /// "Key" or "Token", for titles and buttons.
+    public var titleNoun: String { noun.prefix(1).uppercased() + noun.dropFirst() }
 
     public static func `for`(_ kind: KeyScreenKind) -> KeyScreenSpec {
         switch kind {

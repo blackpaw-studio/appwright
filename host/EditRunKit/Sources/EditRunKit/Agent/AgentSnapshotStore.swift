@@ -6,6 +6,9 @@ public enum AgentSnapshotError: Error, Equatable, Sendable {
     case notFound(Int)
     /// Only manual checkpoints are deleted by hand; the others age out.
     case notDeletable(Int)
+    /// Undo would restore an agent checkpoint taken before an import replaced the project, mixing the two; restoring
+    /// the "Before import" checkpoint is the way back.
+    case undoCrossesImport(beforeImportID: Int)
 }
 
 /// A project's checkpoints. Agent ones belong to a chat and live with it, under `agent/snapshots/<n>/`: a new chat or an
@@ -18,6 +21,17 @@ public enum AgentSnapshotError: Error, Equatable, Sendable {
 public struct AgentSnapshotStore {
     static let orderFileName = "order.json"
     static let metaFileName = "meta.json"
+    /// Present only in a checkpoint that covers settings: the project's `build`, `allowedDomains`, `origin` and `assetOrder`. Such a checkpoint
+    /// also holds the agent notes when there were any, and restoring it removes notes written since.
+    static let settingsFileName = "settings.json"
+
+    struct Settings: Codable, Equatable {
+        let build: BuildSettings
+        let allowedDomains: [String]
+        let origin: ProjectOrigin?
+        /// Nil in checkpoints written before it was kept.
+        let assetOrder: [String]?
+    }
     static let tempPrefix = ".tmp-"
     /// Agent checkpoints kept, and manual plus before-restore ones kept (one shared cap).
     public static let agentKept = 30
@@ -43,6 +57,7 @@ public struct AgentSnapshotStore {
     private var projectDirectory: URL { store.directory(projectID) }
     private var assetsDirectory: URL { store.assetStore(for: projectID).directory }
     private var packagesFile: URL { projectDirectory.appendingPathComponent(PackagesResolved.fileName) }
+    private var notesFile: URL { projectDirectory.appendingPathComponent("agent").appendingPathComponent(ProjectNotes.fileName) }
 
     // MARK: Listing
 
@@ -94,9 +109,10 @@ public struct AgentSnapshotStore {
     /// whose `Assets/` holds a symbolic link or anything but plain files and folders.
     ///
     /// `n` is the chat's checkpoint number for an agent checkpoint and a project-level folder number for the others;
-    /// either way the result is addressed by `id` (see the type's note).
+    /// either way the result is addressed by `id` (see the type's note). `includesSettings` also keeps the agent notes,
+    /// `build` and `allowedDomains`, for a checkpoint taken before something replaces them (an import).
     @discardableResult
-    public func take(n: Int, kind: CheckpointKind = .agent, label: String = "") throws -> Int {
+    public func take(n: Int, kind: CheckpointKind = .agent, label: String = "", includesSettings: Bool = false) throws -> Int {
         let fm = FileManager.default
         let id = kind == .agent ? n : Self.projectID(number: n)
         let root = root(for: id)
@@ -114,6 +130,13 @@ public struct AgentSnapshotStore {
             if fm.fileExists(atPath: packagesFile.path) {
                 try Self.clone(packagesFile, to: temp.appendingPathComponent(PackagesResolved.fileName))
             }
+            if includesSettings {
+                let settings = Settings(build: project.build, allowedDomains: project.allowedDomains, origin: project.origin, assetOrder: project.assetOrder)
+                try JSONEncoder().encode(settings).write(to: temp.appendingPathComponent(Self.settingsFileName))
+                if fm.fileExists(atPath: notesFile.path) {
+                    try Self.clone(notesFile, to: temp.appendingPathComponent(ProjectNotes.fileName))
+                }
+            }
             let meta = CheckpointMeta(date: now(), kind: kind, label: Checkpoint.clean(label))
             try Self.encoder.encode(meta).write(to: temp.appendingPathComponent(Self.metaFileName))
             try? fm.removeItem(at: directory(id))
@@ -127,11 +150,11 @@ public struct AgentSnapshotStore {
 
     /// Takes a checkpoint under the next free number of its store and returns its id.
     @discardableResult
-    public func takeNext(kind: CheckpointKind, label: String) throws -> Int {
+    public func takeNext(kind: CheckpointKind, label: String, includesSettings: Bool = false) throws -> Int {
         let numbers = kind == .agent ? available() : Self.numbers(in: projectRoot)
         let (next, overflow) = (numbers.last ?? -1).addingReportingOverflow(1)
         guard !overflow else { throw AgentSnapshotError.corrupt("checkpoint numbering can't advance") }
-        return try take(n: next, kind: kind, label: label)
+        return try take(n: next, kind: kind, label: label, includesSettings: includesSettings)
     }
 
     // MARK: End state
@@ -195,10 +218,29 @@ public struct AgentSnapshotStore {
     @discardableResult
     public func restoreLatest() throws -> [String] {
         guard let n = latestAgent() else { throw AgentSnapshotError.nothingToUndo }
+        if let barrier = newestSettingsCheckpoint(), meta(of: n).date < barrier.date {
+            throw AgentSnapshotError.undoCrossesImport(beforeImportID: barrier.id)
+        }
         let prepared = try prepare(n)
         try apply(prepared)
         try FileManager.default.removeItem(at: directory(n))
         return prepared.order
+    }
+
+    /// The newest project-level checkpoint that covers settings (taken before an import replaced the project).
+    private func newestSettingsCheckpoint() -> (id: Int, date: Date)? {
+        Self.numbers(in: projectRoot).map { Self.projectID(number: $0) }
+            .filter { FileManager.default.fileExists(atPath: directory($0).appendingPathComponent(Self.settingsFileName).path) }
+            .map { (id: $0, date: meta(of: $0).date) }
+            .max { $0.date < $1.date }
+    }
+
+    /// Restores checkpoint `id` and removes it, taking no before-restore checkpoint: the rollback of a failed import,
+    /// which must not need disk space for another copy.
+    func rollBack(to id: Int) throws {
+        guard exists(id) else { throw AgentSnapshotError.notFound(id) }
+        try apply(try prepare(id))
+        try FileManager.default.removeItem(at: directory(id))
     }
 
     /// Restores any checkpoint and keeps it. A before-restore checkpoint is taken first, so the restore can be undone;
@@ -206,7 +248,8 @@ public struct AgentSnapshotStore {
     public func restore(id: Int) throws -> RestoreResult {
         guard exists(id) else { throw AgentSnapshotError.notFound(id) }
         let prepared = try prepare(id)
-        let before = try takeNext(kind: .beforeRestore, label: "Before restoring '\(prepared.title)'")
+        let before = try takeNext(kind: .beforeRestore, label: "Before restoring '\(prepared.title)'",
+                                  includesSettings: prepared.settings != nil)
         try apply(prepared)
         try prune(protecting: [id, before])
         return RestoreResult(label: prepared.title, order: prepared.order, beforeRestoreID: before)
@@ -230,6 +273,11 @@ public struct AgentSnapshotStore {
         differing += Self.differences(between: assetsDirectory, and: dir.appendingPathComponent(ProjectAssetStore.folderName))
         let thenPackages = dir.appendingPathComponent(PackagesResolved.fileName)
         differing += Self.filesDiffer(packagesFile, thenPackages) ? 1 : 0
+        if let settings = prepared.settings {
+            let project = try store.load(projectID)
+            differing += Settings(build: project.build, allowedDomains: project.allowedDomains, origin: project.origin, assetOrder: project.assetOrder) == settings ? 0 : 1
+            differing += Self.filesDiffer(notesFile, dir.appendingPathComponent(ProjectNotes.fileName)) ? 1 : 0
+        }
         return differing
     }
 
@@ -241,6 +289,9 @@ public struct AgentSnapshotStore {
         let isFull: Bool
         let stagedAssets: URL?
         let packages: Data?
+        /// Set only for a checkpoint that covers settings; `notes` is then nil when there were none.
+        var settings: Settings? = nil
+        var notes: Data? = nil
     }
 
     /// Reads and validates everything a restore will write. Nothing in the project changes.
@@ -260,8 +311,19 @@ public struct AgentSnapshotStore {
         guard isFull else { return Prepared(title: title, order: order, sources: sources, isFull: false, stagedAssets: nil, packages: nil) }
         let packagesURL = dir.appendingPathComponent(PackagesResolved.fileName)
         let packages = FileManager.default.fileExists(atPath: packagesURL.path) ? try Data(contentsOf: packagesURL) : nil
+        let settingsURL = dir.appendingPathComponent(Self.settingsFileName)
+        var settings: Settings?
+        var notes: Data?
+        if FileManager.default.fileExists(atPath: settingsURL.path) {
+            do { settings = try JSONDecoder().decode(Settings.self, from: Data(contentsOf: settingsURL)) } catch {
+                throw AgentSnapshotError.corrupt("\(Self.settingsFileName): \(error.localizedDescription)")
+            }
+            let notesURL = dir.appendingPathComponent(ProjectNotes.fileName)
+            notes = FileManager.default.fileExists(atPath: notesURL.path) ? try Data(contentsOf: notesURL) : nil
+        }
         let staged = stagingAssets ? try stageAssets(from: dir.appendingPathComponent(ProjectAssetStore.folderName)) : nil
-        return Prepared(title: title, order: order, sources: sources, isFull: true, stagedAssets: staged, packages: packages)
+        return Prepared(title: title, order: order, sources: sources, isFull: true, stagedAssets: staged, packages: packages,
+                        settings: settings, notes: notes)
     }
 
     private func apply(_ prepared: Prepared) throws {
@@ -281,6 +343,18 @@ public struct AgentSnapshotStore {
             try packages.write(to: packagesFile, options: .atomic)
         } else if fm.fileExists(atPath: packagesFile.path) {
             try fm.removeItem(at: packagesFile)
+        }
+        if let settings = prepared.settings {
+            if let notes = prepared.notes {
+                try fm.createDirectory(at: notesFile.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try notes.write(to: notesFile, options: .atomic)
+            } else if fm.fileExists(atPath: notesFile.path) {
+                try fm.removeItem(at: notesFile)
+            }
+            try store.setBuildSettings(projectID, settings.build)
+            try store.setAllowedDomains(projectID, settings.allowedDomains)
+            try store.setOrigin(projectID, settings.origin)
+            if let order = settings.assetOrder { try store.setAssetOrder(projectID, order) }
         }
         _ = try store.load(projectID)  // reconciles assetOrder with the restored folder
     }

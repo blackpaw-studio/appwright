@@ -68,6 +68,8 @@ protocol ScriptedScenario {
     var welcomePath: [WelcomeDestination]? { get }
     /// Present the "Add an API key" sheet over Projects on launch (screenshot scenes only).
     var opensAddAPIKey: Bool { get }
+    /// Import screenshot scenes: a scripted GitHub fetch and what to open.
+    var importDemo: ImportDemo? { get }
 }
 
 extension ScriptedScenario {
@@ -102,6 +104,7 @@ extension ScriptedScenario {
     func composerChanged(_ draft: AttachmentDraft) {}
     var welcomePath: [WelcomeDestination]? { nil }
     var opensAddAPIKey: Bool { false }
+    var importDemo: ImportDemo? { nil }
 }
 
 /// Dependencies shared by every editor screen. Built once by `EditorRootView`.
@@ -126,6 +129,10 @@ struct EditorEnvironment {
     let developerTools: DeveloperToolsGate
     /// Runs export jobs one at a time, app-wide.
     let exportSerializer: ExportSerializer
+    /// The optional GitHub token for importing private repos.
+    let gitHubToken: GitHubTokenModel
+    /// Imports from a zip or GitHub; one for the app, so an import survives the list view being rebuilt.
+    let importModel: ProjectImportModel
 
     /// "27.2 (this iPhone)": the minimum iOS builds target now, and why.
     @MainActor var minimumOSLabel: String {
@@ -150,17 +157,39 @@ struct EditorEnvironment {
     init(router: AgentDeepLinkRouter? = nil, runLinks: RunLinkRouter? = nil, store: ProjectStore, builder: any ProjectBuilding, session: BuildSession, documents: URL,
          installRoot: URL? = nil, scenario: (any ScriptedScenario)?, agentSettings: AgentSettingsModel,
          agent: AgentKit, agentChats: AgentChatRegistry? = nil, developerTools: DeveloperToolsGate? = nil,
-         exportSerializer: ExportSerializer = ExportSerializer()) {
+         exportSerializer: ExportSerializer = ExportSerializer(), gitHubToken: GitHubTokenModel? = nil) {
         self.exportSerializer = exportSerializer
+        self.gitHubToken = gitHubToken ?? GitHubTokenModel(store: KeychainKeyStore.gitHub)
         self.router = router ?? AgentDeepLinkRouter()
         self.runLinks = runLinks ?? RunLinkRouter()
         self.developerTools = developerTools ?? .live()
         self.store = store; self.builder = builder; self.session = session; self.documents = documents
         self.installRoot = installRoot ?? documents
         self.scenario = scenario; self.agentSettings = agentSettings; self.agent = agent
-        self.agentChats = agentChats ?? {
-            agent.makeChatRegistry(store: store, settings: agentSettings)
-        }()
+        let agentChats = agentChats ?? agent.makeChatRegistry(store: store, settings: agentSettings)
+        self.agentChats = agentChats
+        self.importModel = Self.makeImportModel(store: store, token: self.gitHubToken, packages: agent.packages,
+                                                agentChats: agentChats, demo: scenario?.importDemo)
+    }
+
+    /// The live import model: GitHub fetches carry the token read at fetch time, packages resolve through the agent's
+    /// package source, and Replace asks the chat registry whether the target's agent is busy.
+    @MainActor
+    private static func makeImportModel(store: ProjectStore, token: GitHubTokenModel, packages: PackageSetup?,
+                                        agentChats: AgentChatRegistry, demo: ImportDemo?) -> ProjectImportModel {
+        let importer = ProjectImporter(store: store)
+        let fetch = GuardedFetch(fetcher: URLSessionAssetFetcher(), resolver: SystemHostResolver())
+        let isBusy: @MainActor (UUID) -> Bool = demo?.isAgentBusy == true ? { _ in true } : { agentChats.isBusy(projectID: $0) }
+        let fetchGitHub: ProjectImportModel.FetchGitHub = demo?.fetchGitHub ?? { @Sendable input, work in
+            let current = await MainActor.run { token.token() }
+            return try await GitHubRepoSource(fetch: fetch, token: current).fetch(input, into: work)
+        }
+        let resolve: ProjectImportModel.ResolvePackages = { staged in
+            guard let packages else { return staged }
+            return try await importer.resolvePackages(staged, source: packages.source, store: packages.store)
+        }
+        return ProjectImportModel(importer: importer, fetchGitHub: fetchGitHub, resolvePackages: resolve,
+                                  isAgentBusy: isBusy)
     }
 }
 
@@ -188,6 +217,7 @@ struct ProjectListView: View {
     @State private var isShowingAddKey = false
     @State private var isShowingAgentPrompt = false
     @State private var agentPromptSeed = ""
+    @State private var importRequest: ImportRequest?
     @Environment(RuntimeServices.self) private var runtime
 
     var body: some View {
@@ -237,6 +267,10 @@ struct ProjectListView: View {
             }
             .presentationDetents([.medium, .large])
         }
+        .modifier(ProjectImportPresentation(model: env.importModel, hasToken: env.gitHubToken.hasToken,
+                                            request: $importRequest, onImported: didImport,
+                                            gitHubSeed: env.scenario?.importDemo?.gitHubText ?? ""))
+        .task { await runImportDemo() }
         .sheet(isPresented: $isShowingNewProject) {
             NewProjectSheet(initialTemplate: env.scenario?.picksTemplate ?? .blank, onCreate: create)
         }
@@ -268,13 +302,29 @@ struct ProjectListView: View {
         } actions: {
             Button("New Project") { isShowingNewProject = true }.buttonStyle(.borderedProminent)
             Button("New with Agent", systemImage: "sparkles", action: newWithAgent).buttonStyle(.bordered)
+            Menu("Import Project", systemImage: "square.and.arrow.down") { importItems }
+                .buttonStyle(.bordered)
+                .disabled(env.importModel.isWorking)
         }
+    }
+
+    /// Import Zip… and Import from GitHub…, in the + menu and the empty state.
+    @ViewBuilder private var importItems: some View {
+        Button("Import Zip…", systemImage: "doc.zipper") { importRequest = .zip }
+        Button("Import from GitHub…", systemImage: "arrow.down.circle") { importRequest = .gitHub }
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItemGroup(placement: .topBarTrailing) {
             Button("New with Agent", systemImage: "sparkles", action: newWithAgent)
-            Button("New Project", systemImage: "plus") { isShowingNewProject = true }
+            Menu {
+                Button("New Project", systemImage: "plus.square") { isShowingNewProject = true }
+                Divider()
+                importItems
+            } label: {
+                Label("Add", systemImage: "plus")
+            }
+            .disabled(env.importModel.isWorking)
         }
         // Its own group, trailing-most, where the Apps tab has it too.
         if #available(iOS 26, *) { ToolbarSpacer(.fixed, placement: .topBarTrailing) }
@@ -329,6 +379,33 @@ struct ProjectListView: View {
             onStartAgent(project.id)
         } catch {
             errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Reloads the list and opens what was imported.
+    private func didImport(_ project: Project) {
+        reload()
+        onOpen(project.id)
+    }
+
+    private func runImportDemo() async {
+        guard let demo = env.scenario?.importDemo else { return }
+        switch demo.start {
+        case .gitHubSheet: importRequest = .gitHub
+        case .gitHubSheetSubmitted(let text):
+            importRequest = .gitHub
+            try? await Task.sleep(for: .seconds(1))
+            env.importModel.importGitHub(text)
+        case .gitHub(let text): env.importModel.importGitHub(text)
+        case .gitHubThenReplace(let text):
+            env.importModel.importGitHub(text)
+            while true {
+                if case .needsChoice = env.importModel.phase { break }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+            try? await Task.sleep(for: .seconds(1))
+            env.importModel.replace()
+        case .menu: await ImportDemo.openMenu(labeled: "Add")
         }
     }
 

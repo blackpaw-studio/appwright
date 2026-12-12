@@ -28,9 +28,8 @@ public struct ProjectStore {
     public func create(name: String, isAutomaticName: Bool = false, template: ProjectTemplate = .blank) throws -> Project {
         let trimmed = try Self.validName(name)
         let id = makeUUID()
-        let short = id.uuidString.replacingOccurrences(of: "-", with: "").prefix(8).lowercased()
         let project = Project(id: id, name: trimmed, displayName: trimmed,
-                              bundleID: Self.bundlePrefix + short,
+                              bundleID: Self.bundleID(for: id),
                               fileOrder: template.files.map(\.name),
                               nameIsAutomatic: isAutomaticName, template: template)
         let dir = directory(id)
@@ -39,6 +38,27 @@ public struct ProjectStore {
             try Data(file.contents.utf8).write(to: dir.appendingPathComponent(file.name), options: .atomic)
         }
         try saveManifest(project)
+        didChangeProjects()
+        return project
+    }
+
+    /// The bundle ID a project with this id gets: the prefix and the id's first 8 hex digits.
+    static func bundleID(for id: UUID) -> String {
+        bundlePrefix + id.uuidString.replacingOccurrences(of: "-", with: "").prefix(8).lowercased()
+    }
+
+    /// The listed project with exactly this bundle ID, if any.
+    public func project(withBundleID bundleID: String) -> Project? {
+        list().projects.first { $0.bundleID == bundleID }
+    }
+
+    /// Makes a fully written folder (sources, `Assets/`, notes, packages) the project `project`: writes its manifest
+    /// there, then renames the folder into the projects folder. `staged` must be on the same volume as `root`.
+    @discardableResult
+    public func adoptStaged(at staged: URL, project: Project) throws -> Project {
+        try Self.encoder.encode(project).write(to: staged.appendingPathComponent(Self.manifestName), options: .atomic)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try FileManager.default.moveItem(at: staged, to: directory(project.id))
         didChangeProjects()
         return project
     }
@@ -153,6 +173,36 @@ public struct ProjectStore {
         var project = try load(id)
         guard !project.allowedDomains.contains(domain) else { return project }
         project.allowedDomains.append(domain)
+        try saveManifest(project)
+        return project
+    }
+
+    /// Sets the asset display order. Names not on disk are dropped and assets not named are appended, as `load` does.
+    @discardableResult
+    public func setAssetOrder(_ id: UUID, _ order: [String]) throws -> Project {
+        var project = try load(id)
+        guard project.assetOrder != order else { return project }
+        project.assetOrder = order
+        try saveManifest(project)
+        return try load(id)
+    }
+
+    /// Records (or clears) where the project's content was imported from.
+    @discardableResult
+    public func setOrigin(_ id: UUID, _ origin: ProjectOrigin?) throws -> Project {
+        var project = try load(id)
+        guard project.origin != origin else { return project }
+        project.origin = origin
+        try saveManifest(project)
+        return project
+    }
+
+    /// Replaces the approved list as a whole (restoring a checkpoint, replacing a project on import).
+    @discardableResult
+    public func setAllowedDomains(_ id: UUID, _ domains: [String]) throws -> Project {
+        var project = try load(id)
+        guard project.allowedDomains != domains else { return project }
+        project.allowedDomains = domains
         try saveManifest(project)
         return project
     }
