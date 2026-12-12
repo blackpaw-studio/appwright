@@ -6,10 +6,10 @@ Status: **supported** / **unsupported** / **untested**. Specs live in `docs/spec
 ## Done
 
 - **Resources** (s45) — folder assets, `.xcstrings` localization compiled on device, package `resources:` with `Bundle.module`. Spec `docs/specs/2026-12-10-resources.md`. Device checks pending in `work/dist/s15-retest.md`.
+- **Project import** (s46) — zip import (round-trips Share Source, manifest v2) and GitHub repo import (best-effort mapping + report, optional token). Spec `docs/specs/2026-12-11-project-import.md`.
 
 ## Next
 
-- **Project import** — zip import (round-trips Share Source) and GitHub repo import.
 - **Device probes** — camera, mic, photos, location, speech permission prompts are untested on device; Bluetooth and Face ID usage strings ship in the host but the agent is told they're unavailable. Test, then update `GuestFrameworks`.
 - **Agent self-verification** — capture `os_log`; check whether XCTest / Swift Testing and `#Preview` can run in guest apps.
 - **Signing identity research** — can the user's own signing identity grant more entitlements (App Groups, push, iCloud) or app extensions (widgets, Live Activities, share, App Intents)?
@@ -17,6 +17,7 @@ Status: **supported** / **unsupported** / **untested**. Specs live in `docs/spec
 
 ## Later
 
+- **Import follow-ups** — keep `.lproj` folders for localized Xcode apps; "Update from GitHub" from the recorded origin; use the GitHub token for package fetches.
 - **Packages, beyond resources** — non-GitHub hosts, branch/revision pins, manifests with computed arrays or `#if`. Hard: C/ObjC targets (no on-device clang), binary XCFrameworks, third-party macros.
 - **Asset catalogs and Core Data models** — need `actool` / `momc` equivalents; consider bundling precompiled variants.
 - **Per-app usage strings** — guest apps can't customise permission prompt text; exports could patch the plist.
