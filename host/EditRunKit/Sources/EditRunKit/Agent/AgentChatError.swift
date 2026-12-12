@@ -87,6 +87,7 @@ extension AgentSnapshotError: LocalizedError {
         case .corrupt(let detail): "The saved copy of the files is damaged (\(detail))."
         case .notFound: "That checkpoint is no longer there."
         case .notDeletable: "Only checkpoints you saved yourself can be deleted."
+        case .undoCrossesImport: "An import replaced the project after this change. Restore “Before import” instead."
         }
     }
 }

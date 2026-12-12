@@ -146,4 +146,21 @@ import Foundation
         _ = try AgentSnapshotStore(store: fx.store, projectID: original.id).restore(id: result.checkpointID)
         #expect(try fx.store.load(original.id).assetOrder == custom)
     }
+
+    @Test func agentUndoAcrossAReplaceIsRefusedButLaterUndoWorks() throws {
+        defer { fx.cleanUp() }
+        let past = AgentSnapshotStore(store: fx.store, projectID: original.id, now: { Date().addingTimeInterval(-3600) })
+        try past.takeNext(kind: .agent, label: "an old request")
+        let result = try fx.importer.commitReplace(try stageIncoming(), into: original.id)
+        let snapshots = AgentSnapshotStore(store: fx.store, projectID: original.id)
+        #expect(throws: AgentSnapshotError.undoCrossesImport(beforeImportID: result.checkpointID)) { try snapshots.restoreLatest() }
+        #expect(AgentSnapshotError.undoCrossesImport(beforeImportID: result.checkpointID).localizedDescription.contains("Before import"))
+        #expect(try fx.store.load(original.id).fileOrder == ["App.swift", "View.swift"])
+
+        let later = AgentSnapshotStore(store: fx.store, projectID: original.id, now: { Date().addingTimeInterval(3600) })
+        try later.takeNext(kind: .agent, label: "a new request")
+        _ = try fx.store.addFile(original.id, name: "New.swift")
+        try snapshots.restoreLatest()
+        #expect(try fx.store.load(original.id).fileOrder == ["App.swift", "View.swift"])
+    }
 }

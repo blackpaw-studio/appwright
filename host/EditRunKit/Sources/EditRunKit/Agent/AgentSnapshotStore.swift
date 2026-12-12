@@ -6,6 +6,9 @@ public enum AgentSnapshotError: Error, Equatable, Sendable {
     case notFound(Int)
     /// Only manual checkpoints are deleted by hand; the others age out.
     case notDeletable(Int)
+    /// Undo would restore an agent checkpoint taken before an import replaced the project, mixing the two; restoring
+    /// the "Before import" checkpoint is the way back.
+    case undoCrossesImport(beforeImportID: Int)
 }
 
 /// A project's checkpoints. Agent ones belong to a chat and live with it, under `agent/snapshots/<n>/`: a new chat or an
@@ -215,10 +218,21 @@ public struct AgentSnapshotStore {
     @discardableResult
     public func restoreLatest() throws -> [String] {
         guard let n = latestAgent() else { throw AgentSnapshotError.nothingToUndo }
+        if let barrier = newestSettingsCheckpoint(), meta(of: n).date < barrier.date {
+            throw AgentSnapshotError.undoCrossesImport(beforeImportID: barrier.id)
+        }
         let prepared = try prepare(n)
         try apply(prepared)
         try FileManager.default.removeItem(at: directory(n))
         return prepared.order
+    }
+
+    /// The newest project-level checkpoint that covers settings (taken before an import replaced the project).
+    private func newestSettingsCheckpoint() -> (id: Int, date: Date)? {
+        Self.numbers(in: projectRoot).map { Self.projectID(number: $0) }
+            .filter { FileManager.default.fileExists(atPath: directory($0).appendingPathComponent(Self.settingsFileName).path) }
+            .map { (id: $0, date: meta(of: $0).date) }
+            .max { $0.date < $1.date }
     }
 
     /// Restores checkpoint `id` and removes it, taking no before-restore checkpoint: the rollback of a failed import,
