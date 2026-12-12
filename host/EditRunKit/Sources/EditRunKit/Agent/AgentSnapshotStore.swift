@@ -18,7 +18,7 @@ public enum AgentSnapshotError: Error, Equatable, Sendable {
 public struct AgentSnapshotStore {
     static let orderFileName = "order.json"
     static let metaFileName = "meta.json"
-    /// Present only in a checkpoint that covers settings: the project's `build`, `allowedDomains` and `origin`. Such a checkpoint
+    /// Present only in a checkpoint that covers settings: the project's `build`, `allowedDomains`, `origin` and `assetOrder`. Such a checkpoint
     /// also holds the agent notes when there were any, and restoring it removes notes written since.
     static let settingsFileName = "settings.json"
 
@@ -26,6 +26,8 @@ public struct AgentSnapshotStore {
         let build: BuildSettings
         let allowedDomains: [String]
         let origin: ProjectOrigin?
+        /// Nil in checkpoints written before it was kept.
+        let assetOrder: [String]?
     }
     static let tempPrefix = ".tmp-"
     /// Agent checkpoints kept, and manual plus before-restore ones kept (one shared cap).
@@ -126,7 +128,7 @@ public struct AgentSnapshotStore {
                 try Self.clone(packagesFile, to: temp.appendingPathComponent(PackagesResolved.fileName))
             }
             if includesSettings {
-                let settings = Settings(build: project.build, allowedDomains: project.allowedDomains, origin: project.origin)
+                let settings = Settings(build: project.build, allowedDomains: project.allowedDomains, origin: project.origin, assetOrder: project.assetOrder)
                 try JSONEncoder().encode(settings).write(to: temp.appendingPathComponent(Self.settingsFileName))
                 if fm.fileExists(atPath: notesFile.path) {
                     try Self.clone(notesFile, to: temp.appendingPathComponent(ProjectNotes.fileName))
@@ -259,7 +261,7 @@ public struct AgentSnapshotStore {
         differing += Self.filesDiffer(packagesFile, thenPackages) ? 1 : 0
         if let settings = prepared.settings {
             let project = try store.load(projectID)
-            differing += Settings(build: project.build, allowedDomains: project.allowedDomains, origin: project.origin) == settings ? 0 : 1
+            differing += Settings(build: project.build, allowedDomains: project.allowedDomains, origin: project.origin, assetOrder: project.assetOrder) == settings ? 0 : 1
             differing += Self.filesDiffer(notesFile, dir.appendingPathComponent(ProjectNotes.fileName)) ? 1 : 0
         }
         return differing
@@ -338,6 +340,7 @@ public struct AgentSnapshotStore {
             try store.setBuildSettings(projectID, settings.build)
             try store.setAllowedDomains(projectID, settings.allowedDomains)
             try store.setOrigin(projectID, settings.origin)
+            if let order = settings.assetOrder { try store.setAssetOrder(projectID, order) }
         }
         _ = try store.load(projectID)  // reconciles assetOrder with the restored folder
     }

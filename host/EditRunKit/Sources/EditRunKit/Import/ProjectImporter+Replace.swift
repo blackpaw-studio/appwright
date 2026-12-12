@@ -29,7 +29,7 @@ extension ProjectImporter {
     static let replaceCheckpointLabel = "Before import"
 
     /// Swaps the staged content into an existing project: sources, assets, `Packages.resolved`, notes, `build`,
-    /// `allowedDomains` and `origin`. The project keeps its id, bundle ID, name, display name, icon, chats and
+    /// `allowedDomains`, `origin` and the asset order. The project keeps its id, bundle ID, name, display name, icon, chats and
     /// checkpoints. A checkpoint covering all of it is taken first; any later failure restores it and rethrows.
     /// The staging folder is removed either way.
     public func commitReplace(_ staged: StagedImport, into id: UUID) throws -> ImportReplaceResult {
@@ -71,6 +71,7 @@ extension ProjectImporter {
         try store.setBuildSettings(id, staged.project.build)
         try store.setAllowedDomains(id, staged.project.allowedDomains)
         try store.setOrigin(id, staged.project.origin)
+        try store.setAssetOrder(id, staged.project.assetOrder)
     }
 
     /// Moves the old folder aside, the new one in, then deletes the old one; a failed move puts the old one back.

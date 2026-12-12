@@ -135,4 +135,15 @@ import Foundation
             #expect(error.localizedDescription.contains("Before import"))
         }
     }
+
+    @Test func replaceWritesTheImportedAssetOrderAndUndoRestoresTheOldOne() throws {
+        defer { fx.cleanUp() }
+        let custom = ["old.json", "Sounds/click.json", "data.json"]
+        try fx.store.setAssetOrder(original.id, custom)
+        let tree = ImportFixture.shareSourceTree(name: "Incoming", assetOrder: ["Sounds/click.json", "data.json"])
+        let result = try fx.importer.commitReplace(try fx.importer.stage(try fx.mapping(tree), from: tree), into: original.id)
+        #expect(try fx.store.load(original.id).assetOrder == ["Sounds/click.json", "data.json"])
+        _ = try AgentSnapshotStore(store: fx.store, projectID: original.id).restore(id: result.checkpointID)
+        #expect(try fx.store.load(original.id).assetOrder == custom)
+    }
 }

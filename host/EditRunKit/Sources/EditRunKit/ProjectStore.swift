@@ -177,6 +177,16 @@ public struct ProjectStore {
         return project
     }
 
+    /// Sets the asset display order. Names not on disk are dropped and assets not named are appended, as `load` does.
+    @discardableResult
+    public func setAssetOrder(_ id: UUID, _ order: [String]) throws -> Project {
+        var project = try load(id)
+        guard project.assetOrder != order else { return project }
+        project.assetOrder = order
+        try saveManifest(project)
+        return try load(id)
+    }
+
     /// Records (or clears) where the project's content was imported from.
     @discardableResult
     public func setOrigin(_ id: UUID, _ origin: ProjectOrigin?) throws -> Project {

@@ -21,10 +21,11 @@ struct ImportFixture {
 
     static let bundleID = "studio.blackpaw.guest.pdeadbeef"
 
-    static func shareSourceTree(bundleID: String? = ImportFixture.bundleID, name: String = "Weather") -> ImportTree {
+    static func shareSourceTree(bundleID: String? = ImportFixture.bundleID, name: String = "Weather",
+                                assetOrder: [String] = ["data.json"]) -> ImportTree {
         var manifest = SharedProjectManifest(project: Project(
             id: UUID(), name: name, displayName: name, bundleID: bundleID ?? "", fileOrder: ["App.swift", "View.swift"],
-            assetOrder: ["data.json"], allowedDomains: ["api.example.com"], template: .list))
+            assetOrder: assetOrder, allowedDomains: ["api.example.com"], template: .list))
         manifest.bundleID = bundleID
         return .memory([
             "\(name)/project.json": Data(TreeFixture.manifestJSON(manifest).utf8),
