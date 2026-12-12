@@ -28,9 +28,8 @@ public struct ProjectStore {
     public func create(name: String, isAutomaticName: Bool = false, template: ProjectTemplate = .blank) throws -> Project {
         let trimmed = try Self.validName(name)
         let id = makeUUID()
-        let short = id.uuidString.replacingOccurrences(of: "-", with: "").prefix(8).lowercased()
         let project = Project(id: id, name: trimmed, displayName: trimmed,
-                              bundleID: Self.bundlePrefix + short,
+                              bundleID: Self.bundleID(for: id),
                               fileOrder: template.files.map(\.name),
                               nameIsAutomatic: isAutomaticName, template: template)
         let dir = directory(id)
@@ -39,6 +38,27 @@ public struct ProjectStore {
             try Data(file.contents.utf8).write(to: dir.appendingPathComponent(file.name), options: .atomic)
         }
         try saveManifest(project)
+        didChangeProjects()
+        return project
+    }
+
+    /// The bundle ID a project with this id gets: the prefix and the id's first 8 hex digits.
+    static func bundleID(for id: UUID) -> String {
+        bundlePrefix + id.uuidString.replacingOccurrences(of: "-", with: "").prefix(8).lowercased()
+    }
+
+    /// The listed project with exactly this bundle ID, if any.
+    public func project(withBundleID bundleID: String) -> Project? {
+        list().projects.first { $0.bundleID == bundleID }
+    }
+
+    /// Makes a fully written folder (sources, `Assets/`, notes, packages) the project `project`: writes its manifest
+    /// there, then renames the folder into the projects folder. `staged` must be on the same volume as `root`.
+    @discardableResult
+    public func adoptStaged(at staged: URL, project: Project) throws -> Project {
+        try Self.encoder.encode(project).write(to: staged.appendingPathComponent(Self.manifestName), options: .atomic)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try FileManager.default.moveItem(at: staged, to: directory(project.id))
         didChangeProjects()
         return project
     }
