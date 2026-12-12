@@ -8,7 +8,7 @@ public struct GitHubImportInputError: Error, Equatable, LocalizedError {
 }
 
 /// What the GitHub import field accepts: `owner/repo`, `github.com/owner/repo[.git]` (with or without `https://` and
-/// `www.`), optionally followed by `/tree/<ref and subdir…>`. The ref and subdir are split later, by asking GitHub
+/// `www.`), optionally followed by `/tree/<ref and subdir…>`. A query or fragment is ignored. The ref and subdir are split later, by asking GitHub
 /// which leading segments name a commit, because branch names can contain `/`.
 public struct GitHubImportInput: Equatable, Sendable {
     public let owner: String
@@ -27,10 +27,11 @@ public struct GitHubImportInput: Equatable, Sendable {
     private static let hosts: Set<String> = ["github.com", "www.github.com"]
 
     public static func parse(_ raw: String) -> Result<GitHubImportInput, GitHubImportInputError> {
-        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        let failure = GitHubImportInputError(text: text)
-        guard !text.isEmpty, !text.contains(where: { $0.isWhitespace || $0 == "?" || $0 == "#" }),
-              let path = path(of: text) else { return .failure(failure) }
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let failure = GitHubImportInputError(text: trimmed)
+        // A copied link may carry `?tab=…` or `#readme`; neither names a repo, ref or folder.
+        let text = String(trimmed.prefix { $0 != "?" && $0 != "#" })
+        guard !text.isEmpty, !text.contains(where: \.isWhitespace), let path = path(of: text) else { return .failure(failure) }
         var parts = path.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
         if parts.last == "" { parts.removeLast() }
         guard parts.count == 2 || (parts.count >= 4 && parts[2] == "tree") else { return .failure(failure) }
