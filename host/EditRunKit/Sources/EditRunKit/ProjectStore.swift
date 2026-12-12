@@ -177,6 +177,16 @@ public struct ProjectStore {
         return project
     }
 
+    /// Records (or clears) where the project's content was imported from.
+    @discardableResult
+    public func setOrigin(_ id: UUID, _ origin: ProjectOrigin?) throws -> Project {
+        var project = try load(id)
+        guard project.origin != origin else { return project }
+        project.origin = origin
+        try saveManifest(project)
+        return project
+    }
+
     /// Replaces the approved list as a whole (restoring a checkpoint, replacing a project on import).
     @discardableResult
     public func setAllowedDomains(_ id: UUID, _ domains: [String]) throws -> Project {

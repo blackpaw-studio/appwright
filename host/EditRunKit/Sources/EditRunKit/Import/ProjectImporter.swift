@@ -23,6 +23,8 @@ public struct ProjectImporter {
     public static let stagingMaxAge: TimeInterval = 60 * 60
 
     let store: ProjectStore
+    /// Runs before each step of a replace; a test seam for failures mid-replace.
+    var replaceStepHook: (ImportReplaceStep) throws -> Void = { _ in }
     private let makeUUID: () -> UUID
     private let now: () -> Date
 
