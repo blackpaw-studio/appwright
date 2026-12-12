@@ -176,6 +176,8 @@ struct UIDemo: ScriptedScenario {
         case importGitHub = "import-github"
         case importGitHubError = "import-github-error"
         case importCollision = "import-collision"
+        /// The collision alert again after Replace was refused because the project's agent is busy.
+        case importRefused = "import-refused"
         case importReport = "import-report"
 
         var isImport: Bool { rawValue.hasPrefix("import-") }
@@ -666,7 +668,7 @@ struct UIDemo: ScriptedScenario {
              .agentCheckDone, .agentCheckDriving, .agentCheckToast, .agentCheckToastProblem, .agentLiveWriting, .agentLiveError, .agentLiveFixed, .agentLiveEditing,
              .guestCapsule, .guestCapsuleError, .projectNotes, .projectNotesEmpty, .projectNotesLocked, .templatePicker, .checkpoints, .checkpointsLocked, .checkpointsEmpty,
              .notificationsList, .notificationsEmpty, .buildSettings, .buildSettingsSwift6,
-             .importMenu, .importGitHub, .importGitHubError, .importCollision, .importReport:
+             .importMenu, .importGitHub, .importGitHubError, .importCollision, .importRefused, .importReport:
             break
         case .list, .agentPrompt, .agentRunning, .agentSuccess, .agentFailed, .agentNeedsKey,
              .agentEval, .agentEvalConfirm, .agentEvalRunning, .agentEvalSummary, .agentEvalCapped, .agentEvalExport, .agentChatEmpty, .agentChatModelPicker, .agentChatModelPicked, .agentChatRunning, .agentChatBackgroundOff, .agentChatStreaming, .agentChatSteerQueued, .agentChatSteerDelivered,

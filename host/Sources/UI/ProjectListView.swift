@@ -179,6 +179,7 @@ struct EditorEnvironment {
                                         agentChats: AgentChatRegistry, demo: ImportDemo?) -> ProjectImportModel {
         let importer = ProjectImporter(store: store)
         let fetch = GuardedFetch(fetcher: URLSessionAssetFetcher(), resolver: SystemHostResolver())
+        let isBusy: @MainActor (UUID) -> Bool = demo?.isAgentBusy == true ? { _ in true } : { agentChats.isBusy(projectID: $0) }
         let fetchGitHub: ProjectImportModel.FetchGitHub = demo?.fetchGitHub ?? { @Sendable input, work in
             let current = await MainActor.run { token.token() }
             return try await GitHubRepoSource(fetch: fetch, token: current).fetch(input, into: work)
@@ -188,7 +189,7 @@ struct EditorEnvironment {
             return try await importer.resolvePackages(staged, source: packages.source, store: packages.store)
         }
         return ProjectImportModel(importer: importer, fetchGitHub: fetchGitHub, resolvePackages: resolve,
-                                  isAgentBusy: { agentChats.isBusy(projectID: $0) })
+                                  isAgentBusy: isBusy)
     }
 }
 
@@ -303,6 +304,7 @@ struct ProjectListView: View {
             Button("New with Agent", systemImage: "sparkles", action: newWithAgent).buttonStyle(.bordered)
             Menu("Import Project", systemImage: "square.and.arrow.down") { importItems }
                 .buttonStyle(.bordered)
+                .disabled(env.importModel.isWorking)
         }
     }
 
@@ -395,6 +397,14 @@ struct ProjectListView: View {
             try? await Task.sleep(for: .seconds(1))
             env.importModel.importGitHub(text)
         case .gitHub(let text): env.importModel.importGitHub(text)
+        case .gitHubThenReplace(let text):
+            env.importModel.importGitHub(text)
+            while true {
+                if case .needsChoice = env.importModel.phase { break }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+            try? await Task.sleep(for: .seconds(1))
+            env.importModel.replace()
         case .menu: await ImportDemo.openMenu(labeled: "Add")
         }
     }

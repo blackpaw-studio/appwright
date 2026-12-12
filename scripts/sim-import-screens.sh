@@ -11,7 +11,7 @@ UDID=$(cat "$ROOT/work/sim-udid")
 BUNDLE=studio.blackpaw.appwright
 SHOTS=${SHOTS_DIR:-"$ROOT/work/dist/screens"}
 SETTLE=${SETTLE:-7}
-SCENES=(import-menu import-github import-github-error import-collision import-report)
+SCENES=(import-menu import-github import-github-error import-collision import-refused import-report)
 [ $# -gt 0 ] && SCENES=("$@")
 mkdir -p "$SHOTS"
 

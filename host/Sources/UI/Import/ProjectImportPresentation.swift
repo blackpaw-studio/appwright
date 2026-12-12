@@ -23,11 +23,13 @@ struct ProjectImportPresentation: ViewModifier {
     @State private var choice: Choice?
     @State private var failure: String?
     @State private var finished: FinishedImport?
+    /// The project the report is about, opened when the report closes, by Done or by a swipe.
+    @State private var reportedProject: Project?
 
     private struct Choice: Identifiable {
         let existing: Project
-        let refusal: String?
-        var id: String { existing.id.uuidString + (refusal ?? "") }
+        let refusal: ProjectImportModel.ReplaceRefusal?
+        var id: String { existing.id.uuidString + (refusal.map { "\($0)" } ?? "") }
     }
 
     func body(content: Content) -> some View {
@@ -46,18 +48,15 @@ struct ProjectImportPresentation: ViewModifier {
                 Button("Import as Copy") { model.importAsCopy() }
                 Button("Cancel", role: .cancel) { model.cancel() }
             } message: { choice in
-                Text(choice.refusal ?? "“\(choice.existing.name)” has the same app ID. Replace keeps its chats, and its “Before import” checkpoint can undo it.")
+                Text(choice.refusal?.message ?? "“\(choice.existing.name)” has the same app ID. Replace keeps its chats, and its “Before import” checkpoint can undo it.")
             }
             .alert("Couldn't Import", isPresented: isShowing($failure)) {
                 Button("OK", role: .cancel) { model.dismiss() }
             } message: {
                 Text(failure ?? "")
             }
-            .sheet(item: $finished) { finished in
-                ImportReportSheet(finished: finished) {
-                    self.finished = nil
-                    onImported(finished.project)
-                }
+            .sheet(item: $finished, onDismiss: reportDidClose) { finished in
+                ImportReportSheet(finished: finished) { self.finished = nil }
             }
             .onChange(of: model.phase) { handle(model.phase) }
     }
@@ -80,10 +79,21 @@ struct ProjectImportPresentation: ViewModifier {
             }
         case .finished(let project, let report):
             model.dismiss()
-            if let report { finished = FinishedImport(project: project, report: report) } else { onImported(project) }
+            if let report {
+                reportedProject = project
+                finished = FinishedImport(project: project, report: report)
+            } else {
+                onImported(project)
+            }
         case .failed(let message): failure = message
         case .idle, .fetching, .mapping, .committing: break
         }
+    }
+
+    private func reportDidClose() {
+        guard let project = reportedProject else { return }
+        reportedProject = nil
+        onImported(project)
     }
 
     private func sheetDidClose() {

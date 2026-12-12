@@ -15,10 +15,14 @@ struct ImportDemo {
         case gitHubSheetSubmitted(String)
         /// An import run straight from the list (collision, report).
         case gitHub(String)
+        /// A collision, then Replace tapped while the target's agent is busy.
+        case gitHubThenReplace(String)
     }
 
     let start: Start
     var gitHubText = ""
+    /// Every project's agent counts as busy, so Replace is refused.
+    var isAgentBusy = false
     var fetchGitHub: ProjectImportModel.FetchGitHub?
 
     /// A fetch that writes `files` as the repo and records it as `o/r` at `main`.

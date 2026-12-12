@@ -61,7 +61,9 @@ struct GitHubImportSheet: View {
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Import", action: start).disabled(!canStart)
+                    Button("Import", action: start)
+                        .disabled(!canStart)
+                        .modifier(ProminentConfirmation())
                 }
             }
         }
@@ -77,6 +79,13 @@ struct GitHubImportSheet: View {
         guard canStart else { return }
         isFieldFocused = false
         model.importGitHub(text)
+    }
+}
+
+/// The confirmation action drawn prominent, as iOS 26 draws a sheet's primary action.
+private struct ProminentConfirmation: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *) { content.buttonStyle(.glassProminent) } else { content.fontWeight(.semibold) }
     }
 }
 

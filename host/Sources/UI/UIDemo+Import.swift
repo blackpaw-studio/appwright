@@ -13,10 +13,12 @@ extension UIDemo {
             return ImportDemo(start: .gitHubSheetSubmitted("octo/weather-private"), gitHubText: "octo/weather-private") { _, _ in
                 throw GitHubImportError.notFound(repo: "octo/weather-private", hasToken: false)
             }
-        case .importCollision:
+        case .importCollision, .importRefused:
             guard let weather = store.list().projects.first(where: { $0.name == "Weather Card" }) else { return nil }
             let manifest = (try? JSONEncoder().encode(SharedProjectManifest(project: weather))) ?? Data()
-            return ImportDemo(start: .gitHub("octo/weather-card"), fetchGitHub: ImportDemo.repo([
+            let refused = scene == .importRefused
+            return ImportDemo(start: refused ? .gitHubThenReplace("octo/weather-card") : .gitHub("octo/weather-card"),
+                              isAgentBusy: refused, fetchGitHub: ImportDemo.repo([
                 "Weather Card/project.json": manifest,
                 "Weather Card/ContentView.swift": Data(weatherCard.utf8),
                 "Weather Card/App.swift": Data("import SwiftUI\n\n@main struct WeatherApp: App {\n    var body: some Scene { WindowGroup { ContentView() } }\n}\n".utf8),
