@@ -100,4 +100,39 @@ import Foundation
         #expect(after == before)
         #expect(fx.stagingContents().isEmpty)
     }
+
+    @Test func aRollbackTakesNoExtraCheckpointAndRemovesTheBeforeImportOne() throws {
+        defer { fx.cleanUp() }
+        let snapshots = AgentSnapshotStore(store: fx.store, projectID: original.id)
+        let before = snapshots.list().map(\.id)
+        var importer = fx.importer
+        importer.replaceStepHook = { step in if step == .packages { throw CocoaError(.fileWriteOutOfSpace) } }
+        #expect(throws: ImportReplaceError.self) { try importer.commitReplace(try stageIncoming(), into: original.id) }
+        #expect(snapshots.list().map(\.id) == before)
+        #expect(try fx.store.load(original.id) == original)
+    }
+
+    @Test func aFailedRollbackNamesTheBeforeImportCheckpoint() throws {
+        defer { fx.cleanUp() }
+        let checkpoints = fx.store.directory(original.id).appendingPathComponent("agent/checkpoints")
+        var importer = fx.importer
+        importer.replaceStepHook = { step in
+            guard step == .assets else { return }
+            // Damage the checkpoint so restoring it fails too.
+            for name in (try? FileManager.default.contentsOfDirectory(atPath: checkpoints.path)) ?? [] {
+                try? FileManager.default.removeItem(at: checkpoints.appendingPathComponent(name).appendingPathComponent("order.json"))
+            }
+            throw CocoaError(.fileWriteOutOfSpace)
+        }
+        do {
+            _ = try importer.commitReplace(try stageIncoming(), into: original.id)
+            Issue.record("expected a throw")
+        } catch let error as ImportReplaceError {
+            guard case .replaceFailed(_, let rollbackFailed, let checkpointID) = error else { Issue.record("\(error)"); return }
+            #expect(rollbackFailed)
+            let beforeImport = AgentSnapshotStore(store: fx.store, projectID: original.id).list().first { $0.meta.label == "Before import" }
+            #expect(beforeImport?.id == checkpointID)
+            #expect(error.localizedDescription.contains("Before import"))
+        }
+    }
 }

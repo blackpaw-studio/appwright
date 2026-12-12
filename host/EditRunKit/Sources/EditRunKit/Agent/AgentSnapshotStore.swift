@@ -219,6 +219,14 @@ public struct AgentSnapshotStore {
         return prepared.order
     }
 
+    /// Restores checkpoint `id` and removes it, taking no before-restore checkpoint: the rollback of a failed import,
+    /// which must not need disk space for another copy.
+    func rollBack(to id: Int) throws {
+        guard exists(id) else { throw AgentSnapshotError.notFound(id) }
+        try apply(try prepare(id))
+        try FileManager.default.removeItem(at: directory(id))
+    }
+
     /// Restores any checkpoint and keeps it. A before-restore checkpoint is taken first, so the restore can be undone;
     /// the checkpoint is read and validated before anything is touched.
     public func restore(id: Int) throws -> RestoreResult {

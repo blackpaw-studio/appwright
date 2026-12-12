@@ -6,6 +6,22 @@ public struct ImportReplaceResult: Equatable, Sendable {
     public let checkpointID: Int
 }
 
+public enum ImportReplaceError: Error, Equatable, LocalizedError {
+    /// A step of the replace failed. When the automatic rollback failed too, the "Before import" checkpoint
+    /// `checkpointID` still holds the project as it was.
+    case replaceFailed(underlying: String, rollbackFailed: Bool, checkpointID: Int)
+
+    public var errorDescription: String? {
+        switch self {
+        case let .replaceFailed(underlying, false, _):
+            "The import failed, and the project was put back as it was: \(underlying)"
+        case let .replaceFailed(underlying, true, _):
+            "The import failed (\(underlying)) and the project couldn't be put back automatically. "
+                + "Restore the checkpoint “\(ProjectImporter.replaceCheckpointLabel)” to undo it."
+        }
+    }
+}
+
 /// The parts of a replace, in order; tests use them to inject a failure.
 enum ImportReplaceStep: Equatable, Sendable { case sources, assets, packages, notes, settings }
 
@@ -23,8 +39,10 @@ extension ProjectImporter {
         do {
             try replaceContent(of: id, with: staged)
         } catch {
-            _ = try? snapshots.restore(id: checkpoint)
-            throw error
+            var rollbackFailed = false
+            do { try snapshots.rollBack(to: checkpoint) } catch { rollbackFailed = true }
+            throw ImportReplaceError.replaceFailed(underlying: error.localizedDescription, rollbackFailed: rollbackFailed,
+                                                   checkpointID: checkpoint)
         }
         return ImportReplaceResult(project: try store.load(id), checkpointID: checkpoint)
     }
