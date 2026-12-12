@@ -4,7 +4,7 @@ import Foundation
 extension ImportMapper {
     /// Folders whose contents never enter a project.
     private static let excludedFolders: Set<String> = [".build", ".git", "pods", "carthage", "deriveddata"]
-    private static let excludedFolderSuffixes = ["tests", ".xcodeproj", ".xcworkspace", ".playground"]
+    private static let excludedFolderSuffixes = [".xcodeproj", ".xcworkspace", ".playground"]
     /// Folders Xcode treats as one item: their files are counted, never imported as assets.
     private static let opaqueFolderSuffixes = [".xcassets", ".bundle", ".framework", ".xcframework", ".xcdatamodeld",
                                                ".xcmappingmodel", ".scnassets", ".docc"]
@@ -15,12 +15,17 @@ extension ImportMapper {
         var skipped = ImportSkipCounter()
         var swift: [ImportTree.File] = []
         var candidates: [ImportAssetPlanner.Candidate] = []
+        // A zip's wrapper folder is the project itself: its name ("Contests", "Foo.playground") never excludes it.
+        let wrapper = singleTopFolder(tree)
         for file in tree.files {
             let components = file.path.split(separator: "/").map(String.init)
-            guard let last = components.last, !isExcluded(components), !isManifest(last) else { continue }
-            if last.hasSuffix(ImportNames.swiftSuffix) {
+            let inside = wrapper == nil ? components[...] : components.dropFirst()
+            guard let last = components.last, !isExcluded(Array(inside)), !isManifest(last) else { continue }
+            if inside.dropLast().contains(where: isOpaque) {
+                skipped.add(file.path)
+            } else if last.hasSuffix(ImportNames.swiftSuffix) {
                 swift.append(file)
-            } else if components.dropLast().contains(where: isOpaque) || AssetKind(fileName: last) == nil {
+            } else if AssetKind(fileName: last) == nil {
                 skipped.add(file.path)
             } else {
                 candidates.append(candidate(file, components: components))
@@ -55,7 +60,9 @@ extension ImportMapper {
     private static func isExcluded(_ components: [String]) -> Bool {
         components.contains { $0.hasPrefix(".") } || components.dropLast().contains { folder in
             let lower = folder.lowercased()
-            return excludedFolders.contains(lower) || excludedFolderSuffixes.contains { lower.hasSuffix($0) }
+            // Test targets: `Tests`, `tests` or a name ending in `Tests`; case matters, so `Contests/` is not one.
+            let isTests = folder == "tests" || folder.hasSuffix("Tests")
+            return isTests || excludedFolders.contains(lower) || excludedFolderSuffixes.contains { lower.hasSuffix($0) }
         }
     }
 
