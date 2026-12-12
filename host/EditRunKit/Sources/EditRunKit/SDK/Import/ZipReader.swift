@@ -9,6 +9,8 @@ final class ZipReader {
     enum Failure: Error, Equatable {
         case notAZip
         case unsupported(String)
+        /// An entry is encrypted; names it.
+        case encrypted(String)
         case corrupt(String)
         /// More entries or a bigger directory than the limits allow.
         case tooLarge
@@ -121,7 +123,7 @@ final class ZipReader {
                   let name = String(data: directory.subdata(in: (at + 46)..<(at + 46 + nameLength)), encoding: .utf8) else {
                 throw Failure.corrupt("entry name")
             }
-            guard flags & 1 == 0 else { throw Failure.unsupported("encrypted entry \(name)") }
+            guard flags & 1 == 0 else { throw Failure.encrypted(name) }
             guard method == 0 || method == 8 else { throw Failure.unsupported("compression method \(method)") }
             let entry = Entry(name: name, method: method, crc32: directory.u32(at + 16), compressedSize: Int(directory.u32(at + 20)),
                               size: Int(directory.u32(at + 24)), localHeaderOffset: Int(directory.u32(at + 42)),
