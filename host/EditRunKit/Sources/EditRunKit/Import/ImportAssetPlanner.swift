@@ -22,29 +22,53 @@ struct ImportAssetPlanner {
     let limits: ImportMapper.Limits
     let sourceNames: [String]
 
+    /// Limits and contents are checked in path order; then files that keep their folders are named first, so a kept
+    /// path always wins over a flattened one.
     func plan(_ candidates: [Candidate]) -> Outcome {
         var outcome = Outcome()
+        var admitted: [Candidate] = []
+        var total = 0
         for candidate in candidates.sorted(by: { $0.path < $1.path }) {
+            if let reason = problem(with: candidate, total: total) {
+                outcome.skips.append(.init(path: candidate.path, reason: reason))
+                continue
+            }
+            total += candidate.size
+            admitted.append(candidate)
+        }
+        var flattened: [Candidate] = []
+        for candidate in admitted {
+            guard candidate.keepsFolders, let kept = validated(candidate.desired, accepted: outcome.files.map(\.name)) else {
+                flattened.append(candidate)
+                continue
+            }
+            outcome.files.append(.init(name: kept, path: candidate.path))
+        }
+        for candidate in flattened {
             let accepted = outcome.files.map(\.name)
-            guard let name = name(for: candidate, accepted: accepted) else {
+            let topLevel = Set(accepted.map { ($0.split(separator: "/").first.map(String.init) ?? $0).lowercased() })
+            let original = ImportNames.lastComponent(candidate.desired)
+            let flat = ImportNames.unique([ImportNames.assetName(original)], taken: topLevel, maxLength: AssetName.maxLength)
+            guard let name = validated(flat, accepted: accepted) else {
                 outcome.skips.append(.init(path: candidate.path, reason: .invalidName))
                 continue
             }
             outcome.files.append(.init(name: name, path: candidate.path))
             if !candidate.keepsFolders { outcome.outsideResources += 1 }
-            let expected = candidate.keepsFolders ? candidate.desired : ImportNames.lastComponent(candidate.desired)
-            if name != expected { outcome.renames.append(.init(from: candidate.path, to: name)) }
+            if candidate.keepsFolders || name != original { outcome.renames.append(.init(from: candidate.path, to: name)) }
         }
         return outcome
     }
 
-    /// The kept path when it is valid and free, else a collision-safe name at the top of `Assets/`.
-    private func name(for candidate: Candidate, accepted: [String]) -> String? {
-        if candidate.keepsFolders, let kept = validated(candidate.desired, accepted: accepted) { return kept }
-        let topLevel = Set(accepted.map { ($0.split(separator: "/").first.map(String.init) ?? $0).lowercased() })
-        let flat = ImportNames.unique([ImportNames.assetName(ImportNames.lastComponent(candidate.desired))], taken: topLevel,
-                                      maxLength: AssetName.maxLength)
-        return validated(flat, accepted: accepted)
+    private func problem(with candidate: Candidate, total: Int) -> ImportReport.SkipReason? {
+        if candidate.size > limits.fileBytes { return .tooLarge(limit: limits.fileBytes) }
+        if total + candidate.size > limits.projectBytes { return .overQuota(limit: limits.projectBytes) }
+        guard let data = try? tree.read(candidate.path) else { return .unreadable }
+        let ext = AssetName.fileExtension(of: candidate.desired)
+        guard MagicBytes.matches(extension: ext, prefix: data.prefix(MagicBytes.prefixLength)) else {
+            return .wrongContents(expected: MagicBytes.expectation(extension: ext))
+        }
+        return nil
     }
 
     private func validated(_ path: String, accepted: [String]) -> String? {
