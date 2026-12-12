@@ -56,9 +56,9 @@ private final class HeldFetch: @unchecked Sendable {
 
     private func model(importer: ProjectImporter? = nil, gitHub: @escaping ProjectImportModel.FetchGitHub = fakeRepo([:]),
                        resolve: @escaping ProjectImportModel.ResolvePackages = { $0 },
-                       busy: Set<UUID> = []) -> ProjectImportModel {
+                       busy: Set<UUID> = [], isBusy: (@MainActor (UUID) -> Bool)? = nil) -> ProjectImportModel {
         ProjectImportModel(importer: importer ?? fx.importer, fetchGitHub: gitHub, resolvePackages: resolve,
-                           isAgentBusy: { busy.contains($0) })
+                           isAgentBusy: isBusy ?? { busy.contains($0) })
     }
 
     /// A Share Source export as a zip, with the fixture's bundle ID.
@@ -172,7 +172,7 @@ private final class HeldFetch: @unchecked Sendable {
         await m.settle()
         guard case .needsChoice(let target, let refusal?) = m.phase else { Issue.record("\(m.phase)"); return }
         #expect(target == existing)
-        #expect(refusal.contains("Stop the agent"))
+        #expect(refusal.message.contains("Stop the agent"))
         #expect(try fx.store.load(existing.id) == before)
         m.importAsCopy()
         await m.settle()
@@ -260,5 +260,53 @@ private final class HeldFetch: @unchecked Sendable {
         #expect(text.contains("docs/big.png: its name can't be used in a project"))
         #expect(text.contains("Storyboards and XIBs: 2"))
         #expect(text.contains(ImportReport.Warning.noEntryPoint.text))
+    }
+
+    @Test func everyRefusedReplaceIsANewRefusal() async throws {
+        defer { fx.cleanUp() }
+        let existing = try existingProject()
+        let m = model(busy: [existing.id])
+        m.importZip(.success(try shareSourceZip()))
+        await m.settle()
+        m.replace()
+        guard case .needsChoice(_, let first?) = m.phase else { Issue.record("\(m.phase)"); return }
+        m.replace()
+        guard case .needsChoice(_, let second?) = m.phase else { Issue.record("\(m.phase)"); return }
+        #expect(first != second && first.message == second.message)
+    }
+
+    @Test func startingAgainWhileAChoiceWaitsDropsTheWaitingStaging() async throws {
+        defer { fx.cleanUp() }
+        _ = try existingProject()
+        let m = model(gitHub: fakeRepo(["App.swift": "@main struct A {}"]))
+        m.importZip(.success(try shareSourceZip()))
+        await m.settle()
+        let waiting = fx.stagingContents()
+        #expect(waiting.count == 1)
+        m.importGitHub("o/r")
+        await m.settle()
+        guard case .finished = m.phase else { Issue.record("\(m.phase)"); return }
+        #expect(fx.stagingContents().isEmpty)
+    }
+
+    @Test func replaceIsRefusedWhenTheAgentStartsDuringPackageResolution() async throws {
+        defer { fx.cleanUp() }
+        let existing = try existingProject()
+        let before = try fx.store.load(existing.id)
+        final class Flag: @unchecked Sendable { var busy = false }
+        let flag = Flag()
+        let m = model(resolve: { flag.busy = true; return $0 }, isBusy: { _ in flag.busy })
+        m.importZip(.success(try shareSourceZip()))
+        await m.settle()
+        m.replace()
+        await m.settle()
+        guard case .needsChoice(let target, let refusal?) = m.phase else { Issue.record("\(m.phase)"); return }
+        #expect(target == existing && refusal.message.contains("Stop the agent"))
+        #expect(try fx.store.load(existing.id) == before)
+        flag.busy = false
+        m.importAsCopy()
+        await m.settle()
+        guard case .finished = m.phase else { Issue.record("\(m.phase)"); return }
+        #expect(fx.stagingContents().isEmpty)
     }
 }

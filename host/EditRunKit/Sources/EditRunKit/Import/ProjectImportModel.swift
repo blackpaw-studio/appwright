@@ -15,12 +15,18 @@ public final class ProjectImportModel {
         case fetching
         case mapping
         /// A local project has the imported bundle ID. `refusal` says why the last Replace was refused.
-        case needsChoice(existing: Project, refusal: String?)
+        case needsChoice(existing: Project, refusal: ReplaceRefusal?)
         /// Adding packages and writing the project.
         case committing
         /// `report` is nil when the import was clean.
         case finished(Project, report: ImportReport?)
         case failed(String)
+    }
+
+    /// Why a Replace was refused. Each refusal is a new value, so a second refusal is still a change to observe.
+    public struct ReplaceRefusal: Equatable, Sendable {
+        public let message: String
+        let attempt: Int
     }
 
     public private(set) var phase: Phase = .idle
@@ -32,6 +38,7 @@ public final class ProjectImportModel {
     @ObservationIgnored private let limits: ImportLimits
     @ObservationIgnored private var work: Task<Void, Never>?
     @ObservationIgnored private var staged: StagedImport?
+    @ObservationIgnored private var refusals = 0
 
     /// - Parameters:
     ///   - fetchGitHub: downloads a repo into the given work folder; the host builds it with the stored token.
@@ -58,7 +65,9 @@ public final class ProjectImportModel {
     public func importZip(_ result: Result<URL, Error>) {
         guard work == nil else { return }
         switch result {
-        case .failure(let error): phase = .failed(error.localizedDescription)
+        case .failure(let error):
+            discardStaged()
+            phase = .failed(error.localizedDescription)
         case .success(let url):
             let limits = limits
             start { work in
@@ -76,7 +85,10 @@ public final class ProjectImportModel {
         guard work == nil else { return }
         let input: GitHubImportInput
         switch GitHubImportInput.parse(text) {
-        case .failure(let error): phase = .failed(error.localizedDescription); return
+        case .failure(let error):
+            discardStaged()
+            phase = .failed(error.localizedDescription)
+            return
         case .success(let parsed): input = parsed
         }
         let fetchGitHub = fetchGitHub
@@ -92,11 +104,8 @@ public final class ProjectImportModel {
     /// Replaces the colliding project, unless its agent is running.
     public func replace() {
         guard case .needsChoice(let existing, _) = phase, let staged, work == nil else { return }
-        guard !isAgentBusy(existing.id) else {
-            phase = .needsChoice(existing: existing, refusal: Self.agentRunningRefusal(existing.name))
-            return
-        }
-        commit(staged) { importer, staged in try importer.commitReplace(staged, into: existing.id).project }
+        guard !isAgentBusy(existing.id) else { return refuseReplace(of: existing) }
+        commit(staged, replacing: existing) { importer, staged in try importer.commitReplace(staged, into: existing.id).project }
     }
 
     public func importAsCopy() {
@@ -130,6 +139,12 @@ public final class ProjectImportModel {
         }
     }
 
+    private func refuseReplace(of existing: Project) {
+        refusals += 1
+        phase = .needsChoice(existing: existing,
+                             refusal: ReplaceRefusal(message: Self.agentRunningRefusal(existing.name), attempt: refusals))
+    }
+
     static func agentRunningRefusal(_ name: String) -> String {
         "The agent is working on “\(name)”. Stop the agent first, or import as a copy."
     }
@@ -138,6 +153,8 @@ public final class ProjectImportModel {
 
     /// Fetches into a fresh work folder, maps and stages; then commits, or waits for a choice on a collision.
     private func start(_ fetch: @escaping @Sendable (URL) async throws -> (URL, ImportContext)) {
+        // A new import replaces one still waiting for a choice.
+        discardStaged()
         phase = .fetching
         let importer = importer
         let workDirectory = importer.stagingRoot.appendingPathComponent("work-\(UUID().uuidString)")
@@ -170,8 +187,9 @@ public final class ProjectImportModel {
         }
     }
 
-    /// Resolves packages, then runs `write` off the main actor.
-    private func commit(_ staged: StagedImport,
+    /// Resolves packages, then runs `write` off the main actor. A Replace checks the target's agent again just before
+    /// writing, since a request may have started while packages resolved.
+    private func commit(_ staged: StagedImport, replacing existing: Project? = nil,
                         _ write: @escaping @Sendable (ProjectImporter, StagedImport) throws -> Project) {
         phase = .committing
         self.staged = staged
@@ -180,6 +198,12 @@ public final class ProjectImportModel {
             do {
                 let resolved = try await resolvePackages(staged)
                 try Task.checkCancellation()
+                if let existing, let self, self.isAgentBusy(existing.id) {
+                    self.staged = resolved
+                    self.work = nil
+                    self.refuseReplace(of: existing)
+                    return
+                }
                 let project = try await Self.run { try write(importer, resolved) }
                 self?.staged = nil
                 self?.work = nil
