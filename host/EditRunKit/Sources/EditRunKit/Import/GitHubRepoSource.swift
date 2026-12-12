@@ -12,6 +12,8 @@ public enum GitHubImportError: Error, Equatable, LocalizedError {
     case badResponse
     case network(String)
     case archive(String)
+    /// An owner, repo or path segment that isn't safe to put in a URL or a file path.
+    case invalidInput(String)
 
     public var errorDescription: String? {
         switch self {
@@ -27,6 +29,7 @@ public enum GitHubImportError: Error, Equatable, LocalizedError {
         case .badResponse: "GitHub's answer wasn't what was expected."
         case .network(let detail): "Couldn't reach GitHub: \(detail)"
         case .archive(let detail): "The repo's archive couldn't be unpacked: \(detail)"
+        case .invalidInput(let text): "“\(text)” isn't a valid GitHub repo path."
         }
     }
 }
@@ -57,6 +60,7 @@ public struct GitHubRepoSource: Sendable {
 
     /// Downloads and unpacks into `workDirectory` (which the caller owns and removes).
     public func fetch(_ input: GitHubImportInput, into workDirectory: URL) async throws(GitHubImportError) -> GitHubRepoFetch {
+        try Self.validate(input)
         let (ref, sha, subdir) = try await resolve(input)
         let archive = workDirectory.appendingPathComponent("repo.tar.gz")
         let unpacked = workDirectory.appendingPathComponent("repo")
@@ -78,9 +82,23 @@ public struct GitHubRepoSource: Sendable {
         if let subdir {
             root = subdir.split(separator: "/").reduce(unpacked) { $0.appendingPathComponent(String($1)) }
             let type = (try? FileManager.default.attributesOfItem(atPath: root.path))?[.type] as? FileAttributeType
-            guard type == .typeDirectory else { throw .subdirNotFound(subdir) }
+            let base = unpacked.standardizedFileURL.path + "/"
+            guard root.standardizedFileURL.path.hasPrefix(base), root.resolvingSymlinksInPath().path.hasPrefix(
+                unpacked.resolvingSymlinksInPath().path + "/"), type == .typeDirectory else { throw .subdirNotFound(subdir) }
         }
         return GitHubRepoFetch(root: root, origin: ProjectOrigin(repo: input.repoID, ref: ref, sha: sha, subdir: subdir))
+    }
+
+    /// The input is re-checked here, whoever built it: its parts go into URLs and the subdir into a file path.
+    private static func validate(_ input: GitHubImportInput) throws(GitHubImportError) {
+        guard PackageURL.isOwner(input.owner), !input.owner.isEmpty, PackageURL.isRepo(input.repo), !input.repo.isEmpty else {
+            throw .invalidInput(input.repoID)
+        }
+        for segment in input.treeSegments {
+            let safe = !segment.isEmpty && segment != "." && segment != ".." && !segment.contains("/") && !segment.contains("\\")
+                && !segment.unicodeScalars.contains { CharacterSet.controlCharacters.contains($0) }
+            guard safe else { throw .invalidInput(segment) }
+        }
     }
 
     // MARK: Ref to commit

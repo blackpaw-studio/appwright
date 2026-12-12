@@ -134,4 +134,22 @@ final class ScriptedHeaderFetcher: AssetFetching, @unchecked Sendable {
         #expect(tarball.url == "https://api.github.com/repos/o/r/tarball/\(Self.sha)")
         #expect(fetcher.requests.allSatisfy { $0.headers["Authorization"] == "Bearer secret" })
     }
+
+    @Test(arguments: [["main", "..", "escape"], ["main", "App/../../escape"], ["..", "x"], ["main", ""], ["main", "a\\b"]])
+    func unsafeTreeSegmentsAreRefusedBeforeAnyRequest(_ tree: [String]) async throws {
+        defer { cleanUp() }
+        try FileManager.default.createDirectory(at: work.appendingPathComponent("escape"), withIntermediateDirectories: true)
+        let fetcher = ScriptedHeaderFetcher(Self.github())
+        await #expect(throws: GitHubImportError.self) { try await source(fetcher).fetch(input(tree), into: work) }
+        #expect(fetcher.requests.isEmpty)
+    }
+
+    @Test func anUnsafeOwnerIsRefusedBeforeAnyRequest() async {
+        defer { cleanUp() }
+        let fetcher = ScriptedHeaderFetcher(Self.github())
+        await #expect(throws: GitHubImportError.invalidInput("../r")) {
+            try await source(fetcher).fetch(GitHubImportInput(owner: "..", repo: "r"), into: work)
+        }
+        #expect(fetcher.requests.isEmpty)
+    }
 }
