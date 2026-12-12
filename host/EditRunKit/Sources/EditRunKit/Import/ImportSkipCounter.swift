@@ -15,6 +15,11 @@ struct ImportSkipCounter {
         counts[Self.kind(of: components.last ?? path), default: 0] += 1
     }
 
+    /// Counts `path` under a kind the caller already decided.
+    mutating func add(_ path: String, as kind: ImportReport.SkipKind) {
+        counts[kind, default: 0] += 1
+    }
+
     static func kind(of fileName: String) -> ImportReport.SkipKind {
         let lower = fileName.lowercased()
         switch AssetName.fileExtension(of: lower) {

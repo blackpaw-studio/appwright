@@ -22,13 +22,16 @@ struct ImportAssetPlanner {
     let limits: ImportMapper.Limits
     let sourceNames: [String]
 
-    /// Limits and contents are checked in path order; then files that keep their folders are named first, so a kept
-    /// path always wins over a flattened one.
+    /// Limits and contents are checked in path order, files under `Resources/` or `Assets/` first so they claim the
+    /// quota before loose files; then files that keep their folders are named first, so a kept path always wins over
+    /// a flattened one.
     func plan(_ candidates: [Candidate]) -> Outcome {
         var outcome = Outcome()
         var admitted: [Candidate] = []
         var total = 0
-        for candidate in candidates.sorted(by: { $0.path < $1.path }) {
+        let ordered = candidates.filter(\.keepsFolders).sorted { $0.path < $1.path }
+            + candidates.filter { !$0.keepsFolders }.sorted { $0.path < $1.path }
+        for candidate in ordered {
             if let reason = problem(with: candidate, total: total) {
                 outcome.skips.append(.init(path: candidate.path, reason: reason))
                 continue

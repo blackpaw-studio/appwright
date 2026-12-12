@@ -38,7 +38,7 @@ public struct ImportReport: Equatable, Sendable {
 
     /// Files a project can't hold, counted rather than listed.
     public enum SkipKind: String, CaseIterable, Comparable, Sendable {
-        case assetCatalog, interfaceBuilder, infoPlist, entitlements, nativeCode, other
+        case assetCatalog, interfaceBuilder, infoPlist, entitlements, nativeCode, repoDocs, other
 
         public var label: String {
             switch self {
@@ -47,6 +47,7 @@ public struct ImportReport: Equatable, Sendable {
             case .infoPlist: "Info.plist files"
             case .entitlements: "entitlements files"
             case .nativeCode: "Objective-C, C and C++ files"
+            case .repoDocs: "README, license, changelog and contributing files"
             case .other: "other files"
             }
         }

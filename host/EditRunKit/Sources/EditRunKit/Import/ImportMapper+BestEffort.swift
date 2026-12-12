@@ -21,7 +21,9 @@ extension ImportMapper {
             let components = file.path.split(separator: "/").map(String.init)
             let inside = wrapper == nil ? components[...] : components.dropFirst()
             guard let last = components.last, !isExcluded(Array(inside)), !isManifest(last) else { continue }
-            if inside.dropLast().contains(where: isOpaque) {
+            if inside.count == 1, !last.hasSuffix(ImportNames.swiftSuffix), isRepoDoc(last) {
+                skipped.add(file.path, as: .repoDocs)
+            } else if inside.dropLast().contains(where: isOpaque) {
                 skipped.add(file.path)
             } else if last.hasSuffix(ImportNames.swiftSuffix) {
                 swift.append(file)
@@ -64,6 +66,14 @@ extension ImportMapper {
             let isTests = folder == "tests" || folder.hasSuffix("Tests")
             return isTests || excludedFolders.contains(lower) || excludedFolderSuffixes.contains { lower.hasSuffix($0) }
         }
+    }
+
+    private static let repoDocPrefixes = ["readme", "changelog", "contributing", "license", "licence"]
+
+    /// A repo's own docs at its top level: about the repo, not content for the app.
+    private static func isRepoDoc(_ fileName: String) -> Bool {
+        let lower = fileName.lowercased()
+        return repoDocPrefixes.contains { lower.hasPrefix($0) }
     }
 
     private static func isOpaque(_ folder: String) -> Bool {

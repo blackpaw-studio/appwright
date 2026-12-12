@@ -32,8 +32,8 @@ import Foundation
     }
 
     @Test func filesOutsideResourcesGoToTheTopAndAreCounted() throws {
-        let mapping = try map(["docs/shot.png": TreeFixture.pngData, "README.md": Data("# R".utf8)])
-        #expect(Set(mapping.plan.assets.map(\.name)) == ["shot.png", "README.md"])
+        let mapping = try map(["docs/shot.png": TreeFixture.pngData, "docs/guide.md": Data("# R".utf8)])
+        #expect(Set(mapping.plan.assets.map(\.name)) == ["shot.png", "guide.md"])
         #expect(mapping.report.warnings.contains(.assetsOutsideResources(2)))
         #expect(mapping.report.renames.isEmpty)
     }
@@ -67,5 +67,26 @@ import Foundation
         ]), limits: .init(fileBytes: 10, projectBytes: 100))
         #expect(mapping.plan.assets.isEmpty)
         #expect(mapping.report.skips == [.init(path: "S/Assets/big.json", reason: .tooLarge(limit: 10))])
+    }
+
+    @Test func resourceFilesClaimTheQuotaBeforeLooseFiles() throws {
+        let mapping = try map(["docs/a.json": Data(count: 8), "Sources/App/Resources/b.json": Data(count: 8)],
+                              limits: .init(fileBytes: 10, projectBytes: 10))
+        #expect(mapping.plan.assets.map(\.name) == ["b.json"])
+        #expect(mapping.report.skips == [.init(path: "docs/a.json", reason: .overQuota(limit: 10))])
+    }
+
+    @Test func topLevelRepoDocsAreCountedNotImported() throws {
+        let mapping = try map(["README.md": Data("# R".utf8), "LICENSE.md": Data("MIT".utf8), "CHANGELOG.md": Data("1".utf8),
+                               "contributing.md": Data("c".utf8), "docs/README.md": Data("# D".utf8)])
+        #expect(mapping.plan.assets.map(\.name) == ["README.md"])
+        #expect(mapping.plan.assets.first?.path == "docs/README.md")
+        #expect(mapping.report.skippedByKind[.repoDocs] == 4)
+    }
+
+    @Test func repoDocsInsideAZipWrapperAreTopLevelToo() throws {
+        let mapping = try TreeFixture.map(.memory(["Repo/README.md": Data("# R".utf8), "Repo/App.swift": app]))
+        #expect(mapping.plan.assets.isEmpty)
+        #expect(mapping.report.skippedByKind[.repoDocs] == 1)
     }
 }
