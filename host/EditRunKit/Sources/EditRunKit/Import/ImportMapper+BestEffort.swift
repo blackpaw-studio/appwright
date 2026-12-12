@@ -35,14 +35,17 @@ extension ImportMapper {
         report.skips += assets.skips
         if assets.outsideResources > 0 { report.warnings.append(.assetsOutsideResources(assets.outsideResources)) }
         report.skippedByKind = skipped.counts
+        let packages = ImportPackagePlanner.plan(tree)
+        report.warnings += packages.warnings
         report.sourceCount = sources.count
         report.assetCount = assets.files.count
+        report.packageCount = packages.requests.count
 
         let name = projectName(tree, context: context)
         let plan = ImportPlan(shape: .bestEffort, name: name, displayName: name, bundleID: nil, icon: nil, template: .blank,
                               build: .default, allowedDomains: [], origin: context.origin, sources: sources,
                               assets: assets.files, assetOrder: assets.files.map(\.name), packagesResolved: nil, notes: nil,
-                              packages: [])
+                              packages: packages.requests)
         return ImportMapping(plan: plan, report: report)
     }
 
