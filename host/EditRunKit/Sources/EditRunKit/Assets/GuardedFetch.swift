@@ -26,15 +26,18 @@ public struct GuardedFetch: Sendable {
         self.fetcher = fetcher; self.resolver = resolver; self.timeout = timeout; self.sleep = sleep
     }
 
+    /// Extra request headers, evaluated for each hop's URL.
+    public typealias Headers = @Sendable (URL) -> [String: String]
+
     /// The body of `url`, at most `maxBytes`.
-    public func data(_ url: URL, maxBytes: Int) async throws -> Data {
+    public func data(_ url: URL, maxBytes: Int, headers: @escaping Headers = { _ in [:] }) async throws -> Data {
         let box = DataBox()
-        try await stream(url, maxBytes: maxBytes) { box.append($0) }
+        try await stream(url, maxBytes: maxBytes, headers: headers) { box.append($0) }
         return box.data
     }
 
     /// Streams the body of `url` into `file`, at most `maxBytes`. A failed, refused or cancelled fetch leaves no file.
-    public func download(_ url: URL, maxBytes: Int, to file: URL) async throws {
+    public func download(_ url: URL, maxBytes: Int, to file: URL, headers: @escaping Headers = { _ in [:] }) async throws {
         let fm = FileManager.default
         try? fm.removeItem(at: file)
         guard fm.createFile(atPath: file.path, contents: nil), let handle = try? FileHandle(forWritingTo: file) else {
@@ -42,7 +45,7 @@ public struct GuardedFetch: Sendable {
         }
         do {
             defer { try? handle.close() }
-            try await stream(url, maxBytes: maxBytes) { try? handle.write(contentsOf: $0) }
+            try await stream(url, maxBytes: maxBytes, headers: headers) { try? handle.write(contentsOf: $0) }
         } catch {
             try? fm.removeItem(at: file)
             throw error
@@ -51,10 +54,10 @@ public struct GuardedFetch: Sendable {
 
     // MARK: Fetching
 
-    private func stream(_ url: URL, maxBytes: Int, sink: @escaping @Sendable (Data) -> Void) async throws {
+    private func stream(_ url: URL, maxBytes: Int, headers: @escaping Headers, sink: @escaping @Sendable (Data) -> Void) async throws {
         enum Raced { case finished(Result<Void, GuardedFetchError>), timedOut }
         let raced: Raced = await withTaskGroup(of: Raced.self) { group in
-            group.addTask { .finished(await Result { try await self.fetch(url, maxBytes: maxBytes, sink: sink) }.mapError(Self.classify)) }
+            group.addTask { .finished(await Result { try await self.fetch(url, maxBytes: maxBytes, headers: headers, sink: sink) }.mapError(Self.classify)) }
             group.addTask {
                 do { try await self.sleep(self.timeout) } catch {}
                 return .timedOut
@@ -78,8 +81,9 @@ public struct GuardedFetch: Sendable {
         return .transport(error.localizedDescription)
     }
 
-    private func fetch(_ start: URL, maxBytes: Int, sink: @Sendable (Data) -> Void) async throws {
-        let (hopURL, hop) = try await GuardedHops.follow(start, maxBytes: maxBytes, fetcher: fetcher, resolver: resolver)
+    private func fetch(_ start: URL, maxBytes: Int, headers: Headers, sink: @Sendable (Data) -> Void) async throws {
+        let (hopURL, hop) = try await GuardedHops.follow(start, maxBytes: maxBytes, fetcher: fetcher, resolver: resolver,
+                                                         headers: headers)
         guard case .body(let status, let contentLength, _, let chunks, let remoteAddress) = hop else { throw AssetDownloadError.badRedirect }
         guard status == 200 else { throw GuardedFetchError.status(status) }
         if let contentLength, contentLength > maxBytes { throw GuardedFetchError.tooLarge }

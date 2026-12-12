@@ -13,13 +13,15 @@ public enum AssetHop: Sendable {
 enum GuardedHops {
     /// Fetches `start`, following at most `maxRedirects` redirects and re-checking every URL first. Returns the URL
     /// that answered and its body hop.
+    /// `headers` is evaluated for each hop's URL, so a credential can be limited to one host and never follows a redirect.
     static func follow(_ start: URL, maxBytes: Int, fetcher: any AssetFetching, resolver: any HostResolving,
-                       maxRedirects: Int = AssetLimits.maxRedirects) async throws -> (URL, AssetHop) {
+                       maxRedirects: Int = AssetLimits.maxRedirects,
+                       headers: @Sendable (URL) -> [String: String] = { _ in [:] }) async throws -> (URL, AssetHop) {
         var url = start
         var redirects = 0
         while true {
             if case .failure(let error) = await AssetURLGuard.check(url, resolver: resolver) { throw error }
-            let hop = try await fetcher.get(url, maxBytes: maxBytes)
+            let hop = try await fetcher.get(url, maxBytes: maxBytes, headers: headers(url))
             guard case .redirect(_, let location) = hop else { return (url, hop) }
             guard redirects < maxRedirects else { throw AssetDownloadError.tooManyRedirects }
             redirects += 1
@@ -34,10 +36,13 @@ public protocol AssetFetching: Sendable {
     /// Like `get`, for a caller that will refuse a body over `maxBytes`: a fetcher that streams over a real connection
     /// stops reading once more than that has arrived, so a fast sender can't fill memory ahead of the reader.
     func get(_ url: URL, maxBytes: Int) async throws -> AssetHop
+    /// Like `get(_:maxBytes:)`, adding `headers` to this one request. Fetchers that send no extra headers ignore them.
+    func get(_ url: URL, maxBytes: Int, headers: [String: String]) async throws -> AssetHop
 }
 
 extension AssetFetching {
     public func get(_ url: URL, maxBytes: Int) async throws -> AssetHop { try await get(url) }
+    public func get(_ url: URL, maxBytes: Int, headers: [String: String]) async throws -> AssetHop { try await get(url, maxBytes: maxBytes) }
 }
 
 public enum AssetDownloadResult: Equatable, Sendable {
