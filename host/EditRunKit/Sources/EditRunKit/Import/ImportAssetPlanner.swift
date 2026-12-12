@@ -48,8 +48,9 @@ struct ImportAssetPlanner {
             let accepted = outcome.files.map(\.name)
             let topLevel = Set(accepted.map { ($0.split(separator: "/").first.map(String.init) ?? $0).lowercased() })
             let original = ImportNames.lastComponent(candidate.desired)
-            let flat = ImportNames.unique([ImportNames.assetName(original)], taken: topLevel, maxLength: AssetName.maxLength)
-            guard let name = validated(flat, accepted: accepted) else {
+            guard let sanitized = ImportNames.assetName(original),
+                  let name = validated(ImportNames.unique([sanitized], taken: topLevel, maxLength: AssetName.maxLength),
+                                       accepted: accepted) else {
                 outcome.skips.append(.init(path: candidate.path, reason: .invalidName))
                 continue
             }

@@ -98,4 +98,12 @@ import Foundation
         #expect(mapping.report.warnings.contains(.invalidDomainsDropped(["not a domain/../x"])))
         #expect(mapping.report.warnings.contains(.invalidFlagsDropped(["-load-plugin x"])))
     }
+
+    @Test func anAssetWithAnOverlongOrUnsupportedExtensionIsSkipped() throws {
+        let long = "Weather/Assets/x." + String(repeating: "a", count: 70)
+        let mapping = try TreeFixture.map(v2Tree(v2Project(), extra: [long: Data("x".utf8), "Weather/Assets/run.exe": Data("x".utf8)]))
+        #expect(!mapping.plan.assets.contains { $0.path == long || $0.path == "Weather/Assets/run.exe" })
+        #expect(mapping.report.skips.contains(.init(path: long, reason: .invalidName)))
+        #expect(mapping.report.skips.contains(.init(path: "Weather/Assets/run.exe", reason: .invalidName)))
+    }
 }

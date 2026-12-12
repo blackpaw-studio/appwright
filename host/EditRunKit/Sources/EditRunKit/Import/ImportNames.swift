@@ -14,15 +14,17 @@ enum ImportNames {
         return (try? ProjectStore.validateFileName(name, existing: [])) != nil ? name : "File" + swiftSuffix
     }
 
-    /// A plain asset name (`AssetName.isPlainName`) keeping `raw`'s extension.
-    static func assetName(_ raw: String) -> String {
+    /// A plain asset name (`AssetName.isPlainName`) keeping `raw`'s extension; nil when the extension isn't an asset
+    /// type (which also bounds its length).
+    static func assetName(_ raw: String) -> String? {
         let ext = AssetName.fileExtension(of: raw)
-        var stem = ext.isEmpty ? raw : String(raw.dropLast(ext.count + 1))
+        guard AssetKind(fileName: raw) != nil, ext.count + 2 <= AssetName.maxLength else { return nil }
+        var stem = String(raw.dropLast(ext.count + 1))
         stem = String(stem.unicodeScalars.map { isPlain($0) ? Character($0) : "_" })
         if let first = stem.unicodeScalars.first, !(isAlnum(first) || first == "_") { stem = "_" + stem }
         if stem.isEmpty { stem = "asset" }
-        let suffix = ext.isEmpty ? "" : "." + ext
-        return String(stem.prefix(AssetName.maxLength - suffix.count)) + suffix
+        let suffix = "." + ext
+        return String(stem.prefix(max(1, AssetName.maxLength - suffix.count))) + suffix
     }
 
     /// A folder name made safe to use as a prefix: letters, digits and underscores.
