@@ -126,6 +126,8 @@ struct EditorEnvironment {
     let developerTools: DeveloperToolsGate
     /// Runs export jobs one at a time, app-wide.
     let exportSerializer: ExportSerializer
+    /// The optional GitHub token for importing private repos.
+    let gitHubToken: GitHubTokenModel
 
     /// "27.2 (this iPhone)": the minimum iOS builds target now, and why.
     @MainActor var minimumOSLabel: String {
@@ -150,8 +152,9 @@ struct EditorEnvironment {
     init(router: AgentDeepLinkRouter? = nil, runLinks: RunLinkRouter? = nil, store: ProjectStore, builder: any ProjectBuilding, session: BuildSession, documents: URL,
          installRoot: URL? = nil, scenario: (any ScriptedScenario)?, agentSettings: AgentSettingsModel,
          agent: AgentKit, agentChats: AgentChatRegistry? = nil, developerTools: DeveloperToolsGate? = nil,
-         exportSerializer: ExportSerializer = ExportSerializer()) {
+         exportSerializer: ExportSerializer = ExportSerializer(), gitHubToken: GitHubTokenModel? = nil) {
         self.exportSerializer = exportSerializer
+        self.gitHubToken = gitHubToken ?? GitHubTokenModel(store: KeychainKeyStore.gitHub)
         self.router = router ?? AgentDeepLinkRouter()
         self.runLinks = runLinks ?? RunLinkRouter()
         self.developerTools = developerTools ?? .live()

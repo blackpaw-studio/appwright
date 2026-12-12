@@ -68,5 +68,16 @@ private final class CountingFetcher: AssetFetching, @unchecked Sendable {
         lock.withLock { requests += 1 }
         return try await inner.get(url)
     }
+
+    // Forwarded, so the inner fetcher's streaming cap and per-request headers still apply.
+    func get(_ url: URL, maxBytes: Int) async throws -> AssetHop {
+        lock.withLock { requests += 1 }
+        return try await inner.get(url, maxBytes: maxBytes)
+    }
+
+    func get(_ url: URL, maxBytes: Int, headers: [String: String]) async throws -> AssetHop {
+        lock.withLock { requests += 1 }
+        return try await inner.get(url, maxBytes: maxBytes, headers: headers)
+    }
 }
 #endif

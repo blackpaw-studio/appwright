@@ -13,6 +13,8 @@ struct KeychainKeyStore: AgentKeyStoring {
     static let openAI = KeychainKeyStore(service: "studio.blackpaw.appwright.openai", account: "api-key")
     static let deepSeek = KeychainKeyStore(service: "studio.blackpaw.appwright.deepseek", account: "api-key")
     static let openRouter = KeychainKeyStore(service: "studio.blackpaw.appwright.openrouter", account: "api-key")
+    /// The optional GitHub personal access token, used only to import private repos.
+    static let gitHub = KeychainKeyStore(service: "studio.blackpaw.appwright.github", account: "token")
     /// The custom endpoint's key, when its server needs one.
     static let custom = KeychainKeyStore(service: "studio.blackpaw.appwright.custom", account: "api-key")
 

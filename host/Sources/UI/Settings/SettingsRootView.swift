@@ -19,6 +19,7 @@ struct SettingsRootView: View {
             modelSection
             providersSection
             toolsSection
+            importSection
             deviceSection
             aboutSection
         }
@@ -88,6 +89,22 @@ struct SettingsRootView: View {
         Section {
             NavigationLink(value: SettingsDestination.key(.braveSearch)) {
                 SettingsRow(icon: .webSearch, title: "Web Search", status: .webSearch(hasKey: settings.hasSearchKey))
+            }
+        }
+    }
+
+    /// Only where the app has a real environment: the token is the environment's, and import lives on the project list.
+    @ViewBuilder private var importSection: some View {
+        if let developer {
+            Section {
+                NavigationLink(value: SettingsDestination.gitHub) {
+                    SettingsRow(icon: .gitHub, title: "GitHub",
+                                status: RowStatus(text: developer.gitHubToken.hasToken ? "Token Saved" : "Not Set"))
+                }
+            } header: {
+                Text("Import")
+            } footer: {
+                Text("A token is needed only to import private repos.")
             }
         }
     }

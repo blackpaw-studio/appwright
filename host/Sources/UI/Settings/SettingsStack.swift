@@ -8,6 +8,8 @@ enum SettingsDestination: Hashable {
     /// The custom server form, optionally with a typed draft whose errors show at once.
     case customServer(preset: CustomEndpointDraft?)
     case signingRuntime
+    /// The GitHub token for importing private repos; offered where the app has a real environment.
+    case gitHub
     case iosSDK
     case acknowledgements
     case developer
@@ -64,6 +66,8 @@ struct SettingsStack: View {
             if let providers = settings.providers { CustomServerView(providers: providers, preset: preset) }
         case .signingRuntime:
             SigningRuntimeView(snapshot: signing, onImportStore: runtime.beginImport, onImportFile: runtime.importFile)
+        case .gitHub:
+            if let developer { KeyScreen(spec: .gitHub, backing: GitHubTokenBacking(developer.gitHubToken)) }
         case .iosSDK: IOSSDKView()
         case .acknowledgements: AcknowledgementsView()
         case .developer:

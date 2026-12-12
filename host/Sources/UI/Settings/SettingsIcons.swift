@@ -13,6 +13,7 @@ struct SettingsIcon: Equatable {
     static let openRouter = SettingsIcon(symbol: "arrow.triangle.branch", color: .purple)
     static let custom = SettingsIcon(symbol: "server.rack", color: .gray)
     static let webSearch = SettingsIcon(symbol: "magnifyingglass", color: .teal)
+    static let gitHub = SettingsIcon(symbol: "square.and.arrow.down", color: .cyan)
     static let signing = SettingsIcon(symbol: "lock.shield", color: .indigo)
     static let iosSDK = SettingsIcon(symbol: "shippingbox", color: .blue)
     static let version = SettingsIcon(symbol: "info.circle", color: .gray)
