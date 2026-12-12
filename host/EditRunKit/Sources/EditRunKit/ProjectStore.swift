@@ -177,6 +177,16 @@ public struct ProjectStore {
         return project
     }
 
+    /// Replaces the approved list as a whole (restoring a checkpoint, replacing a project on import).
+    @discardableResult
+    public func setAllowedDomains(_ id: UUID, _ domains: [String]) throws -> Project {
+        var project = try load(id)
+        guard project.allowedDomains != domains else { return project }
+        project.allowedDomains = domains
+        try saveManifest(project)
+        return project
+    }
+
     @discardableResult
     public func removeDomain(_ domain: String, from id: UUID) throws -> Project {
         var project = try load(id)
