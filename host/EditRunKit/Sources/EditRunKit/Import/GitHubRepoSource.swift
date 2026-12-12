@@ -38,6 +38,7 @@ public enum GitHubImportError: Error, Equatable, LocalizedError {
 public struct GitHubRepoFetch: Equatable, Sendable {
     public let root: URL
     public let origin: ProjectOrigin
+    public init(root: URL, origin: ProjectOrigin) { self.root = root; self.origin = origin }
 }
 
 /// Resolves a GitHub input to a commit and unpacks that commit's tarball. Without a token it uses the anonymous API and

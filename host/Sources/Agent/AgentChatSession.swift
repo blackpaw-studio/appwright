@@ -812,6 +812,10 @@ final class AgentChatRegistry {
     /// A request is in flight for this project. Never creates a session.
     func isRunning(projectID: UUID) -> Bool { sessions[projectID]?.isRunning ?? false }
 
+    /// A request is in flight or waiting on the person (questions, a paused run): the project's files belong to the
+    /// agent until it ends. Never creates a session.
+    func isBusy(projectID: UUID) -> Bool { sessions[projectID]?.isEditorLocked ?? false }
+
     /// The request to show app-wide: one in flight or waiting for answers, questions first. Never creates a session.
     var accessoryStatus: AgentAccessoryStatus? {
         AgentAccessoryStatus.prominent(sessions.values.compactMap { session in

@@ -7,16 +7,16 @@ extension ImportReport {
             .joined(separator: ", ")
     }
 
-    /// Skipped files counted by kind, in kind order: "2 storyboards and XIBs".
-    public var kindLines: [String] {
-        skippedByKind.sorted { $0.key < $1.key }.map { "\($0.value) \($0.key.label)" }
+    /// Skipped files counted by kind, in kind order, labels capitalized: ("Storyboards and XIBs", 2).
+    public var skippedKinds: [(label: String, count: Int)] {
+        skippedByKind.sorted { $0.key < $1.key }.map { (label: $0.key.label.prefix(1).uppercased() + $0.key.label.dropFirst(), count: $0.value) }
     }
 
     /// The whole report as plain text, for the Copy button.
     public var plainText: String {
         var sections = ["Imported \(countsLine)."]
         if !renames.isEmpty { sections.append(Self.section("Renamed", renames.map { "\($0.from) → \($0.to)" })) }
-        let skipped = skips.map { "\($0.path): \($0.reason.text)" } + kindLines
+        let skipped = skippedKinds.map { "\($0.label): \($0.count)" } + skips.map { "\($0.path): \($0.reason.text)" }
         if !skipped.isEmpty { sections.append(Self.section("Skipped", skipped)) }
         if !warnings.isEmpty { sections.append(Self.section("Warnings", warnings.map(\.text))) }
         return sections.joined(separator: "\n\n")

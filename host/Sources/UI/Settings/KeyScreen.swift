@@ -16,14 +16,14 @@ struct KeyScreen: View {
 
     private var rules: KeyScreenRules {
         KeyScreenRules(supportsCheck: spec.supportsCheck, hasKey: backing.hasKey, draft: draft,
-                       isBusy: isWorking || backing.status?.isBusy == true)
+                       isBusy: isWorking || backing.status?.isBusy == true, noun: spec.noun)
     }
 
     var body: some View {
         Form {
             keySection
             Section {
-                Link(destination: spec.keysURL) { Label("Get a Key", systemImage: "arrow.up.right.square") }
+                Link(destination: spec.keysURL) { Label("Get a \(spec.titleNoun)", systemImage: "arrow.up.right.square") }
             } footer: {
                 Text(spec.footer)
             }
@@ -33,8 +33,8 @@ struct KeyScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .task { maskedKey = backing.maskedKey() }
         .onChange(of: backing.hasKey) { maskedKey = backing.maskedKey() }
-        .confirmationDialog("Remove Key", isPresented: $isConfirmingRemove, titleVisibility: .visible) {
-            Button("Remove Key", role: .destructive) { Task { await backing.remove() } }
+        .confirmationDialog("Remove \(spec.titleNoun)", isPresented: $isConfirmingRemove, titleVisibility: .visible) {
+            Button("Remove \(spec.titleNoun)", role: .destructive) { Task { await backing.remove() } }
         } message: {
             Text(spec.removeMessage)
         }
@@ -56,7 +56,7 @@ struct KeyScreen: View {
                 Button("Check Key") { Task { await run { await backing.check() } } }.disabled(!rules.canCheck)
             }
             if rules.showsRemove {
-                Button("Remove Key", role: .destructive) { isConfirmingRemove = true }
+                Button("Remove \(spec.titleNoun)", role: .destructive) { isConfirmingRemove = true }
             }
         }
     }

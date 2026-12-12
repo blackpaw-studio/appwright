@@ -69,6 +69,6 @@ extension KeyScreenSpec {
         title: "GitHub", fieldLabel: "GitHub personal access token",
         keysURL: URL(string: "https://github.com/settings/personal-access-tokens")!, supportsCheck: false,
         host: GitHubAuth.apiHost,
-        footer: "Optional. Used only to import private repos, and sent only to \(GitHubAuth.apiHost). A fine-grained token with read-only Contents access is enough.",
-        removeMessage: "Private repos can't be imported until you add a token again.")
+        footer: "Optional, for private repos only. Sent only to \(GitHubAuth.apiHost); read-only Contents access is enough.",
+        removeMessage: "Private repos can't be imported until you add a token again.", noun: "token")
 }

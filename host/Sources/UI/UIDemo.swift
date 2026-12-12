@@ -170,6 +170,15 @@ struct UIDemo: ScriptedScenario {
         /// The same at an accessibility text size, with each lock-screen card's height against the system's cap.
         case agentActivityLarge = "agent-activity-large"
 
+        /// Import (see `ImportDemo`): the + menu, the GitHub sheet empty and after a failed fetch, the bundle ID
+        /// collision alert, and the report after a best-effort import.
+        case importMenu = "import-menu"
+        case importGitHub = "import-github"
+        case importGitHubError = "import-github-error"
+        case importCollision = "import-collision"
+        case importReport = "import-report"
+
+        var isImport: Bool { rawValue.hasPrefix("import-") }
         var isEval: Bool { [.agentEval, .agentEvalConfirm, .agentEvalRunning, .agentEvalSummary, .agentEvalCapped, .agentEvalExport].contains(self) }
         var isChatHistoryScene: Bool { [.agentChats, .agentChatsRename, .agentChatsDelete, .agentNewChatConfirm].contains(self) }
         var isChat: Bool {
@@ -240,6 +249,7 @@ struct UIDemo: ScriptedScenario {
     var runningApp: (projectID: UUID, bundleId: String)?
     /// Accessory scenes: the project whose chat runs with the project closed.
     var accessoryProjectID: UUID?
+    var importDemo: ImportDemo?
     var backgroundChat: (projectID: UUID, prompt: String?)? {
         guard let accessoryProjectID else { return nil }
         return (accessoryProjectID, scene == .agentAccessory ? AgentChatDemo.followUp : nil)
@@ -390,7 +400,8 @@ struct UIDemo: ScriptedScenario {
             }
             if seed.contentView != nil { openID = project.id }
         }
-        let opensEditor = !scene.isApps && scene != .list && scene != .templatePicker && (scene.agentScript == nil || scene.isChat)
+        let opensEditor = !scene.isApps && !scene.isImport && scene != .list && scene != .templatePicker
+            && (scene.agentScript == nil || scene.isChat)
         if scene == .assets || scene == .assetsAttachments || scene.isAssetFolders, let openID {
             seedAssets(store: store, projectID: openID)
         }
@@ -405,6 +416,7 @@ struct UIDemo: ScriptedScenario {
         if scene.isChat || scene.isAccessory, let openID { seedChat(scene, store: store, projectID: openID) }
         var demo = UIDemo(scene: scene, openProjectID: opensEditor ? openID : nil)
         if scene.isAccessory { demo.accessoryProjectID = openID }
+        if scene.isImport { demo.importDemo = importDemo(scene, store: store) }
         return demo
     }
 
@@ -653,7 +665,8 @@ struct UIDemo: ScriptedScenario {
         case .appsGrid, .appsEmpty, .editIcon, .addToHome, .exportSheet, .exportSheetProgress, .exportSheetError, .exportSheetReady, .exportSheetAltStore, .agentActivity, .agentActivityLarge, .agentCheck,
              .agentCheckDone, .agentCheckDriving, .agentCheckToast, .agentCheckToastProblem, .agentLiveWriting, .agentLiveError, .agentLiveFixed, .agentLiveEditing,
              .guestCapsule, .guestCapsuleError, .projectNotes, .projectNotesEmpty, .projectNotesLocked, .templatePicker, .checkpoints, .checkpointsLocked, .checkpointsEmpty,
-             .notificationsList, .notificationsEmpty, .buildSettings, .buildSettingsSwift6:
+             .notificationsList, .notificationsEmpty, .buildSettings, .buildSettingsSwift6,
+             .importMenu, .importGitHub, .importGitHubError, .importCollision, .importReport:
             break
         case .list, .agentPrompt, .agentRunning, .agentSuccess, .agentFailed, .agentNeedsKey,
              .agentEval, .agentEvalConfirm, .agentEvalRunning, .agentEvalSummary, .agentEvalCapped, .agentEvalExport, .agentChatEmpty, .agentChatModelPicker, .agentChatModelPicked, .agentChatRunning, .agentChatBackgroundOff, .agentChatStreaming, .agentChatSteerQueued, .agentChatSteerDelivered,

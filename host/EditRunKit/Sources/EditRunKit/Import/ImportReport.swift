@@ -47,7 +47,7 @@ public struct ImportReport: Equatable, Sendable {
             case .infoPlist: "Info.plist files"
             case .entitlements: "entitlements files"
             case .nativeCode: "Objective-C, C and C++ files"
-            case .repoDocs: "README, license, changelog and contributing files"
+            case .repoDocs: "repo docs (README, LICENSE…)"
             case .other: "other files"
             }
         }

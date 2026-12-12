@@ -49,4 +49,11 @@ private final class TokenKeys: AgentKeyStoring, @unchecked Sendable {
         #expect(await !GitHubTokenBacking(model).save("ghp_abcdefgh1234"))
         #expect(!model.hasToken && model.errorMessage != nil)
     }
+
+    @Test func theTokenScreenSaysTokenNotKey() {
+        let rules = KeyScreenRules(supportsCheck: false, hasKey: false, draft: "", isBusy: false, noun: KeyScreenSpec.gitHub.noun)
+        #expect(rules.prompt == "Paste your token")
+        #expect(KeyScreenSpec.gitHub.titleNoun == "Token")
+        #expect(KeyScreenSpec.for(.anthropic).titleNoun == "Key")
+    }
 }

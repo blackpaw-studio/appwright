@@ -16,6 +16,8 @@ struct SettingsDemoScenario: ScriptedScenario {
         case keyDeepseekRejected = "key-deepseek-rejected"
         case keyBrave = "key-brave"
         case keyBraveSaved = "key-brave-saved"
+        /// The GitHub token screen (Settings › Import › GitHub), with no token saved.
+        case keyGitHub = "key-github"
         case customServerEmpty = "custom-server-empty"
         case customServerFilled = "custom-server-filled"
         case customServerErrors = "custom-server-errors"
@@ -67,6 +69,7 @@ struct SettingsDemoScenario: ScriptedScenario {
             case .keyAnthropicValid: [.key(.anthropic)]
             case .keyDeepseekRejected: [.key(.provider(.deepseek))]
             case .keyBrave, .keyBraveSaved: [.key(.braveSearch)]
+            case .keyGitHub: [.gitHub]
             case .customServerEmpty, .customServerFilled, .customServerNeedsAttention: [.customServer(preset: nil)]
             case .customServerErrors:
                 [.customServer(preset: CustomEndpointDraft(name: "Office server", url: "http://203.0.113.7:11434/v1", format: .openAIChat,

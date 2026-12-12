@@ -258,7 +258,7 @@ private final class HeldFetch: @unchecked Sendable {
         #expect(text.contains("3 Swift files, 1 asset, 0 packages"))
         #expect(text.contains("Sources/A/Model.swift → A_Model.swift"))
         #expect(text.contains("docs/big.png: its name can't be used in a project"))
-        #expect(text.contains("2 storyboards and XIBs"))
+        #expect(text.contains("Storyboards and XIBs: 2"))
         #expect(text.contains(ImportReport.Warning.noEntryPoint.text))
     }
 }
