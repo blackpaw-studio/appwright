@@ -98,7 +98,7 @@ public enum ImportMapper {
         var accepted: [ImportPlan.File] = []
         for name in names {
             let path = byName[name]!
-            let taken = Set(accepted.map { $0.name.lowercased() })
+            let taken = Set(accepted.map { ImportNames.collisionKey($0.name) })
             if (try? ProjectStore.validateFileName(name, existing: accepted.map(\.name))) != nil {
                 accepted.append(.init(name: name, path: path))
                 continue

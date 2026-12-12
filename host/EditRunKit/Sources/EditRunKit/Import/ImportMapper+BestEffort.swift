@@ -88,7 +88,7 @@ extension ImportMapper {
             var candidates = [base]
             if components.count > 1 { candidates.append(ImportNames.prefix(components[components.count - 2]) + "_" + base) }
             let name = ImportNames.unique(candidates, taken: taken)
-            taken.insert(name.lowercased())
+            taken.insert(ImportNames.collisionKey(name))
             accepted.append(.init(name: name, path: file.path))
             if name != original { report.renames.append(.init(from: file.path, to: name)) }
         }

@@ -131,4 +131,15 @@ struct ImportFixture {
         _ = ProjectImporter(store: fx.store)
         #expect(fx.stagingContents() == [fresh.lastPathComponent])
     }
+
+    @Test func stagingNeverOverwritesAFileThatFoldsToTheSameName() throws {
+        let fx = try ImportFixture(suite: "ProjectImporterTests")
+        defer { fx.cleanUp() }
+        let tree = TreeFixture.tree(["a.swift": "@main struct A {}", "b.swift": "struct B {}"])
+        let mapped = try fx.mapping(tree)
+        var plan = mapped.plan
+        plan.sources = [.init(name: "\u{3C3}.swift", path: "a.swift"), .init(name: "\u{3C2}.swift", path: "b.swift")]
+        #expect(throws: ImportError.self) { try fx.importer.stage(ImportMapping(plan: plan, report: mapped.report), from: tree) }
+        #expect(fx.stagingContents().isEmpty)
+    }
 }

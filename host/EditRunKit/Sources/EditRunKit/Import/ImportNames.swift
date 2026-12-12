@@ -32,10 +32,17 @@ enum ImportNames {
         String(folder.unicodeScalars.map { isAlnum($0) || $0 == "_" ? Character($0) : "_" })
     }
 
-    /// The first of `candidates` not in `taken` (compared ignoring case), else the last candidate with `_2`, `_3`, …
+    /// The key two names collide on: Unicode case folding over the composed form, as APFS compares names
+    /// (`σ.swift` and `ς.swift` are one file there). Every import collision check uses it.
+    static func collisionKey(_ name: String) -> String {
+        name.precomposedStringWithCanonicalMapping.folding(options: [.caseInsensitive], locale: nil)
+            .precomposedStringWithCanonicalMapping
+    }
+
+    /// The first of `candidates` whose `collisionKey` is not in `taken`, else the last candidate with `_2`, `_3`, …
     /// before its extension. `maxLength` caps the result for asset names.
     static func unique(_ candidates: [String], taken: Set<String>, maxLength: Int = .max) -> String {
-        if let free = candidates.first(where: { $0.count <= maxLength && !taken.contains($0.lowercased()) }) { return free }
+        if let free = candidates.first(where: { $0.count <= maxLength && !taken.contains(collisionKey($0)) }) { return free }
         let base = candidates[candidates.count - 1]
         let ext = base.lastIndex(of: ".").map { String(base[$0...]) } ?? ""
         let stem = String(base.dropLast(ext.count))
@@ -43,7 +50,7 @@ enum ImportNames {
         while true {
             let tail = "_\(n)" + ext
             let name = String(stem.prefix(max(1, maxLength - tail.count))) + tail
-            if !taken.contains(name.lowercased()) { return name }
+            if !taken.contains(collisionKey(name)) { return name }
             n += 1
         }
     }

@@ -87,7 +87,8 @@ public struct ProjectImporter {
         let data: Data
         do { data = try tree.read(path) } catch { throw ImportError.unreadable(path) }
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try data.write(to: url, options: .atomic)
+        // Never replace a file already staged: two names that one file system treats as the same must not merge.
+        try data.write(to: url, options: .withoutOverwriting)
     }
 
     /// `name` under `root`, refusing any component that could leave it. The mapper already validated every name;

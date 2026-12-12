@@ -37,6 +37,11 @@ import Foundation
         #expect(mapping.plan.sources.map(\.name) == ["main.swift", "B_Main.swift"])
     }
 
+    @Test func collisionsUseUnicodeCaseFolding() throws {
+        let mapping = try TreeFixture.map(TreeFixture.tree(["A/\u{3C3}.swift": app, "B/\u{3C2}.swift": ""]))
+        #expect(mapping.plan.sources.map(\.name) == ["\u{3C3}.swift", "B_\u{3C2}.swift"])
+    }
+
     @Test func anXcodeRepoSkipsProjectFilesAndCountsUnsupportedOnes() throws {
         let mapping = try TreeFixture.map(TreeFixture.tree([
             "MyApp.xcodeproj/project.pbxproj": "",

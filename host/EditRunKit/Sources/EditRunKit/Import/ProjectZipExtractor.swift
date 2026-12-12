@@ -36,6 +36,10 @@ public enum ProjectZipError: Error, Equatable, LocalizedError {
 /// Unpacks a project zip into a fresh directory, all or nothing. Every entry name is checked before anything is
 /// written, and Finder's metadata (`__MACOSX/`, `._*`, `.DS_Store`) is dropped.
 public enum ProjectZipExtractor {
+    /// Longest entry name and deepest path accepted; checked before any per-path work.
+    public static let maxPathBytes = 1024
+    public static let maxPathComponents = 64
+
     /// Extracts to a hidden temp folder beside `destination`, then renames it into place. `destination` must not
     /// exist. A failure removes the temp folder and leaves nothing at `destination`.
     public static func extract(zip: URL, to destination: URL, limits: ImportLimits = .standard) throws(ProjectZipError) {
@@ -93,9 +97,11 @@ public enum ProjectZipExtractor {
 
     /// The path's components; refuses anything that could resolve outside the destination.
     private static func components(of name: String) throws(ProjectZipError) -> [String] {
+        guard name.utf8.count <= maxPathBytes else { throw .unsafePath(name) }
         let trimmed = name.hasSuffix("/") ? String(name.dropLast()) : name
         let parts = trimmed.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
         guard !trimmed.isEmpty, !name.contains("\0"), !name.contains("\\"),
+              parts.count <= maxPathComponents,
               parts.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." }) else { throw .unsafePath(name) }
         return parts
     }
@@ -107,7 +113,7 @@ public enum ProjectZipExtractor {
 
     /// Case- and normalization-insensitive, as APFS compares names.
     private static func key(_ components: ArraySlice<String>) -> String {
-        components.joined(separator: "/").precomposedStringWithCanonicalMapping.lowercased()
+        ImportNames.collisionKey(components.joined(separator: "/"))
     }
 
     private static func write(_ planned: [Planned], from reader: ZipReader, into root: URL, limits: ImportLimits) throws {
@@ -120,8 +126,12 @@ public enum ProjectZipExtractor {
                 continue
             }
             try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            guard fm.createFile(atPath: url.path, contents: nil) else { throw ProjectZipError.writeFailed(item.entry.name) }
-            let handle = try FileHandle(forWritingTo: url)
+            // O_EXCL: a name the checks above missed must never overwrite a file already written.
+            let descriptor = open(url.path, O_WRONLY | O_CREAT | O_EXCL, 0o644)
+            guard descriptor >= 0 else {
+                throw errno == EEXIST ? ProjectZipError.duplicateEntry(item.entry.name) : ProjectZipError.writeFailed(item.entry.name)
+            }
+            let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
             defer { try? handle.close() }
             var overCap = false
             do {

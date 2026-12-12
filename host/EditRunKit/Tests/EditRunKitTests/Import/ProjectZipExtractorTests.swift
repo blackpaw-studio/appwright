@@ -125,6 +125,27 @@ import Foundation
         #expect(!FileManager.default.fileExists(atPath: destination.path))
     }
 
+    @Test func aTooDeepPathIsRefused() throws {
+        var zip = HostileZip()
+        let deep = Array(repeating: "d", count: ProjectZipExtractor.maxPathComponents + 1).joined(separator: "/")
+        zip.file(deep)
+        try expectRefused(zip, .unsafePath(deep))
+    }
+
+    @Test func aTooLongPathIsRefused() throws {
+        var zip = HostileZip()
+        let long = String(repeating: "a", count: ProjectZipExtractor.maxPathBytes + 1)
+        zip.file(long)
+        try expectRefused(zip, .unsafePath(long))
+    }
+
+    @Test func namesThatFoldToTheSameFileAreDuplicates() throws {
+        var zip = HostileZip()
+        zip.file("App/\u{3C3}.swift")
+        zip.file("App/\u{3C2}.swift")
+        try expectRefused(zip, .duplicateEntry("App/\u{3C2}.swift"))
+    }
+
     @Test func theStandardLimitsMatchTheSpec() {
         #expect(ImportLimits.standard == ImportLimits(maxCompressedBytes: 25 << 20, maxEntries: 10_000, maxExtractedBytes: 150 << 20))
     }
