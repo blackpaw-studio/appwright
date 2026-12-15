@@ -267,6 +267,33 @@ import Foundation
         #expect(try installer.installed(bundleId: previewID).guest.dataUUID != app.dataUUID)
     }
 
+    /// A record that hands the preview slot the app's container (a stale or tampered record) is replaced, never honoured.
+    @Test func aPreviewSlotRecordCollidingWithTheAppsIsReplacedOnInstall() throws {
+        let installer = GuestInstaller(root: docs)
+        let appID = "studio.blackpaw.guest.hello"
+        let previewID = BuildMode.previewBundleID(for: appID)
+        let app = try installer.install(app: try builtApp("app"), bundleId: appID)
+        _ = try installer.install(app: try builtApp("preview"), bundleId: previewID)
+        let owners = [appID: app.dataUUID, previewID: app.dataUUID]
+        try PropertyListSerialization.data(fromPropertyList: owners, format: .binary, options: 0)
+            .write(to: GuestInstaller.ownershipURL(root: docs))
+
+        #expect(try installer.install(app: try builtApp("preview"), bundleId: previewID).dataUUID != app.dataUUID)
+    }
+
+    /// With no host record, reading a preview slot back never believes its guest-writable plist.
+    @Test func anUnrecordedPreviewSlotIsNotReadBackFromItsPlist() throws {
+        let installer = GuestInstaller(root: docs)
+        let appID = "studio.blackpaw.guest.hello"
+        let previewID = BuildMode.previewBundleID(for: appID)
+        let app = try installer.install(app: try builtApp("app"), bundleId: appID)
+        let preview = try installer.install(app: try builtApp("preview"), bundleId: previewID)
+        try fm.removeItem(at: GuestInstaller.ownershipURL(root: docs))
+        try plantDataUUID(app.dataUUID, in: preview)
+
+        #expect(throws: GuestInstallerError.notInstalled) { try installer.installed(bundleId: previewID) }
+    }
+
     @Test func aPreviewSlotsPlistReservesNothingFromAnApp() throws {
         let installer = GuestInstaller(root: docs)
         let appID = "studio.blackpaw.guest.hello"
