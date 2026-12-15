@@ -23,11 +23,11 @@ extension PreviewE2E {
     }
 
     /// Polls until `condition` holds; false after `seconds`.
-    private static func wait(_ seconds: Double = 10, until condition: @MainActor () -> Bool) async -> Bool {
+    private static func wait(_ seconds: Double = 10, every interval: Duration = .milliseconds(50), until condition: @MainActor () -> Bool) async -> Bool {
         let deadline = ContinuousClock.now + .seconds(seconds)
         while ContinuousClock.now < deadline {
             if condition() { return true }
-            try? await Task.sleep(for: .milliseconds(50))
+            try? await Task.sleep(for: interval)
         }
         return condition()
     }
@@ -40,6 +40,13 @@ extension PreviewE2E {
 
     private func mark(_ name: String, _ text: String = "") {
         try? text.write(to: output.appendingPathComponent(name), atomically: true, encoding: .utf8)
+    }
+
+    /// Has the script screenshot the screen as it is now: it removes the marker once it has.
+    private func shoot(_ name: String) async {
+        mark(name)
+        let marker = output.appendingPathComponent(name).path
+        _ = await Self.wait(15) { !FileManager.default.fileExists(atPath: marker) }
     }
 
     private static func text(_ size: CGSize) -> String { "\(Int(size.width.rounded()))x\(Int(size.height.rounded()))" }
@@ -83,14 +90,14 @@ extension PreviewE2E {
         let coverCame = await Self.wait(1) { launcher.isCoverOnScreen || GuestCoverPresenter.topViewController() is GuestCoverController }
         check("no cover for an inline launch", !coverCame)
         await checkSize("pane") { harness.paneSize }
-        mark("shot-pane"); try? await Task.sleep(for: .seconds(2))
+        await shoot("shot-pane")
         if isEmbedded { await checkInput(launcher, check: check) }
 
         await checkAppearance("pane", "dark")
 
         harness.paneSize = CGSize(width: 220, height: 520)
         await checkSize("pane after a resize") { harness.paneSize }
-        mark("shot-pane-resized"); try? await Task.sleep(for: .seconds(2))
+        await shoot("shot-pane-resized")
 
         harness.host = .sheet
         let sheetShown = await Self.wait { hostedSize() != nil && containerSize() != harness.paneSize }
@@ -98,14 +105,14 @@ extension PreviewE2E {
         let medium = containerSize()
         check("the guest moves into the sheet", sheetShown, medium.map(Self.text) ?? "-")
         await checkSize("sheet, medium") { containerSize() }
-        mark("shot-sheet-medium"); try? await Task.sleep(for: .seconds(2))
+        await shoot("shot-sheet-medium")
         await checkAppearance("after moving to the sheet", "light")
         harness.detent = .large
         let grew = await Self.wait { (containerSize()?.height ?? 0) > (medium?.height ?? .infinity) + 50 }
         check("a larger detent gives a taller container", grew, containerSize().map(Self.text) ?? "-")
         try? await Task.sleep(for: .seconds(1))
         await checkSize("sheet, large") { containerSize() }
-        mark("shot-sheet-large"); try? await Task.sleep(for: .seconds(2))
+        await shoot("shot-sheet-large")
         harness.host = .pane
         _ = await Self.wait { hostedSize() == harness.paneSize }
         await checkSize("back in the pane") { harness.paneSize }
@@ -115,7 +122,10 @@ extension PreviewE2E {
         check("a normal Run gets the cover", await Self.wait { launcher.isCoverOnScreen && GuestCoverPresenter.topViewController() is GuestCoverController })
         let window = GuestCoverPresenter.topViewController()?.view.window?.bounds.size
         check("the cover's guest is full screen", await Self.wait { hostedSize() == window }, hostedSize().map(Self.text) ?? "-")
-        mark("shot-cover"); try? await Task.sleep(for: .seconds(2))
+        if isEmbedded { check("the app under the cover runs its own entry point", await Self.wait { Self.guestLog(launcher).contains("PREVIEW-E2E app") }, "") }
+        await shoot("shot-cover")
+        try? await Task.sleep(for: .seconds(4))
+        await shoot("shot-cover-later")
 
         await launcher.launch(guest: preview, projectID: workspace.projectID, runDirectory: previewRun, editStartedAt: nil, presentation: .inline)
         check("an inline launch takes the cover down", await Self.wait { !launcher.isCoverOnScreen && !(GuestCoverPresenter.topViewController() is GuestCoverController) })
@@ -135,7 +145,7 @@ extension PreviewE2E {
         mark("touch", "\(Int(button.x)) \(Int(button.y)) \(Int(field.x)) \(Int(field.y))\n")
         check("a touch reaches the guest", await Self.wait(20) { Self.guestLog(launcher).contains("PREVIEW-E2E tapped 1") }, "")
         check("typing reaches a TextField", await Self.wait(30) { Self.guestLog(launcher).localizedCaseInsensitiveContains("PREVIEW-E2E typed hello") }, "")
-        mark("shot-keyboard"); try? await Task.sleep(for: .seconds(2))
+        await shoot("shot-keyboard")
     }
 
     // MARK: relaunch
@@ -143,8 +153,10 @@ extension PreviewE2E {
     private struct Cycle: Encodable {
         let edit: Int
         let buildMs: Double
-        /// Old preview gone → new first scene.
+        /// Old preview gone → new first scene. The scene is reported before the guest has drawn anything.
         let gapMs: Double
+        /// Old preview gone → the new view appeared, as the guest reports it (embedded only).
+        let contentGapMs: Double?
         let outcome: String
         let oldStayedUpDuringBuild: Bool
         let showsEdit: Bool
@@ -188,28 +200,30 @@ extension PreviewE2E {
             let marker = "edit \(edit) end"
             let shows: Bool
             if launcher.runtime.kind == .embedded {
-                shows = await Self.wait(5) { Self.guestLog(launcher).contains("PREVIEW-E2E card \(marker)") }
+                shows = await Self.wait(5, every: .milliseconds(10)) { Self.guestLog(launcher).contains("PREVIEW-E2E card \(marker)") }
             } else {
                 // The stub runs no guest code: the launched bundle must be the one built from the last edit.
                 shows = (try? Data(contentsOf: URL(fileURLWithPath: guest.appPath).appendingPathComponent(guest.appName)))?.range(of: Data(marker.utf8)) != nil
             }
-            cycles.append(Cycle(edit: edit, buildMs: buildMs, gapMs: gapMs, outcome: record.outcome.rawValue, oldStayedUpDuringBuild: stayedUp,
+            let contentGapMs = launcher.runtime.kind == .embedded ? gapStart.duration(to: clock.now).e2eMilliseconds : nil
+            cycles.append(Cycle(edit: edit, buildMs: buildMs, gapMs: gapMs, contentGapMs: contentGapMs, outcome: record.outcome.rawValue, oldStayedUpDuringBuild: stayedUp,
                                 showsEdit: shows, footprintBytes: Memory.snapshot()?.physFootprint ?? 0))
         }
-        mark("shot-relaunch"); try? await Task.sleep(for: .seconds(2))
+        await shoot("shot-relaunch")
         let stopped = await launcher.stopLatestAndWait()
         harness.host = .none
-        _ = await Self.wait(8) { controllers.allSatisfy { $0.controller == nil } && live() == 0 }
-        let alive = controllers.filter { $0.controller != nil }.count
+        _ = await Self.wait(8) { controllers.dropLast().allSatisfy { $0.controller == nil } && live() == 0 }
+        // The embedded runtime keeps its latest controller until the next launch; every one before it must be gone.
+        let alive = controllers.indices.dropLast().filter { controllers[$0].controller != nil }.map { $0 + 1 }
         let checks = [
             Check(name: "every cycle launched", pass: cycles.allSatisfy { $0.outcome == "launched" }, detail: ""),
             Check(name: "the old preview stays up until the build succeeds", pass: cycles.allSatisfy(\.oldStayedUpDuringBuild), detail: ""),
             Check(name: "the preview shows the last edit", pass: cycles.allSatisfy(\.showsEdit), detail: ""),
             Check(name: "at most one live guest", pass: maxLive <= 1, detail: "\(maxLive)"),
-            Check(name: "old controllers are released", pass: alive == 0, detail: "\(alive) of \(controllers.count) alive"),
+            Check(name: "old controllers are released", pass: alive.isEmpty, detail: "alive: \(alive); the latest: \(controllers.last?.controller != nil)"),
             Check(name: "nothing runs after the last stop", pass: stopped && live() == 0, detail: "\(live()) live"),
         ]
-        write(RelaunchResult(runtime: launcher.runtime.kind.rawValue, cycles: cycles, maxLiveGuests: maxLive, controllersAlive: alive,
+        write(RelaunchResult(runtime: launcher.runtime.kind.rawValue, cycles: cycles, maxLiveGuests: maxLive, controllersAlive: alive.count,
                              deadProcesses: pids.filter { getpgid($0) <= 0 }.count, checks: checks))
     }
 
@@ -262,6 +276,11 @@ extension PreviewE2E {
             guard record.outcome == .launched else { throw E2EError("launch \(record.outcome.rawValue): \(record.detail ?? "")") }
             var phases = Dictionary(outcome.phases.map { ($0.phase.rawValue, $0.milliseconds) }, uniquingKeysWith: +)
             phases["install"] = record.installMs; phases["sign"] = record.signMs; phases["launchToFirstScene"] = record.launchToFirstSceneMs
+            if launcher.runtime.kind == .embedded {
+                let sceneAt = clock.now
+                guard await Self.wait(10, every: .milliseconds(10), until: { Self.guestLog(launcher).contains("PREVIEW-E2E counter count\(n) 7") }) else { throw E2EError("edit \(n) never appeared") }
+                phases["firstSceneToContent"] = sceneAt.duration(to: clock.now).e2eMilliseconds
+            }
             return Timing(phases: phases, buildWallMs: started.duration(to: built).e2eMilliseconds,
                           launchMs: built.duration(to: clock.now).e2eMilliseconds, totalMs: started.duration(to: clock.now).e2eMilliseconds)
         }

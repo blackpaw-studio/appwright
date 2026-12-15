@@ -797,8 +797,10 @@ final class GuestLauncher {
         switch session {
         case .running(let guest) where !guest.shown && guest.hasStarted && !runtime.isRunning:
             apply(.exited(build: guest.build))
+            controllers[guest.build] = nil   // its exit event won't come: off screen, the scene has no delegate
         case .replacing(let old, _) where old.hasStarted && !runtime.isRunning:
             apply(.exited(build: old.build))
+            controllers[old.build] = nil
         default:
             break
         }

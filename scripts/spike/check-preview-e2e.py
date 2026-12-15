@@ -8,7 +8,9 @@ TIMING_BAR_MS = 3000  # spec: warm edit -> preview on the simulator
 
 def relaunch(r):
     cycles = r["cycles"]
-    for key in ("buildMs", "gapMs"):
+    for key in ("buildMs", "gapMs", "contentGapMs"):
+        if cycles[0].get(key) is None:
+            continue
         values = [c[key] for c in cycles[1:]]
         print(f"{key}: median {statistics.median(values):.0f}, max {max(values):.0f} (cycle 1: {cycles[0][key]:.0f})")
     mb = [c["footprintBytes"] / 1e6 for c in cycles]

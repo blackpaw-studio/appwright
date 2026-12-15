@@ -94,7 +94,13 @@ finish() {
 
 if [ "$mode" != builds ]; then
   [ "$mode$suffix" != inline-embedded ] || start_idb
+  if [ "$mode$suffix" = relaunch-embedded ]; then
+    # The blank gap as pixels show it; scripts/spike/preview-gap.py measures it.
+    xcrun simctl io "$UDID" recordVideo --codec h264 --force "$OUT/relaunch.mp4" >/dev/null 2>&1 & recorder=$!
+    trap 'kill -INT "$recorder" 2>/dev/null || true' EXIT
+  fi
   run_host "$mode" ${host_args[@]+"${host_args[@]}"}
+  if [ -n "${recorder:-}" ]; then kill -INT "$recorder"; wait "$recorder" || true; trap - EXIT; fi
   python3 -I "$ROOT/scripts/spike/check-preview-e2e.py" "$mode" "$OUT/$mode$suffix.json" | tee "$OUT/$mode$suffix.txt"
   finish "$mode$suffix"; exit 0
 fi
