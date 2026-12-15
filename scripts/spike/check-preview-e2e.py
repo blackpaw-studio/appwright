@@ -18,8 +18,8 @@ def relaunch(r):
 
 
 def stress(r):
-    print(f"{len(r['builds'])} builds: {r['compiled']} reached the compiler, {r['failedToCompile']} with errors")
-    marks = [(b["build"], b["footprintBytes"] / 1e6) for b in r["builds"] if b.get("footprintBytes")]
+    print(f"{len(r['builds'])} builds: {r['compiled']} reached the compiler, {r['stoppedBefore']} stopped before it, {r['failedToCompile']} with errors")
+    marks = [(b["build"], b["footprintBytes"] / 1e6) for b in r["builds"] if b.get("footprintBytes")][::max(1, len(r["builds"]) // 100)]
     print("host footprint MB: " + ", ".join(f"{n}: {mb:.0f}" for n, mb in marks))
 
 

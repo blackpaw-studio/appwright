@@ -229,28 +229,53 @@ extension PreviewE2E {
 
     // MARK: stress
 
-    private struct StressBuild: Encodable { let build: Int; let what: String; let status: String; let footprintBytes: UInt64? }
-    private struct StressResult: Encodable { let builds: [StressBuild]; let compiled: Int; let failedToCompile: Int; let checks: [Check] }
+    private struct StressBuild: Encodable { let build: Int; let what: String; let status: String; let reachedCompiler: Bool; let footprintBytes: UInt64? }
+    private struct StressResult: Encodable { let builds: [StressBuild]; let compiled: Int; let stoppedBefore: Int; let failedToCompile: Int; let checks: [Check] }
 
-    func runStress(builds count: Int = 100) async throws {
+    /// More macros to cut short than the sample has.
+    private static let stressMacros = """
+
+    @Observable final class StressModel { var name: String = ""; @ObservationIgnored var cache = 0 }
+
+    extension EnvironmentValues { @Entry var stressAccent: Color = .red }
+
+    struct StressView: View {
+        @Bindable var model: StressModel
+        @State private var isOn = false
+        @State private var items: [Int] = []
+        @Environment(\\.stressAccent) private var accent
+        @AppStorage("stress") private var stored = 1
+        @FocusState private var isFocused: Bool
+        var body: some View { Toggle("On \\(items.count)", isOn: $isOn).tint(accent) }
+    }
+
+    """
+
+    /// `-stress-builds <n>` overrides the count; `-stress-from <i>` starts at a later source, to go on after a crash.
+    func runStress() async throws {
+        let requested = UserDefaults.standard.integer(forKey: "stress-builds")
+        let count = requested > 0 ? requested : 100
         let workspace = try PreviewE2EWorkspace()
-        let original = try workspace.text(of: Self.file)
+        let original = try workspace.text(of: Self.file) + Self.stressMacros
         let sources = PreviewE2ETypos.sources(from: original, count: count)
         var builds: [StressBuild] = []
         var canLink = true
-        for (i, source) in sources.enumerated() {
+        let first = UserDefaults.standard.integer(forKey: "stress-from")
+        for (i, source) in sources.enumerated().dropFirst(first) {
             try workspace.write(source.text, to: Self.file)
             mark("stress-current", "\(i) \(source.what)")   // what a crash was compiling
             let outcome = await workspace.build(.preview(file: Self.file, index: 0))
             canLink = canLink && otc_link_can_run_again() != 0
             builds.append(StressBuild(build: i + 1, what: source.what, status: outcome.status.rawValue,
+                                      reachedCompiler: outcome.phases.contains { $0.phase == .frontend },
                                       footprintBytes: (i + 1) % 10 == 0 ? Memory.snapshot()?.physFootprint : nil))
         }
         try workspace.write(original, to: Self.file)
         let good = await workspace.build(.preview(file: Self.file, index: 0))
-        let compiled = builds.filter { ["succeeded", "compileFailed"].contains($0.status) }.count
-        write(StressResult(builds: builds, compiled: compiled, failedToCompile: builds.filter { $0.status == "compileFailed" }.count, checks: [
-            Check(name: "every build reached the compiler", pass: compiled == count, detail: "\(compiled) of \(count)"),
+        let finished = builds.filter { ["succeeded", "compileFailed"].contains($0.status) }.count
+        let compiled = builds.filter(\.reachedCompiler).count
+        write(StressResult(builds: builds, compiled: compiled, stoppedBefore: finished - compiled, failedToCompile: builds.filter { $0.status == "compileFailed" }.count, checks: [
+            Check(name: "every build compiled or reported errors", pass: finished == builds.count, detail: "\(finished) of \(builds.count)"),
             Check(name: "lld can still run", pass: canLink, detail: ""),
             Check(name: "a good build still works", pass: good.succeeded, detail: PreviewE2EWorkspace.detail(good) ?? ""),
         ]))

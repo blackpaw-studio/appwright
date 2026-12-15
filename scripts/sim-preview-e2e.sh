@@ -7,7 +7,7 @@
 #   --inline     hosts a preview in a pane and a sheet, resizes them, and checks a normal Run still gets the cover. With
 #                --embedded it also taps and types into the guest with idb.
 #   --relaunch   20 edit -> build -> relaunch cycles
-#   --stress     100 builds of half-typed sources in one host process
+#   --stress     100 (STRESS_BUILDS) builds of half-typed sources in one host process
 #   --timing     a warm-up, then 5 timed edits
 #   --embedded   (with --inline, --relaunch or --timing) runs guests in LiveProcess, not the simulator's stub runtime
 #
@@ -70,9 +70,11 @@ run_host() {
   local mode=$1; shift
   rm -rf "$results"
   xcrun simctl terminate "$UDID" "$HOST_BUNDLE" >/dev/null 2>&1 || true
-  xcrun simctl launch "$UDID" "$HOST_BUNDLE" -preview-e2e "$mode" "$@" >/dev/null
+  local pid
+  pid=$(xcrun simctl launch "$UDID" "$HOST_BUNDLE" -preview-e2e "$mode" "$@" | awk '{print $NF}')
   for _ in $(seq "$MAX_POLLS"); do
     if [ -f "$results/DONE" ]; then cp "$results/$mode.json" "$OUT/$mode$suffix.json"; return 0; fi
+    if ! kill -0 "$pid" 2>/dev/null && [ ! -f "$results/DONE" ]; then echo "the host process died" >&2; break; fi
     react
     sleep 1
   done
@@ -99,6 +101,7 @@ if [ "$mode" != builds ]; then
     xcrun simctl io "$UDID" recordVideo --codec h264 --force "$OUT/relaunch.mp4" >/dev/null 2>&1 & recorder=$!
     trap 'kill -INT "$recorder" 2>/dev/null || true' EXIT
   fi
+  [ "$mode" != stress ] || host_args+=(-stress-builds "${STRESS_BUILDS:-100}")
   run_host "$mode" ${host_args[@]+"${host_args[@]}"}
   if [ -n "${recorder:-}" ]; then kill -INT "$recorder"; wait "$recorder" || true; trap - EXIT; fi
   python3 -I "$ROOT/scripts/spike/check-preview-e2e.py" "$mode" "$OUT/$mode$suffix.json" | tee "$OUT/$mode$suffix.txt"

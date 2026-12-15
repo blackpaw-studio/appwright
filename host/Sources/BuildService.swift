@@ -259,6 +259,13 @@ struct BuildPipeline: Sendable {
             let clashes = TestsRules.nameClashes(appFiles: project.fileOrder, testFiles: (try? store.testFiles(of: projectID)) ?? [])
             if !clashes.isEmpty { status = .compileFailed; diagnostics = clashes }
         }
+        // Previews build half-typed code unasked, so code that would take this process down never reaches the compiler.
+        if case .preview = mode {
+            let traps = sources.flatMap { url in
+                MacroTraps.scan((try? String(contentsOf: url, encoding: .utf8)) ?? "", file: String(url.path.dropFirst(snapshotDir.path.count + 1)))
+            }
+            if !traps.isEmpty { status = .compileFailed; diagnostics = traps }
+        }
 
         var compileSkipped = false
         var executablePath: String?
