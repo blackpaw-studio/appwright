@@ -1,10 +1,12 @@
-/// Code that makes one of Apple's macro plugins trap instead of reporting an error. Plugins run inside this process,
-/// so the trap would take the app down; it has to be caught before the compiler sees the code.
+/// Half-typed code that crashes the compiler or a macro plugin instead of getting an error. Both run inside this
+/// process, so the app would go down with them; it has to be caught before the compiler sees the code.
 ///
-/// Known: SwiftUI's `@State` on a variable with neither a type nor a value (`@State var name`, as it's being typed).
-/// That never compiles anyway, so this reports the compiler's own error for it.
+/// Known, from `scripts/spike/preview-crash-sweep.sh`. Neither ever compiles, so this reports the compiler's own error:
+/// - SwiftUI's `@State` on a variable with neither a type nor a value (`@State var name`) traps in Apple's plugin.
+/// - A `#Preview` whose brackets aren't closed can't be rewritten, and the compiler dereferences null resolving the macro.
 public enum MacroTraps {
-    static let message = "type annotation missing in pattern"
+    static let untypedMessage = "type annotation missing in pattern"
+    static let unclosedMessage = "expected '}' at end of closure"
     private static let otherDeclarations: Set = ["let", "func", "struct", "class", "enum", "init", "extension", "actor", "protocol"]
     /// What the next line may start with when the name itself isn't typed yet.
     private static let notNames: Set = otherDeclarations.union(["_", "var", "private", "fileprivate", "internal", "public", "static", "some"])
@@ -13,8 +15,36 @@ public enum MacroTraps {
         let lexer = SwiftLexer(source)
         let tokens = lexer.lexemes().filter { !$0.isTrivia }
         return tokens.indices.compactMap { i in
-            untypedName(afterStateAt: i, in: tokens, lexer: lexer).map { diagnostic(at: $0.range.lowerBound, in: lexer.bytes, file: file) }
+            if let name = untypedName(afterStateAt: i, in: tokens, lexer: lexer) {
+                return diagnostic(untypedMessage, at: name.range.lowerBound, in: lexer.bytes, file: file)
+            }
+            return lexer.text(tokens[i].range) == PreviewScanner.macroName && isUnclosed(after: i, in: tokens)
+                ? diagnostic(unclosedMessage, at: tokens[i].range.lowerBound, in: lexer.bytes, file: file) : nil
         }
+    }
+
+    /// Whether the macro's arguments or trailing closure open a bracket that isn't closed, or is closed by another kind.
+    private static func isUnclosed(after macro: Int, in tokens: [SwiftLexeme]) -> Bool {
+        var i = macro + 1
+        if tokens.indices.contains(i), tokens[i].kind == .punctuation(Ascii.openParen) {
+            guard let close = closing(of: i, in: tokens) else { return true }
+            i = close + 1
+        }
+        guard tokens.indices.contains(i), tokens[i].kind == .punctuation(Ascii.openBrace) else { return false }
+        return closing(of: i, in: tokens) == nil
+    }
+
+    private static func closing(of open: Int, in tokens: [SwiftLexeme]) -> Int? {
+        let pairs = [Ascii.openParen: Ascii.closeParen, Ascii.openBrace: Ascii.closeBrace, UInt8(ascii: "["): UInt8(ascii: "]")]
+        var expected: [UInt8] = []
+        for i in open..<tokens.count {
+            guard case .punctuation(let byte) = tokens[i].kind else { continue }
+            if let close = pairs[byte] { expected.append(close); continue }
+            guard pairs.values.contains(byte) else { continue }
+            guard expected.popLast() == byte else { return nil }
+            if expected.isEmpty { return i }
+        }
+        return nil
     }
 
     /// The name declared by the `@State` at `start`, when it has no type and no value.
@@ -51,7 +81,7 @@ public enum MacroTraps {
         return i
     }
 
-    private static func diagnostic(at offset: Int, in bytes: [UInt8], file: String) -> Diagnostic {
+    private static func diagnostic(_ message: String, at offset: Int, in bytes: [UInt8], file: String) -> Diagnostic {
         let lineStart = bytes[..<offset].lastIndex(of: Ascii.newline).map { $0 + 1 } ?? 0
         let line = bytes[..<offset].reduce(1) { $1 == Ascii.newline ? $0 + 1 : $0 }
         return Diagnostic(file: file, line: line, column: offset - lineStart + 1, severity: .error, message: message)

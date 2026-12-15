@@ -22,6 +22,21 @@ import Testing
         #expect(MacroTraps.scan(view(with: declaration), file: "V.swift").isEmpty)
     }
 
+    @Test("flags a #Preview whose brackets aren't closed", arguments: [
+        "#Preview {", "#Preview(\"A\") {\n  Text(\"a\")\n", "#Preview(\"A\"", "#Preview {\n  Text(\"a\"\n}", "#Preview {\n  VStack {\n}\n",
+    ])
+    func flagsUnclosedPreviews(preview: String) {
+        #expect(MacroTraps.scan("import SwiftUI\n" + preview, file: "V.swift").map(\.line) == [2])
+    }
+
+    @Test("leaves other previews to the compiler", arguments: [
+        "#Preview { Tex }", "#Preview", "#Preview(body: { Text(\"a\") })", "#Preview(\"W\", as: .systemSmall) { W() } timeline: { E() }",
+        "#Preview { Text(\"}\") /* { */ }", "// #Preview {", "let s = \"#Preview {\"",
+    ])
+    func leavesClosedPreviews(preview: String) {
+        #expect(MacroTraps.scan("import SwiftUI\n" + preview, file: "V.swift").isEmpty)
+    }
+
     @Test func pointsAtTheName() {
         let found = MacroTraps.scan("import SwiftUI\nstruct V: View {\n  @State private var é, b: Int\n  @State private var tap\n}", file: "V.swift")
         #expect(found.map(\.line) == [4])

@@ -229,6 +229,7 @@ extension PreviewE2E {
 
     // MARK: stress
 
+    private static let otherFile = "Unfinished.swift"
     private struct StressBuild: Encodable { let build: Int; let what: String; let status: String; let reachedCompiler: Bool; let footprintBytes: UInt64? }
     private struct StressResult: Encodable { let builds: [StressBuild]; let compiled: Int; let stoppedBefore: Int; let failedToCompile: Int; let checks: [Check] }
 
@@ -261,8 +262,10 @@ extension PreviewE2E {
         var builds: [StressBuild] = []
         var canLink = true
         let first = UserDefaults.standard.integer(forKey: "stress-from")
+        _ = try workspace.store.addFile(workspace.projectID, name: Self.otherFile)
         for (i, source) in sources.enumerated().dropFirst(first) {
             try workspace.write(source.text, to: Self.file)
+            try workspace.write(source.otherFile ?? "import SwiftUI\n", to: Self.otherFile)
             mark("stress-current", "\(i) \(source.what)")   // what a crash was compiling
             let outcome = await workspace.build(.preview(file: Self.file, index: 0))
             canLink = canLink && otc_link_can_run_again() != 0
@@ -271,6 +274,7 @@ extension PreviewE2E {
                                       footprintBytes: (i + 1) % 10 == 0 ? Memory.snapshot()?.physFootprint : nil))
         }
         try workspace.write(original, to: Self.file)
+        try workspace.write("import SwiftUI\n", to: Self.otherFile)
         let good = await workspace.build(.preview(file: Self.file, index: 0))
         let finished = builds.filter { ["succeeded", "compileFailed"].contains($0.status) }.count
         let compiled = builds.filter(\.reachedCompiler).count
@@ -319,21 +323,48 @@ extension PreviewE2E {
 
 /// Sources cut off the way typing leaves them, all with the first `#Preview` whole so every one reaches the compiler.
 enum PreviewE2ETypos {
-    struct Source { let what: String; let text: String }
+    struct Source { let what: String; let text: String; var otherFile: String? }
+
+    /// Balanced but unfinished, as an editor that closes brackets leaves them.
+    private static let bodies = [
+        "", "Tex", "1", "let x = 1", "print(1)", "Text(\"a\").", "Text(\"a\").fon()", "VStack { Text() }", "if true { }", "return",
+        "let l = UILabel()", "let l = UILabel(); l.text = \"x\"", "let l = UILabel(); return 3", "let l = UILabel(); l.", "@Previewable @State var n = 0",
+        "@Previewable @State var n = 0; n += 1", "@Previewable @State var n: ; Text(\"\\(n)\")", "@Previewable @Sta var n = 0; Text(\"\")",
+    ]
 
     static func sources(from original: String, count: Int) -> [Source] {
         guard let first = PreviewScanner.scan(original).first else { return [] }
         let bytes = Array(original.utf8)
         let start = first.macroRange.upperBound
-        // Half: everything after a point is missing. Half: one line is cut short and the rest of the file follows.
-        return (0..<count).map { i in
-            let offset = start + (bytes.count - start) * (i / 2 + 1) / (count / 2 + 2)
-            if i.isMultiple(of: 2) {
-                return Source(what: "cut at \(offset)", text: String(decoding: bytes[..<offset], as: UTF8.self))
-            }
-            let lineEnd = bytes[offset...].firstIndex(of: UInt8(ascii: "\n")) ?? bytes.count
-            return Source(what: "line cut at \(offset)", text: String(decoding: bytes[..<offset] + bytes[lineEnd...], as: UTF8.self))
+        // One of each: a body in the previewed file; the same in another file, where the macro stays as it is.
+        let unfinished = bodies.flatMap { body -> [Source] in
+            let preview = "\n#Preview(\"Unfinished\") { \(body) }\n"
+            return [Source(what: "here: \(body)", text: original + preview), Source(what: "other file: \(body)", text: original, otherFile: "import SwiftUI" + preview)]
         }
+        // A third: everything after a point is missing. A third: the same with its brackets closed.
+        // A third: one line is cut short and the rest of the file follows.
+        let cuts = (0..<max(0, count - unfinished.count)).map { i -> Source in
+            let offset = start + (bytes.count - start) * (i + 1) / (count + 2)
+            let head = String(decoding: bytes[..<offset], as: UTF8.self)
+            switch i % 3 {
+            case 0: return Source(what: "cut at \(offset)", text: head)
+            case 1: return Source(what: "cut and closed at \(offset)", text: head + closers(for: head))
+            default:
+                let lineEnd = bytes[offset...].firstIndex(of: UInt8(ascii: "\n")) ?? bytes.count
+                return Source(what: "line cut at \(offset)", text: String(decoding: bytes[..<offset] + bytes[lineEnd...], as: UTF8.self))
+            }
+        }
+        return unfinished + cuts
+    }
+
+    /// Good enough for the sample: it doesn't look inside strings, whose brackets are balanced there.
+    private static func closers(for text: String) -> String {
+        let pairs: [Character: Character] = ["(": ")", "[": "]", "{": "}"]
+        let open = text.reduce(into: [Character]()) { stack, c in
+            if let close = pairs[c] { stack.append(close) } else if c == stack.last { stack.removeLast() }
+        }
+        let quote = text.split(separator: "\n", omittingEmptySubsequences: false).last.map { $0.count { $0 == "\"" } % 2 == 1 } ?? false
+        return (quote ? "\"" : "") + String(open.reversed())
     }
 }
 
