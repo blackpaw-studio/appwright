@@ -87,12 +87,7 @@ final class ProjectBuildModel {
     }
 
     /// Same monotonic counter the Lab uses (`guestBuildNumber`), so CFBundleVersion never repeats.
-    nonisolated static func persistentBuildNumber() -> Int {
-        let defaults = UserDefaults.standard
-        let next = defaults.integer(forKey: "guestBuildNumber") + 1
-        defaults.set(next, forKey: "guestBuildNumber")
-        return next
-    }
+    nonisolated static func persistentBuildNumber() -> Int { BuildCounter.app.next() }
 
     // MARK: Intents
 
