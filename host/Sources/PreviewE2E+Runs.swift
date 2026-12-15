@@ -253,11 +253,16 @@ extension PreviewE2E {
     """
 
     /// `-stress-builds <n>` overrides the count; `-stress-from <i>` starts at a later source, to go on after a crash.
+    /// `-stress-samples <a,b>` cuts up these files of Samples/ instead, behind a preview that stays whole.
     func runStress() async throws {
         let requested = UserDefaults.standard.integer(forKey: "stress-builds")
         let count = requested > 0 ? requested : 100
         let workspace = try PreviewE2EWorkspace()
-        let original = try workspace.text(of: Self.file) + Self.stressMacros
+        let samples = UserDefaults.standard.string(forKey: "stress-samples")?.split(separator: ",").map(String.init) ?? []
+        let folder = BuildPaths.live().resources.appendingPathComponent("Samples")
+        let whole = try workspace.text(of: Self.file) + Self.stressMacros
+        let original = samples.isEmpty ? whole
+            : try "import SwiftUI\n#Preview { Text(\"whole\") }\n" + samples.map { try String(contentsOf: folder.appendingPathComponent($0), encoding: .utf8) }.joined(separator: "\n")
         let sources = PreviewE2ETypos.sources(from: original, count: count)
         var builds: [StressBuild] = []
         var canLink = true
@@ -273,7 +278,7 @@ extension PreviewE2E {
                                       reachedCompiler: outcome.phases.contains { $0.phase == .frontend },
                                       footprintBytes: (i + 1) % 10 == 0 ? Memory.snapshot()?.physFootprint : nil))
         }
-        try workspace.write(original, to: Self.file)
+        try workspace.write(whole, to: Self.file)
         try workspace.write("import SwiftUI\n", to: Self.otherFile)
         let good = await workspace.build(.preview(file: Self.file, index: 0))
         let finished = builds.filter { ["succeeded", "compileFailed"].contains($0.status) }.count

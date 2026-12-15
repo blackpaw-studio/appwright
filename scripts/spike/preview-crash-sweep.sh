@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Every host crash among N half-typed preview builds, not just the first: restarts the host after each one and goes on.
-# usage: preview-crash-sweep.sh [builds]   (needs the sim app installed and booted, see sim-preview-e2e.sh)
+# usage: preview-crash-sweep.sh [builds] [samples]   samples: files of samples/ to cut up instead of the previews sample,
+# comma separated (needs the sim app installed and booted, see sim-preview-e2e.sh)
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 UDID=$(cat "$ROOT/work/sim-udid"); BUNDLE=studio.blackpaw.appwright
-COUNT=${1:-600}; FROM=0; CRASHES=0
+COUNT=${1:-600}; SAMPLES=${2:-}; FROM=0; CRASHES=0
 OUT="$ROOT/work/dist/sim-guests/previews/crash-sweep"
 APP=${APP:-$ROOT/work/build/dd/Build/Products/Debug-iphonesimulator/Appwright.app}
 REPORTS="$HOME/Library/Logs/DiagnosticReports"
@@ -14,7 +15,7 @@ results="$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)/Documents/prev
 while [ "$FROM" -lt "$COUNT" ]; do
   rm -rf "$results"
   touch "$OUT/started"
-  pid=$(xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE" -preview-e2e stress -stress-builds "$COUNT" -stress-from "$FROM" | awk '{print $NF}')
+  pid=$(xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE" -preview-e2e stress -stress-builds "$COUNT" -stress-from "$FROM" ${SAMPLES:+-stress-samples "$SAMPLES"} | awk '{print $NF}')
   while kill -0 "$pid" 2>/dev/null && [ ! -f "$results/DONE" ]; do sleep 1; done
   [ ! -f "$results/DONE" ] || { cp "$results/stress.json" "$OUT/"; break; }
   current=$(cat "$results/stress-current")
