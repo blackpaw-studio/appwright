@@ -27,6 +27,9 @@ struct GuestLaunchReport: Equatable, Sendable {
     let record: GuestLaunchRecord
 }
 
+/// Where a launch's guest is shown: the full-screen cover, or inside a container the caller puts on screen itself.
+enum GuestPresentationTarget: Equatable, Sendable { case cover, inline }
+
 /// Runs one guest at a time: preflight → install → sign → launch in the runtime, driven by `GuestSession`.
 /// Build & Run and the agent's success launch share it. Writes each launch to the run's `result.json`
 /// (`launch`) and `log.txt` (`launch:` lines), scrubbed of certificate material.
@@ -44,6 +47,10 @@ final class GuestLauncher {
     private(set) var runningProjectID: UUID?
     private(set) var lastExit: GuestExit?
     private(set) var isShowingGuest = false
+    /// Where the latest launch's guest belongs. The cover presenter acts only on `.cover`.
+    private(set) var presentation = GuestPresentationTarget.cover
+    /// Whether the full-screen cover should be up.
+    var wantsCover: Bool { isShowingGuest && presentation == .cover }
     /// Whether a guest cover is actually on screen (reported by the cover view), as opposed to `isShowingGuest`,
     /// which only says one should be: SwiftUI can refuse a presentation, e.g. while a sheet is open.
     private(set) var isCoverOnScreen = false
@@ -222,11 +229,12 @@ final class GuestLauncher {
     func launch(guest: GuestPackage, projectID: UUID, runDirectory: URL,
                 editStartedAt: ContinuousClock.Instant?, shotAtMs: Int? = nil,
                 agentCheck: GuestAgentCheck? = nil, testRun: GuestTestRun? = nil,
+                presentation: GuestPresentationTarget = .cover,
                 onStarted: (@Sendable () -> Void)? = nil) async -> GuestLaunchRecord {
         let root = installRoot
         let request = LaunchRequest(source: .build, projectID: projectID, bundleId: guest.bundleId, build: guest.buildNumber,
                                     runDirectory: runDirectory, editStartedAt: editStartedAt, tapStartedAt: nil, shotAtMs: shotAtMs,
-                                    agentCheck: agentCheck, testRun: testRun, onStarted: onStarted)
+                                    agentCheck: agentCheck, testRun: testRun, presentation: presentation, onStarted: onStarted)
         return await run(request) {
             do {
                 let installed = try GuestInstaller(root: root)
@@ -399,6 +407,7 @@ final class GuestLauncher {
         var agentCheck: GuestAgentCheck? = nil
         /// See `GuestLaunchSpec.testRun`.
         var testRun: GuestTestRun? = nil
+        var presentation = GuestPresentationTarget.cover
         /// See `Context.onStarted`.
         var onStarted: (@Sendable () -> Void)? = nil
         /// Told the launch's ID as soon as it has one, so its owner can stop exactly this launch (`stopLaunch`).
@@ -445,6 +454,7 @@ final class GuestLauncher {
         context = Context(generation: launchID, record: record, log: log, projectID: request.projectID,
                           runDirectory: request.runDirectory, editStartedAt: request.editStartedAt, tapStartedAt: request.tapStartedAt,
                           onStarted: request.onStarted)
+        presentation = request.presentation
         // `fail` needs the context, so this is the first point it can run. Before any install or sign.
         if claims.isRemoving(request.projectID) { return fail(launchID, .launchFailed, Self.beingDeletedMessage) }
         if waited == .timedOut { return abandon(launchID, "The previous app did not exit. Try again in a moment.") }
@@ -787,8 +797,10 @@ final class GuestLauncher {
         switch session {
         case .running(let guest) where !guest.shown && guest.hasStarted && !runtime.isRunning:
             apply(.exited(build: guest.build))
+            controllers[guest.build] = nil   // its exit event won't come: off screen, the scene has no delegate
         case .replacing(let old, _) where old.hasStarted && !runtime.isRunning:
             apply(.exited(build: old.build))
+            controllers[old.build] = nil
         default:
             break
         }

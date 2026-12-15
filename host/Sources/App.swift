@@ -113,6 +113,8 @@ struct OnDeviceSwiftApp: App {
                 // Scripted spike/Gate 0 runs (sim-run.sh, sim-gate0.sh) still boot straight into the Lab.
                 if Self.isLabLaunch(DebugLaunch.arguments) {
                     ContentView()
+                } else if Self.isPreviewE2E(DebugLaunch.arguments) {
+                    Self.previewE2E
                 } else if Self.isActivityGallery(DebugLaunch.arguments) {
                     Self.activityGallery
                 } else if let stage = Self.liveProgressStage(DebugLaunch.arguments) {
@@ -131,6 +133,21 @@ struct OnDeviceSwiftApp: App {
             // A .p12 or .pfx file goes to the same password prompt as Settings' "Import from file".
             .onOpenURL { if !router.handle($0) && !runLinks.handle($0) && !incomingP12.handle($0) { runtime.handleOpenURL($0) } }
         }
+    }
+
+    /// `-preview-e2e` runs the live previews spike on its own screen (DEBUG only).
+    static func isPreviewE2E(_ args: [String]) -> Bool {
+        #if DEBUG
+        PreviewE2E.fromLaunchArguments(args) != nil
+        #else
+        false
+        #endif
+    }
+
+    @ViewBuilder static var previewE2E: some View {
+        #if DEBUG
+        if let scenario = PreviewE2E.fromLaunchArguments(DebugLaunch.arguments) { PreviewE2EView(scenario: scenario) }
+        #endif
     }
 
     /// `-ui-demo agent-activity` draws the Live Activity layouts instead of the app (DEBUG only).

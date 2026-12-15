@@ -1,0 +1,43 @@
+#if DEBUG
+import EditRunKit
+import SwiftUI
+
+/// Where the scenario shows an inline guest, standing in for Phase 1's pane (iPad) and sheet (iPhone).
+@MainActor @Observable
+final class PreviewE2EHarness {
+    enum Host { case none, pane, sheet }
+
+    static let paneOrigin = CGPoint(x: 20, y: 80)
+
+    var host = Host.none
+    var paneSize = CGSize(width: 300, height: 380)
+    var detent = PresentationDetent.medium
+}
+
+struct PreviewE2EHarnessView: View {
+    @Bindable var harness: PreviewE2EHarness
+    let launcher: GuestLauncher
+
+    private var guest: UIViewController? { launcher.presentation == .inline ? launcher.guestController : nil }
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Color(.secondarySystemBackground)
+            if harness.host == .pane, let guest {
+                GuestContainer(guest: guest)
+                    .frame(width: harness.paneSize.width, height: harness.paneSize.height)
+                    .clipped()
+                    .offset(x: PreviewE2EHarness.paneOrigin.x, y: PreviewE2EHarness.paneOrigin.y)
+            }
+        }
+        .ignoresSafeArea()
+        .sheet(isPresented: .init(get: { harness.host == .sheet }, set: { if !$0 { harness.host = .none } })) {
+            Group {
+                if let guest { GuestContainer(guest: guest).ignoresSafeArea() } else { Color.clear }
+            }
+            .presentationDetents([.medium, .large], selection: $harness.detent)
+            .presentationBackgroundInteraction(.enabled)
+        }
+    }
+}
+#endif

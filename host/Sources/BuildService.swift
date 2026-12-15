@@ -129,8 +129,8 @@ actor BuildService {
                 continuation.resume(returning: outcome)
             }
         }
-        // LastBuild (and the project's "Built #N" line) describes the app; a tests build leaves it alone.
-        if !mode.isTests { pipeline.recordLastBuild(outcome) }
+        // LastBuild (and the project's "Built #N" line) describes the app; tests and preview builds leave it alone.
+        if mode.recordsLastBuild { pipeline.recordLastBuild(outcome) }
         return outcome
     }
 }
@@ -151,10 +151,10 @@ struct BuildPipeline: Sendable {
     private static let alwaysReserved: Set<String> = ["Swift", "SwiftUI", "Foundation", "UIKit", "Combine", "Darwin",
                                                        "Dispatch", "Observation", "CoreGraphics", "Builtin", "main"]
 
-    static func early(_ status: BuildStatus, _ message: String, projectID: UUID, buildNumber: Int,
-                      module: String = "", footprint: UInt64 = 0) -> BuildOutcome {
+    static func early(_ status: BuildStatus, _ message: String?, projectID: UUID, buildNumber: Int,
+                      module: String = "", footprint: UInt64 = 0, diagnostics: [Diagnostic] = []) -> BuildOutcome {
         BuildOutcome(status: status, message: message, projectID: projectID, moduleName: module,
-                     buildNumber: buildNumber, phases: [], diagnostics: [], guest: nil,
+                     buildNumber: buildNumber, phases: [], diagnostics: diagnostics, guest: nil,
                      footprintBeforeBytes: footprint, footprintAfterBytes: footprint, runIndexInProcess: 0, runDirectory: nil)
     }
 
@@ -202,18 +202,31 @@ struct BuildPipeline: Sendable {
         let echo: @Sendable (String) -> Void = log
 
         let sources: [URL]
+        var rewritten: (file: String, rewrite: PreviewRewrite)?
         do {
             try fm.createDirectory(at: runDir, withIntermediateDirectories: true)
             fm.createFile(atPath: logURL.path, contents: nil)
             try? fm.removeItem(at: work)
             try fm.createDirectory(at: work, withIntermediateDirectories: true)
-            var snapshot = try store.snapshotSources(of: projectID, to: snapshotDir, mode: mode)
+            var snapshot: [URL]
+            if case .preview(let file, let index) = mode {
+                let preview = try store.snapshotPreview(of: projectID, to: snapshotDir, file: file, index: index)
+                snapshot = preview.urls
+                rewritten = (file, preview.rewrite)
+            } else {
+                snapshot = try store.snapshotSources(of: projectID, to: snapshotDir, mode: mode)
+            }
             if mode.isTests {
                 let main = snapshotDir.appendingPathComponent(BuildMode.testMainFileName)
                 try GuestTestMain.source().write(to: main, atomically: true, encoding: .utf8)
                 snapshot.append(main)
             }
             sources = snapshot
+        } catch PreviewSnapshotError.halfTyped(let errors) {
+            // Previews build half-typed code unasked, so code that would take this process down never reaches the compiler.
+            log("\(errors.count) error(s) found before compiling")
+            return Self.early(.compileFailed, nil, projectID: projectID, buildNumber: buildNumber, module: module,
+                              footprint: footprintBefore, diagnostics: errors)
         } catch {
             return fail(.setupFailed, "Snapshot failed: \(error.localizedDescription)", module: module)
         }
@@ -241,8 +254,8 @@ struct BuildPipeline: Sendable {
             },
             salt: digestSalt(module: module, bundleID: project.bundleID, args: frontendArgs + linkArgs)
                 + (plan.isEmpty ? [] : ["packages"] + plan.digestSalt))
-        // A tests build never reuses, and never leaves its executable for an app build to reuse.
-        let reuse = mode.isTests ? .compile : BuildReuse.decide(digest: digest, last: try? store.lastBuild(projectID), projectDirectory: projectDir,
+        // Tests and preview builds never reuse, and never leave their executable for an app build to reuse.
+        let reuse = !mode.mayReuseExecutable ? .compile : BuildReuse.decide(digest: digest, last: try? store.lastBuild(projectID), projectDirectory: projectDir,
                                       executableExists: { fm.fileExists(atPath: $0.path) })
 
         echo("build #\(buildNumber) \(project.name) → module \(module) (run \(runIndex) in this process)")
@@ -297,6 +310,7 @@ struct BuildPipeline: Sendable {
             let frontendLog = (try? String(contentsOf: logURL, encoding: .utf8)) ?? ""
             diagnostics = DiagnosticsParser.parse(log: frontendLog, snapshotDir: snapshotDir.path)
             if mode.isTests { diagnostics = TestsRules.mapDiagnostics(diagnostics) }
+            if let rewritten { diagnostics = rewritten.rewrite.mapDiagnostics(diagnostics, file: rewritten.file) }
             if frontend.exitCode != 0 || diagnostics.contains(where: { $0.severity == .error }) {
                 status = .compileFailed
                 if !diagnostics.contains(where: { $0.severity == .error }) {
@@ -319,7 +333,7 @@ struct BuildPipeline: Sendable {
                 if link.exitCode != 0 {
                     status = otc_link_can_run_again() == 0 ? .needsRestart : .linkFailed
                     message = status == .needsRestart ? Self.relinkMessage : "Link failed (code \(link.exitCode)). See log.txt."
-                } else if !mode.isTests {
+                } else if mode.mayReuseExecutable {
                     executablePath = keepExecutable(work.appendingPathComponent("out"), named: module, in: projectDir)
                 }
             }
@@ -332,8 +346,8 @@ struct BuildPipeline: Sendable {
                 try? fm.removeItem(at: runDir.appendingPathComponent(name))
                 try? fm.copyItem(at: work.appendingPathComponent(name), to: runDir.appendingPathComponent(name))
             }
-            // A tests build installs in its own slot, never over the user's app (BuildMode.testsBundleID).
-            let spec = GuestSpec(name: module, bundleId: mode.isTests ? BuildMode.testsBundleID(for: project.bundleID) : project.bundleID,
+            // Tests and previews install in their own slots, never over the user's app.
+            let spec = GuestSpec(name: module, bundleId: mode.bundleID(for: project.bundleID),
                                  displayName: "\(project.displayName) #\(buildNumber)", buildNumber: buildNumber, target: target, minOS: env.minOS)
             let packaged = BuildPhaseTimer.measure {
                 Result {

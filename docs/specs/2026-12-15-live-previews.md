@@ -12,6 +12,13 @@ The only way to see UI today is a full Build & Run, which takes over the screen.
 - **The preview replaces the running app.** One guest at a time. Opening the preview stops the running app, and closing the preview doesn't relaunch it.
 - **Auto-refresh after typing, with a pause toggle.** About 1.5 s after the last keystroke the preview rebuilds and relaunches, so its state resets. There is no hot reload. A pause toggle in the pane stops auto-refresh so you can keep interacting with the current preview.
 
+## Decisions at GO (Evan, 2026-12-15)
+
+- **Preview builds define `DEBUG`**, so previews inside `#if DEBUG` work.
+- **The preview pauses while the agent works.** It refreshes once, at the end of the agent's turn.
+- **No black gap on relaunch.** A snapshot of the old preview stays up until the new one has drawn.
+- **After a host crash,** the editor text is saved and previews start paused.
+
 ## Phase 0: feasibility spike (GO/NO-GO)
 
 The spike answers these in order and stops at the first hard NO. Results go in `docs/history/SPIKE-live-previews.md`.
@@ -56,3 +63,7 @@ Steps 1, 3 and 4 are proven on the simulator first. Step 2 is proven in the simu
 ## Out of scope
 
 Hot reload or state preservation across edits; preview traits (orientation, size-that-fits, color scheme); device-size or device-frame picker; multiple previews shown at once; previews in other files than the open one; static-snapshot fallback (see NO-GO); agent preview tools.
+
+## Follow-ups
+
+- **Hot-reload spike**, queued after Phase 0. Build with `-enable-implicit-dynamic`, compile each edit into a signed `@_dynamicReplacement` dylib, and `dlopen` it into the live guest, so `@State` survives an edit. Apple's private preview frameworks are ruled out: they need JIT or private entitlements.

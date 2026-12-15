@@ -82,11 +82,17 @@ protocol GuestRuntime: AnyObject {
 }
 
 enum GuestRuntimeFactory {
+    static let embeddedRuntimeFlag = "-embedded-runtime"
+
     @MainActor static func live() -> any GuestRuntime {
         #if targetEnvironment(simulator)
-        StubGuestRuntime()
+        #if DEBUG
+        // Live previews spike: the real LiveProcess runtime on the simulator, with the guest signed ad hoc.
+        if DebugLaunch.contains(embeddedRuntimeFlag) { return LCRuntimeBridge() }
+        #endif
+        return StubGuestRuntime()
         #else
-        LCRuntimeBridge()
+        return LCRuntimeBridge()
         #endif
     }
 }

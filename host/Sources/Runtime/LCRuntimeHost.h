@@ -10,6 +10,10 @@ NS_ASSUME_NONNULL_BEGIN
 + (void)prepareHostWithURLScheme:(NSString *)urlScheme;
 /// `checkCodeSignature` on `executablePath`: whether the kernel accepts the current signature.
 + (BOOL)checkCodeSignatureAtPath:(NSString *)executablePath;
+#if TARGET_OS_SIMULATOR
+/// Re-signs `executablePath` ad hoc with ZSign (live previews spike, simulator only).
++ (BOOL)adhocSignAtPath:(NSString *)executablePath;
+#endif
 @end
 
 /// Hosts one guest: starts it in our LiveProcess extension and shows its scene full size.

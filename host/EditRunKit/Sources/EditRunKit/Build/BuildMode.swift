@@ -2,31 +2,62 @@ import Foundation
 
 /// What a build produces. `.tests` compiles the project's `Tests/` folder into the app module and links Swift Testing;
 /// the generated `main` then runs the tests when the launch sets `OSW_TEST_EVENTS`, and the app otherwise.
+/// `.preview` compiles the app with one `#Preview` as the root of its scene (`GuestPreviewMain`).
 public enum BuildMode: Equatable, Sendable {
     case app
     /// Which tests run is chosen at launch (`OSW_TEST_FILTER`), so one tests build serves every filter.
     case tests
+    /// The `index`th `#Preview` of `file` (a project file name), counted as `PreviewScanner` does.
+    case preview(file: String, index: Int)
 
     public static let testsFolder = "Tests"
     /// What the app's own entry point (`@main` or top-level code) is renamed to in a tests build.
     public static let appEntryPoint = "__appwright_app_main"
     public static let testMainFileName = "__AppwrightTestMain.swift"
+    public static let previewMainFileName = "__AppwrightPreviewMain.swift"
     /// Env vars the generated main reads: where to write the JSONL event stream, and an optional filter naming one test
     /// or suite (a name, never a regex: see `GuestTestMain.filterPattern(for:)`).
     public static let eventsEnvironmentKey = "OSW_TEST_EVENTS"
     public static let filterEnvironmentKey = "OSW_TEST_FILTER"
 
     public var isTests: Bool { self == .tests }
+    /// A generated `main` takes the app's place, so the app's own entry point is renamed out of its way.
+    public var renamesEntryPoint: Bool { self != .app }
+    /// LastBuild, and the project's "Built #N" line, describe the app alone.
+    public var recordsLastBuild: Bool { self == .app }
+    /// Whether the build may reuse the last build's executable and leave its own for the next one. Only app builds share one.
+    public var mayReuseExecutable: Bool { self == .app }
+
+    /// Where this build installs. Tests and previews have their own slots (and data containers), so they never replace
+    /// the user's app or touch its data.
+    public func bundleID(for appID: String) -> String {
+        switch self {
+        case .app: appID
+        case .tests: Self.testsBundleID(for: appID)
+        case .preview: Self.previewBundleID(for: appID)
+        }
+    }
+
     /// The tests guest installs in its own slot (and data container), so a test run never replaces the user's app or
     /// touches its data.
     public static let testsBundleSuffix = ".appwright-tests"
     public static func testsBundleID(for appID: String) -> String { appID + testsBundleSuffix }
+    public static let previewBundleSuffix = ".appwright-preview"
+    public static func previewBundleID(for appID: String) -> String { appID + previewBundleSuffix }
     public static func isTestsBundleID(_ bundleID: String) -> Bool { bundleID.hasSuffix(testsBundleSuffix) }
 
     /// Whether `source` belongs only to a tests build: anything under `Tests/`, and the generated main.
     static func isTestOnly(_ source: URL) -> Bool {
         source.lastPathComponent == testMainFileName || source.deletingLastPathComponent().lastPathComponent == testsFolder
     }
+
+    /// Whether this build compiles `source`.
+    func compiles(_ source: URL) -> Bool {
+        if source.lastPathComponent == Self.previewMainFileName { return isPreview }
+        return isTests || !Self.isTestOnly(source)
+    }
+
+    private var isPreview: Bool { if case .preview = self { true } else { false } }
 }
 
 /// The `main` a tests build adds. Spike: Swift Testing's ABI v0 entry point is SPI and changes between releases, so it is

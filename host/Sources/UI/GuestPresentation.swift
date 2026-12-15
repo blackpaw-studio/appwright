@@ -25,7 +25,7 @@ private struct GuestPresentation: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onChange(of: launcher.isShowingGuest, initial: true) { presenter.sync() }
+            .onChange(of: launcher.wantsCover, initial: true) { presenter.sync() }
             .onAppear {
                 presenter.startObserving()
                 launcher.rebuild = { [launcher, store, builder] in Self.rebuild(launcher, store, builder) }
@@ -49,7 +49,7 @@ private struct GuestPresentation: ViewModifier {
 
 /// Presents the guest cover with UIKit on the topmost view controller. SwiftUI's `fullScreenCover` is refused
 /// while a sheet is open (Status, Settings, the agent chat), which left a launched guest unreachable; UIKit can
-/// present over whatever is on screen. Keeps the cover in step with `launcher.isShowingGuest`.
+/// present over whatever is on screen. Keeps the cover in step with `launcher.wantsCover`; an inline guest never gets one.
 @MainActor
 final class GuestCoverPresenter {
     static let retryInterval: Duration = .milliseconds(30)
@@ -68,7 +68,7 @@ final class GuestCoverPresenter {
 
     init(launcher: GuestLauncher) { self.launcher = launcher }
 
-    /// Follows `launcher.isShowingGuest` through Observation, not through a view's `onChange`: while the cover is up
+    /// Follows `launcher.wantsCover` through Observation, not through a view's `onChange`: while the cover is up
     /// the root view is off screen, and a `TabView` root doesn't process SwiftUI updates then, so a Back would never
     /// reach `sync` and the cover would stay.
     func startObserving() {
@@ -79,7 +79,7 @@ final class GuestCoverPresenter {
 
     private func observe() {
         withObservationTracking {
-            _ = launcher.isShowingGuest
+            _ = launcher.wantsCover
         } onChange: { [weak self] in
             // Fires before the value changes; sync once it has.
             Task { @MainActor [weak self] in
@@ -92,7 +92,7 @@ final class GuestCoverPresenter {
     /// Idempotent: moves the screen toward what the launcher wants, one transition at a time.
     func sync() {
         guard !isTransitioning else { return }
-        switch (launcher.isShowingGuest, cover) {
+        switch (launcher.wantsCover, cover) {
         case (true, nil): present()
         case (false, let cover?): dismiss(cover)
         default: break

@@ -69,13 +69,14 @@ public enum BuildArgs {
     public static func frontend(sources: [URL], moduleName: String, env: BuildEnvironment,
                                 output: String, importPaths: [String] = [], extraFlags: [String] = [],
                                 settings: BuildSettings = .default, mode: BuildMode = .app) throws -> [String] {
-        let sources = mode.isTests ? sources : sources.filter { !BuildMode.isTestOnly($0) }
+        let sources = sources.filter(mode.compiles)
         guard !sources.isEmpty else { throw BuildArgsError.noSources }
-        var testFlags: [String] = []
+        var modeFlags: [String] = []
         if mode.isTests {
             guard let testing = env.testingFrameworksPath else { throw BuildArgsError.testingUnavailable }
-            testFlags = ["-F", testing, "-entry-point-function-name", BuildMode.appEntryPoint]
+            modeFlags = ["-F", testing]
         }
+        if mode.renamesEntryPoint { modeFlags += ["-entry-point-function-name", BuildMode.appEntryPoint] }
         var args = ["-c"] + sources.map(\.path)
         args += ["-target", env.triple, "-sdk", env.sdk, "-resource-dir", env.resourceDir,
                  "-module-name", moduleName, settings.optimization == .release ? "-O" : "-Onone",
@@ -91,7 +92,7 @@ public enum BuildArgs {
             args.append("-parse-as-library")
         }
         args += importPaths.flatMap { ["-I", $0] }
-        args += extraFlags + testFlags
+        args += extraFlags + modeFlags
         args += ["-in-process-plugin-server-path", env.pluginServerPath, "-plugin-path", env.pluginPath]
         args += ["-o", output]
         return args
