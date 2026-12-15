@@ -1,7 +1,8 @@
 /// Half-typed code that crashes the compiler or a macro plugin instead of getting an error. Both run inside this
 /// process, so the app would go down with them; it has to be caught before the compiler sees the code.
 ///
-/// Known, from `scripts/spike/preview-crash-sweep.sh`. Neither ever compiles, so this reports the compiler's own error:
+/// Known, from `scripts/spike/preview-crash-sweep.sh`. Neither compiles in normal code, so this reports the compiler's own error. Accepted false positives: the scan ignores
+/// `#if`, so a trapped form inside an inactive branch is still refused, as is a project-defined non-generic `State` wrapper.
 /// - SwiftUI's `@State` on a variable with neither a type nor a value (`@State var name`) traps in Apple's plugin.
 /// - A `#Preview` whose brackets aren't closed can't be rewritten, and the compiler dereferences null resolving the macro.
 public enum MacroTraps {
