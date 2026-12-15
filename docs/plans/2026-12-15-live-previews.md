@@ -263,7 +263,7 @@ Orchestrator dispatches it. Check load first and defer full runs above about 30.
 - "Agent works" includes waiting for an answer, because the editor is locked then too. It also includes an agent running in another project.
 - "After a host crash" means a crash during a preview build.
 
-### Open questions for Evan
+### Open questions for Evan (all answered 2026-12-15: recommendations accepted)
 1. **The agent's turn ends by launching the app, with a preview open. Which wins?** Recommended: skip the app launch and refresh the preview. Blocks step 5.
 2. **iPhone: what happens to the preview sheet when another sheet opens, such as the agent?** Recommended: it hides and comes back afterwards, with the session and pause kept. Blocks step 6.
 3. **iPhone: where do a failed preview's errors show?** Recommended: list them inside the sheet; tapping one jumps the editor to the line. Blocks step 6.
