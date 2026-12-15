@@ -11,7 +11,14 @@ final class LCRuntimeBridge: GuestRuntime {
 
     var extensionBundleId: String? { LCUtils.liveProcessBundleIdentifier() }
     var isRunning: Bool { host?.isRunning ?? false }
-    var requiresCertificate: Bool { true }
+    /// The simulator signs ad hoc, so it needs none.
+    var requiresCertificate: Bool {
+        #if targetEnvironment(simulator)
+        false
+        #else
+        true
+        #endif
+    }
     var kind: GuestLaunchRecord.Runtime { .embedded }
 
     /// `getCertTeamId` answers nil for every failure, so the cause is recovered here: ZSign's `ZSigner` class exists
@@ -40,10 +47,18 @@ final class LCRuntimeBridge: GuestRuntime {
                 continuation.resume(returning: success ? nil : (message ?? "signing failed"))
             }, progressHandler: { _ in }, forceSign: force)
         }
+        #if targetEnvironment(simulator)
+        // Without a certificate LiveContainer only patches the executable, which breaks the linker's ad hoc signature.
+        // The simulator accepts any ad hoc one, and has no certificate chain for `checkCodeSignature` to judge.
+        let adhoc = error ?? (ODSLCRuntime.adhocSign(atPath: Self.executablePath(of: guest)) ? nil : "ad hoc signing failed")
+        return GuestSignOutcome(error: adhoc, signMilliseconds: Self.ms(start.duration(to: clock.now)),
+                                signatureValid: adhoc == nil, verifyMilliseconds: 0)
+        #else
         let signed = clock.now
         let valid = ODSLCRuntime.checkCodeSignature(atPath: Self.executablePath(of: guest))
         return GuestSignOutcome(error: error, signMilliseconds: Self.ms(start.duration(to: signed)),
                                 signatureValid: valid, verifyMilliseconds: Self.ms(signed.duration(to: clock.now)))
+        #endif
     }
 
     func launch(_ spec: GuestLaunchSpec, onEvent: @escaping @MainActor (GuestEvent) -> Void) -> UIViewController {

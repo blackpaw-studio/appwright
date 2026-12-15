@@ -1,6 +1,8 @@
 #import "LCRuntimeHost.h"
 #import "AppSceneViewController.h"
 #import "LCMachOUtils.h"
+#import "../../../vendor/LiveContainer/ZSign/zsigner.h"
+#include <dlfcn.h>
 #include <signal.h>
 #include <stdlib.h>
 
@@ -25,6 +27,18 @@ extern NSBundle *lcMainBundle;
 + (BOOL)checkCodeSignatureAtPath:(NSString *)executablePath {
     return checkCodeSignature(executablePath.fileSystemRepresentation);
 }
+
+#if TARGET_OS_SIMULATOR
++ (BOOL)adhocSignAtPath:(NSString *)executablePath {
+    // ZSign is loaded on demand, as LCUtils does.
+    if (!dlopen("@executable_path/Frameworks/ZSign.dylib", RTLD_GLOBAL)) {
+        NSLog(@"[preview] ZSign: %s", dlerror());
+        return NO;
+    }
+    return [NSClassFromString(@"ZSigner") adhocSignMachOAtPath:executablePath bundleId:executablePath.lastPathComponent
+                                               entitlementData:[NSData data]];
+}
+#endif
 
 @end
 
