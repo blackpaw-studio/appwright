@@ -72,7 +72,15 @@ final class BadgeLabel: UILabel {
     .onChange(of: text) { print("PREVIEW-E2E typed \(text)") }
 }
 
+/// The whole scene's size, safe area included.
+private func layoutText(_ proxy: GeometryProxy) -> String {
+    let insets = proxy.safeAreaInsets
+    let width = proxy.size.width + insets.leading + insets.trailing, height = proxy.size.height + insets.top + insets.bottom
+    return "\(Int(width.rounded()))x\(Int(height.rounded())) safe \(Int(insets.top.rounded())) \(Int(insets.bottom.rounded()))"
+}
+
 #Preview("Layout") {
+    @Previewable @Environment(\.colorScheme) var scheme
     @Previewable @State var taps = 0
     @Previewable @State var text = ""
     VStack(spacing: 20) {
@@ -92,10 +100,11 @@ final class BadgeLabel: UILabel {
     .background {
         GeometryReader { proxy in
             Color.yellow.opacity(0.3)
-                .onChange(of: "\(Int(proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing))x\(Int(proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom)) safe \(Int(proxy.safeAreaInsets.top)) \(Int(proxy.safeAreaInsets.bottom))", initial: true) { _, new in
+                .onChange(of: layoutText(proxy), initial: true) { _, new in
                     print("PREVIEW-E2E layout \(new)")
                 }
         }
     }
     .border(.red)
+    .onChange(of: scheme, initial: true) { _, new in print("PREVIEW-E2E scheme \(new == .dark ? "dark" : "light")") }
 }

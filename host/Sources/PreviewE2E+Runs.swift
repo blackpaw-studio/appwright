@@ -65,6 +65,14 @@ extension PreviewE2E {
             check("\(name): guest lays out to its container", reported, lastLayout() ?? "nothing printed")
         }
 
+        /// The host's appearance reaches the guest (the script flips the simulator's when it sees the marker).
+        func checkAppearance(_ name: String, _ scheme: String) async {
+            guard isEmbedded else { return }
+            mark("appearance", scheme + "\n")
+            func lastScheme() -> String? { Self.guestLog(launcher).split(separator: "\n").last { $0.contains("PREVIEW-E2E scheme") }.map(String.init) }
+            check("\(name): the guest follows the host to \(scheme)", await Self.wait { lastScheme()?.hasSuffix(scheme) == true }, lastScheme() ?? "nothing printed")
+        }
+
         let (preview, previewRun) = try Self.built(await workspace.build(.preview(file: Self.file, index: Self.index(named: "Layout", in: workspace))))
         let (app, appRun) = try Self.built(await workspace.build(.app))
 
@@ -78,6 +86,8 @@ extension PreviewE2E {
         mark("shot-pane"); try? await Task.sleep(for: .seconds(2))
         if isEmbedded { await checkInput(launcher, check: check) }
 
+        await checkAppearance("pane", "dark")
+
         harness.paneSize = CGSize(width: 220, height: 520)
         await checkSize("pane after a resize") { harness.paneSize }
         mark("shot-pane-resized"); try? await Task.sleep(for: .seconds(2))
@@ -89,6 +99,7 @@ extension PreviewE2E {
         check("the guest moves into the sheet", sheetShown, medium.map(Self.text) ?? "-")
         await checkSize("sheet, medium") { containerSize() }
         mark("shot-sheet-medium"); try? await Task.sleep(for: .seconds(2))
+        await checkAppearance("after moving to the sheet", "light")
         harness.detent = .large
         let grew = await Self.wait { (containerSize()?.height ?? 0) > (medium?.height ?? .infinity) + 50 }
         check("a larger detent gives a taller container", grew, containerSize().map(Self.text) ?? "-")
@@ -123,7 +134,7 @@ extension PreviewE2E {
         guard let button = point("button"), let field = point("textfield") else { return check("touch targets reported", false, "") }
         mark("touch", "\(Int(button.x)) \(Int(button.y)) \(Int(field.x)) \(Int(field.y))\n")
         check("a touch reaches the guest", await Self.wait(20) { Self.guestLog(launcher).contains("PREVIEW-E2E tapped 1") }, "")
-        check("typing reaches a TextField", await Self.wait(30) { Self.guestLog(launcher).contains("PREVIEW-E2E typed hello") }, "")
+        check("typing reaches a TextField", await Self.wait(30) { Self.guestLog(launcher).localizedCaseInsensitiveContains("PREVIEW-E2E typed hello") }, "")
         mark("shot-keyboard"); try? await Task.sleep(for: .seconds(2))
     }
 

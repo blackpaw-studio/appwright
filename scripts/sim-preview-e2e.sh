@@ -36,17 +36,29 @@ xcrun simctl install "$UDID" "$APP"
 data=$(xcrun simctl get_app_container "$UDID" "$HOST_BUNDLE" data)
 results="$data/Documents/preview-e2e"
 
+# Real touches come from idb. Its companion loads SimulatorKit from where Xcode kept it before 27, so it gets its own
+# companion pointed at an older Xcode.
+IDB_PORT=${IDB_PORT:-10992}
+start_idb() {
+  local dir
+  dir=$(ls -d /Applications/Xcode*.app/Contents/Developer/Library/PrivateFrameworks/SimulatorKit.framework 2>/dev/null | tail -1)
+  [ -n "$dir" ] || { echo "no Xcode with a SimulatorKit idb can load (needs one older than 27)" >&2; exit 1; }
+  DEVELOPER_DIR=${dir%/Library/*} idb_companion --udid "$UDID" --grpc-port "$IDB_PORT" > "$OUT/idb.log" 2>&1 &
+  idb_pid=$!
+  trap 'kill "$idb_pid" 2>/dev/null || true' EXIT
+}
+hid() { idb --companion "localhost:$IDB_PORT" ui "$@" --udid "$UDID"; }
+
 # Answers the host's marker files while it runs: screenshots for shot-*, taps and typing for `touch`.
 react() {
   local marker
-  for marker in "$results"/shot-* "$results"/touch; do
+  for marker in "$results"/shot-* "$results"/touch "$results"/appearance; do
     [ -e "$marker" ] || continue
     case "$(basename "$marker")" in
+      appearance) xcrun simctl ui "$UDID" appearance "$(cat "$marker")" ;;
       touch)
         read -r bx by fx fy < "$marker"
-        idb ui tap --udid "$UDID" "$bx" "$by"; sleep 1
-        idb ui tap --udid "$UDID" "$fx" "$fy"; sleep 2
-        idb ui text --udid "$UDID" hello ;;
+        hid tap "$bx" "$by" && sleep 1 && hid tap "$fx" "$fy" && sleep 2 && hid text hello || echo "idb failed, see $OUT/idb.log" >&2 ;;
       *) sleep 0.5; xcrun simctl io "$UDID" screenshot "$OUT/$mode$suffix-$(basename "$marker").png" >/dev/null 2>&1 ;;
     esac
     rm -f "$marker"
@@ -81,6 +93,7 @@ finish() {
 }
 
 if [ "$mode" != builds ]; then
+  [ "$mode$suffix" != inline-embedded ] || start_idb
   run_host "$mode" ${host_args[@]+"${host_args[@]}"}
   python3 -I "$ROOT/scripts/spike/check-preview-e2e.py" "$mode" "$OUT/$mode$suffix.json" | tee "$OUT/$mode$suffix.txt"
   finish "$mode$suffix"; exit 0
