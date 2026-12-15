@@ -92,7 +92,9 @@ final class PreviewDriverFixture {
     deinit { try? FileManager.default.removeItem(at: markerFile.deletingLastPathComponent()) }
 
     /// `A.swift` with one preview per name.
-    func file(_ names: String...) -> PreviewFile {
+    func file(_ names: String...) -> PreviewFile { file(names) }
+
+    func file(_ names: [String]) -> PreviewFile {
         PreviewFile(path: "A.swift", source: names.map { "#Preview(\"\($0)\") { Text(\"\") }" }.joined(separator: "\n"))
     }
 

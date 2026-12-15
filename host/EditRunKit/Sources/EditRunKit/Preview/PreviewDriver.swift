@@ -75,7 +75,7 @@ public final class PreviewDriver<Product: Sendable> {
     /// Any file of the project changed. `file` is the open one as it is now.
     public func edited(_ file: PreviewFile?) {
         self.file = file
-        send(.edited(target))
+        send(.edited(targetAfterEdit))
     }
 
     /// The editor switched to `file`.
@@ -94,7 +94,17 @@ public final class PreviewDriver<Product: Sendable> {
     // MARK: Effects
 
     private var target: PreviewSession.Target? {
-        file.flatMap { choice.target(in: $0.path, of: $0.previews) }
+        guard let file else { return nil }
+        if let found = choice.target(in: file.path, of: file.previews) { return found }
+        // Half-typed isn't "no previews": the build fails and says what's missing, whatever the index.
+        return file.hasUnclosedPreview ? PreviewSession.Target(file: file.path, index: 0) : nil
+    }
+
+    /// While a preview is half-typed the scan can't tell where the shown one is, or that it's still there, so it stays
+    /// chosen. Nothing wrong gets built: every build fails until the brackets are closed.
+    private var targetAfterEdit: PreviewSession.Target? {
+        guard let file, file.hasUnclosedPreview, let shown = state.pane?.target, shown.file == file.path else { return target }
+        return shown
     }
 
     private func send(_ event: PreviewSession.Event) {

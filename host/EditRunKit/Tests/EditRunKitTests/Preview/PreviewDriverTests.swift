@@ -176,6 +176,61 @@ import Testing
         try await f.until("the other file's build") { f.builder.targets.last?.file == "B.swift" }
     }
 
+    // MARK: Half-typed previews
+
+    /// The build fails before the compiler runs (`MacroTraps`), so nothing replaces the live preview.
+    @Test(arguments: [
+        (names: ["One"], picked: 0, source: "#Preview(\"One\") { VStack { Text(\"\") }"),
+        // Before the picked one, after it, and the picked one itself.
+        (names: ["One", "Two"], picked: 1, source: "#Preview(\"One\") { VStack {\n#Preview(\"Two\") { Text(\"\") }"),
+        (names: ["One", "Two"], picked: 0, source: "#Preview(\"One\") { Text(\"\") }\n#Preview(\"Two\") { VStack {"),
+        (names: ["One", "Two"], picked: 1, source: "#Preview(\"One\") { Text(\"\") }\n#Preview(\"Two\") { VStack {"),
+    ])
+    func anUnclosedPreviewFailsToBuildAndKeepsTheLiveOne(names: [String], picked: Int, source: String) async throws {
+        let f = try PreviewDriverFixture()
+        let whole = f.file(names)
+        f.driver.open(whole)
+        f.driver.pick(whole.previews[picked])
+        try await f.until("the first build") { f.builder.isBuilding }
+        if f.builder.targets.last?.index != picked {
+            f.builder.finish(.failed(summary: "replaced by the pick"))
+            try await f.until("the pick's build") { f.builder.targets.last?.index == picked && f.builder.isBuilding }
+        }
+        f.builder.finish(.built("good"))
+        try await f.until("the launch") { f.log.last == "launch good" }
+        let guest = f.driver.state.pane?.guest
+        let target = f.driver.state.pane?.target
+
+        f.driver.edited(PreviewFile(path: "A.swift", source: source))
+        #expect(f.driver.state.pane?.target == target, "the menu still names the live preview")
+        try await f.until("the typing delay") { f.clock.sleeping == 1 }
+        f.clock.advance(by: PreviewTiming.typingDelay)
+        try await f.until("the build") { f.builder.isBuilding }
+        f.builder.finish(.failed(summary: MacroTraps.unclosedMessage))
+        try await f.until("the failure") { f.driver.state.pane?.problem != nil }
+
+        #expect(f.driver.state.pane?.problem == .buildFailed(summary: MacroTraps.unclosedMessage))
+        #expect(f.driver.state.pane?.guest == guest)
+        #expect(f.log.suffix(3) == ["launch good", "save", "build A.swift#\(picked)"])
+    }
+
+    @Test func openingAFileWhoseOnlyPreviewIsUnclosedReportsItInsteadOfNoPreviews() async throws {
+        let f = try PreviewDriverFixture()
+        f.driver.open(PreviewFile(path: "A.swift", source: "#Preview {"))
+        try await f.until("the build") { f.builder.targets == [.init(file: "A.swift", index: 0)] }
+    }
+
+    @Test func deletingTheOnlyPreviewStillStopsIt() async throws {
+        let f = try PreviewDriverFixture()
+        try await f.goLive(f.file("One"))
+        f.driver.edited(PreviewFile(path: "A.swift", source: "import SwiftUI"))
+        try await f.until("the typing delay") { f.clock.sleeping == 1 }
+        f.clock.advance(by: PreviewTiming.typingDelay)
+        try await f.until("the stop") { f.log.last == "stop" }
+        #expect(f.driver.state.pane?.target == nil)
+        #expect(f.builder.targets.count == 1)
+    }
+
     // MARK: Guest
 
     @Test func theGuestReportsItsFirstFrameAndItsEnd() async throws {
