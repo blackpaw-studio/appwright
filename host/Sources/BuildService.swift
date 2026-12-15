@@ -129,8 +129,8 @@ actor BuildService {
                 continuation.resume(returning: outcome)
             }
         }
-        // LastBuild (and the project's "Built #N" line) describes the app; a tests build leaves it alone.
-        if !mode.isTests { pipeline.recordLastBuild(outcome) }
+        // LastBuild (and the project's "Built #N" line) describes the app; tests and preview builds leave it alone.
+        if mode.recordsLastBuild { pipeline.recordLastBuild(outcome) }
         return outcome
     }
 }
@@ -241,8 +241,8 @@ struct BuildPipeline: Sendable {
             },
             salt: digestSalt(module: module, bundleID: project.bundleID, args: frontendArgs + linkArgs)
                 + (plan.isEmpty ? [] : ["packages"] + plan.digestSalt))
-        // A tests build never reuses, and never leaves its executable for an app build to reuse.
-        let reuse = mode.isTests ? .compile : BuildReuse.decide(digest: digest, last: try? store.lastBuild(projectID), projectDirectory: projectDir,
+        // Tests and preview builds never reuse, and never leave their executable for an app build to reuse.
+        let reuse = !mode.mayReuseExecutable ? .compile : BuildReuse.decide(digest: digest, last: try? store.lastBuild(projectID), projectDirectory: projectDir,
                                       executableExists: { fm.fileExists(atPath: $0.path) })
 
         echo("build #\(buildNumber) \(project.name) → module \(module) (run \(runIndex) in this process)")
@@ -319,7 +319,7 @@ struct BuildPipeline: Sendable {
                 if link.exitCode != 0 {
                     status = otc_link_can_run_again() == 0 ? .needsRestart : .linkFailed
                     message = status == .needsRestart ? Self.relinkMessage : "Link failed (code \(link.exitCode)). See log.txt."
-                } else if !mode.isTests {
+                } else if mode.mayReuseExecutable {
                     executablePath = keepExecutable(work.appendingPathComponent("out"), named: module, in: projectDir)
                 }
             }
@@ -332,8 +332,8 @@ struct BuildPipeline: Sendable {
                 try? fm.removeItem(at: runDir.appendingPathComponent(name))
                 try? fm.copyItem(at: work.appendingPathComponent(name), to: runDir.appendingPathComponent(name))
             }
-            // A tests build installs in its own slot, never over the user's app (BuildMode.testsBundleID).
-            let spec = GuestSpec(name: module, bundleId: mode.isTests ? BuildMode.testsBundleID(for: project.bundleID) : project.bundleID,
+            // Tests and previews install in their own slots, never over the user's app.
+            let spec = GuestSpec(name: module, bundleId: mode.bundleID(for: project.bundleID),
                                  displayName: "\(project.displayName) #\(buildNumber)", buildNumber: buildNumber, target: target, minOS: env.minOS)
             let packaged = BuildPhaseTimer.measure {
                 Result {

@@ -355,7 +355,8 @@ public struct ProjectStore {
     }
 
     /// Copies the project's files into `destination` and returns the copies in `fileOrder` order.
-    /// A tests build also copies `Tests/*.swift` into `destination/Tests/`, after the app's files.
+    /// A tests build also copies `Tests/*.swift` into `destination/Tests/`, after the app's files. A preview build
+    /// rewrites the chosen file's copy and adds the generated main (`PreviewSnapshotError` when the preview isn't there).
     public func snapshotSources(of id: UUID, to destination: URL, mode: BuildMode = .app) throws -> [URL] {
         let project = try load(id)
         let fm = FileManager.default
@@ -367,6 +368,9 @@ public struct ProjectStore {
             return target
         }
         let app = try project.fileOrder.map(copy)
+        if case .preview(let file, let index) = mode {
+            return try app + [PreviewSnapshot.prepare(app, file: file, index: index, in: destination)]
+        }
         guard mode.isTests else { return app }
         let testsDir = directory(id).appendingPathComponent(BuildMode.testsFolder)
         guard fm.fileExists(atPath: testsDir.path) else { return app }
