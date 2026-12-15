@@ -4,6 +4,12 @@
 #
 #   default   builds every #Preview of samples/previews, then installs each guest with simctl, checks the marker it prints
 #             and screenshots it.
+#   --inline     hosts a preview in a pane and a sheet, resizes them, and checks a normal Run still gets the cover. With
+#                --embedded it also taps and types into the guest with idb.
+#   --relaunch   20 edit -> build -> relaunch cycles
+#   --stress     100 builds of half-typed sources in one host process
+#   --timing     a warm-up, then 5 timed edits
+#   --embedded   (with --inline, --relaunch or --timing) runs guests in LiveProcess, not the simulator's stub runtime
 #
 # Output: work/dist/sim-guests/previews/. Needs the sim app from docs/building.md 7b (APP overrides where it is).
 set -euo pipefail
@@ -15,11 +21,37 @@ OUT="$ROOT/work/dist/sim-guests/previews"
 MAX_POLLS=${MAX_POLLS:-600}
 GUEST_SECONDS=${GUEST_SECONDS:-6}
 
+mode=builds; host_args=(); suffix=""
+for arg in "$@"; do
+  case "$arg" in
+    --inline|--relaunch|--stress|--timing) mode=${arg#--} ;;
+    --embedded) host_args+=(-embedded-runtime); suffix=-embedded ;;
+    *) echo "unknown arg $arg" >&2; exit 2 ;;
+  esac
+done
+
 mkdir -p "$OUT"
 xcrun simctl bootstatus "$UDID" -b >/dev/null
 xcrun simctl install "$UDID" "$APP"
 data=$(xcrun simctl get_app_container "$UDID" "$HOST_BUNDLE" data)
 results="$data/Documents/preview-e2e"
+
+# Answers the host's marker files while it runs: screenshots for shot-*, taps and typing for `touch`.
+react() {
+  local marker
+  for marker in "$results"/shot-* "$results"/touch; do
+    [ -e "$marker" ] || continue
+    case "$(basename "$marker")" in
+      touch)
+        read -r bx by fx fy < "$marker"
+        idb ui tap --udid "$UDID" "$bx" "$by"; sleep 1
+        idb ui tap --udid "$UDID" "$fx" "$fy"; sleep 2
+        idb ui text --udid "$UDID" hello ;;
+      *) sleep 0.5; xcrun simctl io "$UDID" screenshot "$OUT/$mode$suffix-$(basename "$marker").png" >/dev/null 2>&1 ;;
+    esac
+    rm -f "$marker"
+  done
+}
 
 # run_host <mode> [extra args] -> waits for DONE, copies the mode's json to $OUT
 run_host() {
@@ -28,9 +60,11 @@ run_host() {
   xcrun simctl terminate "$UDID" "$HOST_BUNDLE" >/dev/null 2>&1 || true
   xcrun simctl launch "$UDID" "$HOST_BUNDLE" -preview-e2e "$mode" "$@" >/dev/null
   for _ in $(seq "$MAX_POLLS"); do
-    if [ -f "$results/DONE" ]; then cp "$results/$mode.json" "$OUT/"; return 0; fi
+    if [ -f "$results/DONE" ]; then cp "$results/$mode.json" "$OUT/$mode$suffix.json"; return 0; fi
+    react
     sleep 1
   done
+  [ ! -f "$results/stress-current" ] || echo "it was compiling: $(cat "$results/stress-current")" >&2
   echo "FAIL: the host never wrote DONE for '$mode' (crashed, hung, or the mode isn't wired)" >&2; return 1
 }
 
@@ -45,6 +79,12 @@ finish() {
   if [ ${#failures[@]} -gt 0 ]; then printf 'FAIL: %s\n' "${failures[@]}"; exit 1; fi
   echo "OK sim-preview-e2e ${1:-}"
 }
+
+if [ "$mode" != builds ]; then
+  run_host "$mode" ${host_args[@]+"${host_args[@]}"}
+  python3 -I "$ROOT/scripts/spike/check-preview-e2e.py" "$mode" "$OUT/$mode$suffix.json" | tee "$OUT/$mode$suffix.txt"
+  finish "$mode$suffix"; exit 0
+fi
 
 # The marker each preview of samples/previews/Gallery.swift prints, in source order.
 MARKERS=("card private" "card unnamed" "counter count 7 of 3" "badge uikit view" "badge uikit controller" "field" "layout")
