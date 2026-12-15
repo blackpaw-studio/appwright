@@ -222,6 +222,16 @@ import Foundation
         #expect(value(args, after: "-swift-version") == "5")
         #expect(!args.contains { $0.hasPrefix("-strict-concurrency") } && !args.contains("-D"))
     }
+
+    @Test func aPreviewBuildDefinesDebugOnceAndOtherModesDontChange() throws {
+        let plain = try BuildArgs.frontend(sources: urls(["a.swift"]), moduleName: "M", env: env, output: "/o.o", mode: .preview(file: "a.swift", index: 0))
+        #expect(plain.count { $0 == "DEBUG" } == 1)
+        let own = BuildSettings(customFlags: ["DEBUG"])
+        let again = try BuildArgs.frontend(sources: urls(["a.swift"]), moduleName: "M", env: env, output: "/o.o", settings: own, mode: .preview(file: "a.swift", index: 0))
+        #expect(again.count { $0 == "DEBUG" } == 1)
+        let app = try BuildArgs.frontend(sources: urls(["a.swift"]), moduleName: "M", env: env, output: "/o.o")
+        #expect(!app.contains("DEBUG"))
+    }
 }
 
 @Suite struct ToolchainStampTests {

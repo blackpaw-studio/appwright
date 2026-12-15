@@ -57,7 +57,7 @@ public enum BuildMode: Equatable, Sendable {
         return isTests || !Self.isTestOnly(source)
     }
 
-    private var isPreview: Bool { if case .preview = self { true } else { false } }
+    var isPreview: Bool { if case .preview = self { true } else { false } }
 }
 
 /// The `main` a tests build adds. Spike: Swift Testing's ABI v0 entry point is SPI and changes between releases, so it is

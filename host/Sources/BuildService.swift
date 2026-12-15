@@ -151,6 +151,14 @@ struct BuildPipeline: Sendable {
     private static let alwaysReserved: Set<String> = ["Swift", "SwiftUI", "Foundation", "UIKit", "Combine", "Darwin",
                                                        "Dispatch", "Observation", "CoreGraphics", "Builtin", "main"]
 
+    static func pruneOldPreviewRuns(in runsRoot: URL, live: String) {
+        let fm = FileManager.default
+        let names = (try? fm.contentsOfDirectory(atPath: runsRoot.path)) ?? []
+        for name in PreviewRunFolders.toDelete(names, live: live) {
+            try? fm.removeItem(at: runsRoot.appendingPathComponent(name))
+        }
+    }
+
     static func early(_ status: BuildStatus, _ message: String?, projectID: UUID, buildNumber: Int,
                       module: String = "", footprint: UInt64 = 0, diagnostics: [Diagnostic] = []) -> BuildOutcome {
         BuildOutcome(status: status, message: message, projectID: projectID, moduleName: module,
@@ -191,7 +199,11 @@ struct BuildPipeline: Sendable {
         let runIndex = ProcessRunCounter.next()
         let module = ModuleName.derive(projectName: project.name, reserved: reservedModuleNames(sdkVersion: projectSDK).union(packages.moduleNames))
         let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "")
-        let runDir = paths.runsRoot.appendingPathComponent("\(stamp)-\(module)-b\(buildNumber)")
+        let isPreviewBuild: Bool = { if case .preview = mode { true } else { false } }()
+        let runDir = paths.runsRoot.appendingPathComponent(
+            PreviewRunFolders.name(stamp: stamp, module: module, buildNumber: buildNumber, isPreview: isPreviewBuild))
+        // Previews build on every edit: drop the oldest preview folders, keeping this one (the live one).
+        if isPreviewBuild { Self.pruneOldPreviewRuns(in: paths.runsRoot, live: runDir.lastPathComponent) }
         let logURL = runDir.appendingPathComponent("log.txt")
         // One resolved string is both the frontend's input prefix and DiagnosticsParser's snapshotDir:
         // the frontend echoes paths exactly as given, so any /var vs /private/var skew breaks mapping.
