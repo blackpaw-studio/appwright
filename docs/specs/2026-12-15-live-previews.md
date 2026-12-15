@@ -10,7 +10,7 @@ The only way to see UI today is a full Build & Run, which takes over the screen.
 
 - **Live, interactive from the start.** The preview is a real running scene in an editor pane, not a snapshot.
 - **The preview replaces the running app.** One guest at a time. Opening the preview stops the running app, and closing the preview doesn't relaunch it.
-- **Auto-refresh after typing.** About 1.5 s after the last keystroke the preview rebuilds and relaunches, so its state resets. There is no hot reload.
+- **Auto-refresh after typing, with a pause toggle.** About 1.5 s after the last keystroke the preview rebuilds and relaunches, so its state resets. There is no hot reload. A pause toggle in the pane stops auto-refresh so you can keep interacting with the current preview.
 
 ## Phase 0: feasibility spike (GO/NO-GO)
 
@@ -40,10 +40,16 @@ Steps 1, 3 and 4 are proven on the simulator first. Step 2 is proven in the simu
 **UI.**
 - **iPad (regular width):** a trailing preview pane beside the editor, toggled from the toolbar.
 - **iPhone (compact width):** the same toolbar toggle opens a sheet with `.medium`/`.large` detents and background interaction enabled, modelled on the agent sheet.
-- **Pane header:** a menu that picks the preview by name, or "Preview 1, 2…" if unnamed. The first preview is the default, and the choice is remembered per file for the session.
+- **Pane header:** the pause toggle (see Pause below), and a menu that picks the preview by name, or "Preview 1, 2…" if unnamed. The first preview is the default, and the choice is remembered per file for the session.
 - **States:** building (spinner over the stale preview), live, build failed (an error summary, with a tap to open the Issues panel; the last good preview stays visible underneath), crashed (the existing crash summary plus a Retry button), and "No previews in this file".
 
 **Refresh.** An edit to any project file starts a 1.5 s debounce, then a preview build. A newer edit cancels an in-flight preview build. Switching files picks that file's first preview and rebuilds. A Build & Run while the preview is open closes the preview.
+
+**Pause.** The pane header has a pause/resume toggle.
+- While paused, edits don't trigger rebuilds. The header shows "Paused · out of date" once the source has changed since the running preview was built.
+- Resuming rebuilds right away if anything changed.
+- Picking a different preview or switching files while paused still rebuilds, because that's an explicit request.
+- Pause lasts for the session and resets when the pane closes.
 
 **Agent.** No new agent tools in this spec.
 
