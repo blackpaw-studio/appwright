@@ -86,7 +86,10 @@ public enum BuildArgs {
                  "-diagnostic-style", "llvm", "-no-color-diagnostics",
                  // swiftc's driver passes this; the bare frontend defaults it off, hiding SwiftUI overlays (VideoPlayer, Map).
                  "-enable-cross-import-overlays"]
-        args += settings.customFlags.flatMap { ["-D", $0] }
+        // A preview shows the code as the debug app would: `#if DEBUG` previews and helpers compile. Once, even if the project sets it.
+        var flags = settings.customFlags
+        if mode.isPreview, !flags.contains("DEBUG") { flags.append("DEBUG") }
+        args += flags.flatMap { ["-D", $0] }
         // Only the app's own main.swift makes this a top-level-code module; a test file named main.swift doesn't.
         if !sources.contains(where: { $0.lastPathComponent == "main.swift" && !BuildMode.isTestOnly($0) }) {
             args.append("-parse-as-library")

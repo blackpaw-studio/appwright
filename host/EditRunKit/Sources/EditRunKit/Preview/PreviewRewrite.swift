@@ -9,16 +9,20 @@ public struct PreviewRewrite: Equatable, Sendable {
         let text: String
     }
 
+    static let undiagnosableMessage = "failed to produce diagnostic for expression"
     static let notAViewMessage = "This preview doesn't return a view."
 
     let original: [UInt8]
     /// In source order, none overlapping.
     let edits: [Edit]
+    /// Each preview's `#Preview` through its closing brace, as UTF-8 offsets into the original.
+    let previewRanges: [Range<Int>]
     public let text: String
 
-    init(original: [UInt8], edits: [Edit]) {
+    init(original: [UInt8], edits: [Edit], previewRanges: [Range<Int>] = []) {
         self.original = original
         self.edits = edits
+        self.previewRanges = previewRanges
         let ends = [0] + edits.map(\.range.upperBound)
         let starts = edits.map(\.range.lowerBound) + [original.count]
         let kept = zip(ends, starts).map { original[$0..<$1] }
@@ -31,9 +35,12 @@ public struct PreviewRewrite: Equatable, Sendable {
         let mapped = diagnostics.map { diagnostic in
             let line = diagnostic.line - 1
             guard diagnostic.file == file, diagnostic.column > 0, before.indices.contains(line), after.indices.contains(line) else { return diagnostic }
-            let column = originalOffset(of: after[line] + diagnostic.column - 1) - before[line] + 1
+            let offset = originalOffset(of: after[line] + diagnostic.column - 1)
+            let column = offset - before[line] + 1
+            // The compiler gives up on a body that has no type to check it against, and says nothing useful.
+            let isUndiagnosable = diagnostic.message.hasPrefix(Self.undiagnosableMessage) && previewRanges.contains { $0.contains(offset) }
             return Diagnostic(file: file, line: diagnostic.line, column: max(1, column), severity: diagnostic.severity,
-                              message: diagnostic.message, notes: diagnostic.notes)
+                              message: isUndiagnosable ? Self.notAViewMessage : diagnostic.message, notes: isUndiagnosable ? [] : diagnostic.notes)
         }
         return Self.namingNonViews(mapped, file: file)
     }
@@ -41,7 +48,7 @@ public struct PreviewRewrite: Equatable, Sendable {
     /// Errors about the call a preview's body is wrapped in mean the body isn't something a preview can show. One each.
     private static func namingNonViews(_ diagnostics: [Diagnostic], file: String) -> [Diagnostic] {
         diagnostics.reduce(into: []) { out, diagnostic in
-            guard diagnostic.file == file, diagnostic.message.contains("'\(GuestPreviewMain.makeRoot)'") else { out.append(diagnostic); return }
+            guard diagnostic.file == file, diagnostic.message.contains("'\(GuestPreviewMain.makeRoot)'") || diagnostic.message == notAViewMessage else { out.append(diagnostic); return }
             let plain = Diagnostic(file: file, line: diagnostic.line, column: diagnostic.column, severity: diagnostic.severity, message: notAViewMessage)
             if !out.contains(plain) { out.append(plain) }
         }

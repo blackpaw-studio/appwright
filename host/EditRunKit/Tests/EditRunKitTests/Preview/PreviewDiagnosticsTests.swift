@@ -69,4 +69,21 @@ import Testing
         let others = [error(1, 90, file: "Other.swift"), error(0, 0, file: nil), error(9, 4), error(1, 0)]
         #expect(rewrite("#Preview { A() }").mapDiagnostics(others, file: "App.swift") == others)
     }
+
+    private static let noDiagnostic = "failed to produce diagnostic for expression; please submit a bug report (https://swift.org/contributing/#reporting-bugs)"
+
+    @Test("a body the compiler can't even diagnose is named as not a view", arguments: ["{ 1 }", "{ return }"])
+    func namesUndiagnosableBodies(body: String) throws {
+        let result = rewrite("#Preview \(body)")
+        let reported = try position(of: body == "{ 1 }" ? "1" : "return", in: result.text)
+        let mapped = result.mapDiagnostics([error(reported.line, reported.column, Self.noDiagnostic)], file: "App.swift")
+        #expect(mapped.map(\.message) == ["This preview doesn't return a view."])
+    }
+
+    @Test func theSameTextOutsideAPreviewStaysAsIs() throws {
+        let result = rewrite("#Preview { A() }\nlet x = nope")
+        let reported = try position(of: "nope", in: result.text)
+        let own = error(reported.line, reported.column, Self.noDiagnostic)
+        #expect(result.mapDiagnostics([own], file: "App.swift").map(\.message) == [Self.noDiagnostic])
+    }
 }
