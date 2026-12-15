@@ -6,12 +6,12 @@ import Foundation
 extension GuestInstaller {
     public static func ownershipURL(root: URL) -> URL { root.appendingPathComponent(".appwright-containers.plist") }
 
-    /// The container recorded for `bundleId`, or a new one recorded now. A record is never replaced, except a tests
+    /// The container recorded for `bundleId`, or a new one recorded now. A record is never replaced, except a derived
     /// slot's that collides with another slot's record. An app installed before records existed adopts its plist's
-    /// UUID once, unless another slot owns it; the tests slot never adopts one.
+    /// UUID once, unless another slot owns it; a derived slot never adopts one.
     func claimContainer(bundleId: String, destination: URL) throws -> String {
         var owners = loadOwners()
-        let isTests = BuildMode.isTestsBundleID(bundleId)
+        let isTests = BuildMode.isDerivedSlot(bundleId)
         if let owned = owners[bundleId] {
             let recordedElsewhere = owners.contains { $0.key != bundleId && $0.value == owned }
             if !isTests || !recordedElsewhere { return owned }
@@ -24,10 +24,10 @@ extension GuestInstaller {
         return uuid
     }
 
-    /// The container `bundleId` owns, for reading an install back. The tests slot answers only from the record.
+    /// The container `bundleId` owns, for reading an install back. A derived slot answers only from the record.
     func ownedDataUUID(bundleId: String, appURL: URL) -> String? {
         if let owned = loadOwners()[bundleId] { return owned }
-        return BuildMode.isTestsBundleID(bundleId) ? nil : existingDataUUID(at: appURL)
+        return BuildMode.isDerivedSlot(bundleId) ? nil : existingDataUUID(at: appURL)
     }
 
     func releaseContainer(bundleId: String) throws {
@@ -37,11 +37,11 @@ extension GuestInstaller {
     }
 
     /// UUIDs held by other slots: their record when they have one, otherwise (app slots only) what their own plist
-    /// names. A tests slot's plist is guest-writable and never reserves anything.
+    /// names. A derived (tests or preview) slot's plist is guest-writable and never reserves anything.
     private func containersOwned(excluding bundleId: String, owners: [String: String]) -> Set<String> {
         var taken = Set(owners.filter { $0.key != bundleId }.values)
         for other in installedBundleIDs()
-        where other != bundleId && owners[other] == nil && !BuildMode.isTestsBundleID(other) {
+        where other != bundleId && owners[other] == nil && !BuildMode.isDerivedSlot(other) {
             let info = Self.plist(at: applicationsURL.appendingPathComponent("\(other).app/LCAppInfo.plist"))
             taken.formUnion(Self.containerNames(in: info).compactMap(Self.normalised))
         }

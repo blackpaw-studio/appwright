@@ -56,6 +56,16 @@ import Foundation
         #expect(report.removedBundleIDs == [BuildMode.testsBundleID(for: gone)])
     }
 
+    @Test func sweepsThePreviewSlotOfADeletedProjectOnly() throws {
+        let live = "studio.blackpaw.guest.pa1b2c3d4", gone = "studio.blackpaw.guest.pdeadbeef"
+        try install(BuildMode.previewBundleID(for: live))
+        try install(BuildMode.previewBundleID(for: gone))
+        let report = OrphanSweep.run(installer: installer, listing: ProjectListing(projects: [project(live)]))
+        #expect(hasApp(BuildMode.previewBundleID(for: live)))
+        #expect(!hasApp(BuildMode.previewBundleID(for: gone)))
+        #expect(report.removedBundleIDs == [BuildMode.previewBundleID(for: gone)])
+    }
+
     @Test(arguments: [
         "studio.blackpaw.guest.hello", "studio.blackpaw.guest.hello.b3", "studio.blackpaw.guest.spike2a",
         "studio.blackpaw.guest.pABCDEF12",      // upper-case hex isn't a project ID

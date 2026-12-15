@@ -248,6 +248,39 @@ import Foundation
         #expect(try installer.install(app: try builtApp("app"), bundleId: appID).dataUUID == app.dataUUID)
     }
 
+    /// A preview slot is as guest-writable as the tests slot (it runs the project's own code): it follows the same rules.
+    @Test func aPreviewSlotIgnoresAPlantedPlistAndNeverGetsTheAppsContainer() throws {
+        let installer = GuestInstaller(root: docs)
+        let appID = "studio.blackpaw.guest.hello"
+        let previewID = BuildMode.previewBundleID(for: appID)
+        let app = try installer.install(app: try builtApp("app"), bundleId: appID)
+        let first = try installer.install(app: try builtApp("preview"), bundleId: previewID)
+        #expect(first.dataUUID != app.dataUUID)
+
+        try plantDataUUID(app.dataUUID, in: first)
+        #expect(try installer.install(app: try builtApp("preview"), bundleId: previewID).dataUUID == first.dataUUID)
+
+        // No host record: the plist is still never trusted, and a record colliding with the app's is replaced.
+        try fm.removeItem(at: GuestInstaller.ownershipURL(root: docs))
+        try plantDataUUID(app.dataUUID, in: first)
+        #expect(try installer.install(app: try builtApp("preview"), bundleId: previewID).dataUUID != app.dataUUID)
+        #expect(try installer.installed(bundleId: previewID).guest.dataUUID != app.dataUUID)
+    }
+
+    @Test func aPreviewSlotsPlistReservesNothingFromAnApp() throws {
+        let installer = GuestInstaller(root: docs)
+        let appID = "studio.blackpaw.guest.hello"
+        let previewID = BuildMode.previewBundleID(for: appID)
+        let preview = try installer.install(app: try builtApp("preview"), bundleId: previewID)
+        let app = try installer.install(app: try builtApp("app"), bundleId: appID)
+        try fm.removeItem(at: GuestInstaller.ownershipURL(root: docs))
+        // The preview's plist names the container the app is about to be given.
+        try plantDataUUID(preview.dataUUID, in: preview)
+        try plantDataUUID(preview.dataUUID, in: app)
+        #expect(try installer.install(app: try builtApp("app"), bundleId: appID).dataUUID == preview.dataUUID,
+                "an app adopting its own legacy plist is not blocked by a preview slot's plist")
+    }
+
     @Test func aContainerRecordedForAnotherSlotIsNeverReused() throws {
         let installer = GuestInstaller(root: docs)
         let appID = "studio.blackpaw.guest.hello"

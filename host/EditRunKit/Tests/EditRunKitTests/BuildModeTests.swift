@@ -188,6 +188,16 @@ import Foundation
         #expect(withTests.map(\.lastPathComponent).contains("TipTests.swift"))
         #expect(withTests.count == app.count + 1)
     }
+
+    @Test func derivedSlotsAreRecognisedAndMapBackToTheirApp() {
+        let app = "studio.blackpaw.guest.pa1b2c3d4"
+        #expect(!BuildMode.isDerivedSlot(app))
+        #expect(BuildMode.isDerivedSlot(BuildMode.testsBundleID(for: app)))
+        #expect(BuildMode.isDerivedSlot(BuildMode.previewBundleID(for: app)))
+        #expect(BuildMode.ownerBundleID(of: app) == app)
+        #expect(BuildMode.ownerBundleID(of: BuildMode.testsBundleID(for: app)) == app)
+        #expect(BuildMode.ownerBundleID(of: BuildMode.previewBundleID(for: app)) == app)
+    }
 }
 
 private extension Array where Element == String {
