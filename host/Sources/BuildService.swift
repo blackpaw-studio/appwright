@@ -202,12 +202,20 @@ struct BuildPipeline: Sendable {
         let echo: @Sendable (String) -> Void = log
 
         let sources: [URL]
+        var rewritten: (file: String, rewrite: PreviewRewrite)?
         do {
             try fm.createDirectory(at: runDir, withIntermediateDirectories: true)
             fm.createFile(atPath: logURL.path, contents: nil)
             try? fm.removeItem(at: work)
             try fm.createDirectory(at: work, withIntermediateDirectories: true)
-            var snapshot = try store.snapshotSources(of: projectID, to: snapshotDir, mode: mode)
+            var snapshot: [URL]
+            if case .preview(let file, let index) = mode {
+                let preview = try store.snapshotPreview(of: projectID, to: snapshotDir, file: file, index: index)
+                snapshot = preview.urls
+                rewritten = (file, preview.rewrite)
+            } else {
+                snapshot = try store.snapshotSources(of: projectID, to: snapshotDir, mode: mode)
+            }
             if mode.isTests {
                 let main = snapshotDir.appendingPathComponent(BuildMode.testMainFileName)
                 try GuestTestMain.source().write(to: main, atomically: true, encoding: .utf8)
@@ -302,6 +310,7 @@ struct BuildPipeline: Sendable {
             let frontendLog = (try? String(contentsOf: logURL, encoding: .utf8)) ?? ""
             diagnostics = DiagnosticsParser.parse(log: frontendLog, snapshotDir: snapshotDir.path)
             if mode.isTests { diagnostics = TestsRules.mapDiagnostics(diagnostics) }
+            if let rewritten { diagnostics = rewritten.rewrite.mapDiagnostics(diagnostics, file: rewritten.file) }
             if frontend.exitCode != 0 || diagnostics.contains(where: { $0.severity == .error }) {
                 status = .compileFailed
                 if !diagnostics.contains(where: { $0.severity == .error }) {

@@ -16,9 +16,17 @@ public enum PreviewSnapshotError: Error, Equatable, LocalizedError {
     }
 }
 
+/// What a preview build compiles.
+public struct PreviewSources: Sendable {
+    /// The project's files and the generated main.
+    public let urls: [URL]
+    /// How the previewed file was changed, to map its diagnostics back.
+    public let rewrite: PreviewRewrite
+}
+
 enum PreviewSnapshot {
-    /// Rewrites `file`'s copy among `snapshot` in place and returns the generated main, written to `directory`.
-    static func prepare(_ snapshot: [URL], file: String, index: Int, in directory: URL) throws -> URL {
+    /// Rewrites `file`'s copy among `snapshot` in place and adds the generated main, written to `directory`.
+    static func prepare(_ snapshot: [URL], file: String, index: Int, in directory: URL) throws -> PreviewSources {
         let target = directory.appendingPathComponent(file)
         guard snapshot.contains(where: { $0.path == target.path }) else { throw PreviewSnapshotError.fileMissing(file) }
         // Before the scan: it drops a preview that isn't closed, which would read as a missing one or shift the indices.
@@ -29,9 +37,10 @@ enum PreviewSnapshot {
         let source = try String(contentsOf: target, encoding: .utf8)
         let blocks = PreviewScanner.scan(source)
         guard blocks.indices.contains(index) else { throw PreviewSnapshotError.previewMissing(file: file) }
-        try PreviewRewriter.rewrite(source, blocks: blocks).write(to: target, atomically: true, encoding: .utf8)
+        let rewrite = PreviewRewriter.rewrite(source, blocks: blocks)
+        try rewrite.text.write(to: target, atomically: true, encoding: .utf8)
         let main = directory.appendingPathComponent(BuildMode.previewMainFileName)
         try GuestPreviewMain.source(index: index).write(to: main, atomically: true, encoding: .utf8)
-        return main
+        return PreviewSources(urls: snapshot + [main], rewrite: rewrite)
     }
 }

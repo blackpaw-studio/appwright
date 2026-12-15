@@ -4,8 +4,8 @@ import Foundation
 /// build's snapshot copy, never to the user's file.
 ///
 /// Each block becomes one declaration, an enum, so attributes in front of `#Preview` (`@available`) keep covering all of
-/// it, and it stays in its file, where `private` views are visible. Every line keeps its number and the body keeps its
-/// columns, so diagnostics still point at the user's code.
+/// it, and it stays in its file, where `private` views are visible. Every line keeps its number. Columns move only on
+/// the lines where a preview opens, closes or turns into a `body`, and `PreviewRewrite` maps those back.
 public enum PreviewRewriter {
     static let previewableAttribute = "@Previewable"
 
@@ -15,34 +15,16 @@ public enum PreviewRewriter {
     static func typeName(index: Int) -> String { "__AppwrightPreview_\(index)" }
 
     /// `blocks` come from scanning this same `source`; ones that don't fit it are ignored.
-    public static func rewrite(_ source: String, blocks: [PreviewBlock]) -> String {
+    public static func rewrite(_ source: String, blocks: [PreviewBlock]) -> PreviewRewrite {
         let lexer = SwiftLexer(source)
         let fitting = blocks.filter { $0.macroRange.upperBound <= lexer.bytes.count }
-        guard !fitting.isEmpty else { return source }
-        let lexemes = lexer.lexemes()
-        return apply(fitting.flatMap { edits(for: $0, lexemes: lexemes, lexer: lexer) }, to: lexer)
-    }
-
-    private struct Edit {
-        let range: Range<Int>
-        let text: String
-    }
-
-    private static func apply(_ edits: [Edit], to lexer: SwiftLexer) -> String {
-        var out: [UInt8] = []
-        var position = 0
-        for edit in edits {
-            out += lexer.bytes[position..<edit.range.lowerBound]
-            out += edit.text.utf8
-            position = edit.range.upperBound
-        }
-        out += lexer.bytes[position...]
-        return String(decoding: out, as: UTF8.self)
+        let lexemes = fitting.isEmpty ? [] : lexer.lexemes()
+        return PreviewRewrite(original: lexer.bytes, edits: fitting.flatMap { edits(for: $0, lexemes: lexemes, lexer: lexer) })
     }
 
     // MARK: One block
 
-    private static func edits(for block: PreviewBlock, lexemes: [SwiftLexeme], lexer: SwiftLexer) -> [Edit] {
+    private static func edits(for block: PreviewBlock, lexemes: [SwiftLexeme], lexer: SwiftLexer) -> [PreviewRewrite.Edit] {
         let opening = block.macroRange.lowerBound..<block.bodyRange.lowerBound
         let closing = block.bodyRange.upperBound..<block.macroRange.upperBound
         let root = "enum \(typeName(index: block.index)) { @MainActor static func root() -> \(GuestPreviewMain.rootType) { \(GuestPreviewMain.makeRoot) {"
@@ -52,16 +34,16 @@ public enum PreviewRewriter {
         let body = lexemes.filter { block.bodyRange.contains($0.range.lowerBound) }
         let attributes = previewables(in: body, lexer: lexer)
         guard let last = attributes.last else {
-            return [Edit(range: opening, text: root + breaks), Edit(range: closing, text: "} } }")]
+            return [PreviewRewrite.Edit(range: opening, text: root + breaks), PreviewRewrite.Edit(range: closing, text: "} } }")]
         }
         // `@Previewable` state only updates as a property of an installed view, so the declarations become members of one.
         // Anything written before the last of them becomes a member too.
         let bodyStart = endOfDeclaration(from: last, in: body, lexer: lexer)
-        return [Edit(range: opening, text: root + " \(contentType)() } } ; struct \(contentType): SwiftUI.View {" + breaks)]
-            + attributes.map { Edit(range: body[$0].range, text: String(repeating: " ", count: body[$0].range.count)) }
-            + [Edit(range: bodyStart.offset..<bodyStart.offset,
+        return [PreviewRewrite.Edit(range: opening, text: root + " \(contentType)() } } ; struct \(contentType): SwiftUI.View {" + breaks)]
+            + attributes.map { PreviewRewrite.Edit(range: body[$0].range, text: String(repeating: " ", count: body[$0].range.count)) }
+            + [PreviewRewrite.Edit(range: bodyStart.offset..<bodyStart.offset,
                     text: (bodyStart.isSeparated ? "" : " ;") + " var body: some SwiftUI.View {"),
-               Edit(range: closing, text: "} } }")]
+               PreviewRewrite.Edit(range: closing, text: "} } }")]
     }
 
     /// Indices of the `@Previewable`s that start a statement of the body itself.

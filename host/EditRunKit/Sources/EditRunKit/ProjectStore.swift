@@ -355,27 +355,36 @@ public struct ProjectStore {
     }
 
     /// Copies the project's files into `destination` and returns the copies in `fileOrder` order.
-    /// A tests build also copies `Tests/*.swift` into `destination/Tests/`, after the app's files. A preview build
-    /// rewrites the chosen file's copy and adds the generated main (`PreviewSnapshotError` when the preview isn't there).
+    /// A tests build also copies `Tests/*.swift` into `destination/Tests/`, after the app's files. For a preview
+    /// build this is `snapshotPreview`'s files.
     public func snapshotSources(of id: UUID, to destination: URL, mode: BuildMode = .app) throws -> [URL] {
-        let project = try load(id)
+        if case .preview(let file, let index) = mode {
+            return try snapshotPreview(of: id, to: destination, file: file, index: index).urls
+        }
+        let app = try copySources(load(id).fileOrder, of: id, to: destination)
+        guard mode.isTests else { return app }
+        let fm = FileManager.default
+        let testsDir = directory(id).appendingPathComponent(BuildMode.testsFolder)
+        guard fm.fileExists(atPath: testsDir.path) else { return app }
+        try fm.createDirectory(at: destination.appendingPathComponent(BuildMode.testsFolder), withIntermediateDirectories: true)
+        return try app + copySources(swiftFiles(in: testsDir).sorted().map { "\(BuildMode.testsFolder)/\($0)" }, of: id, to: destination)
+    }
+
+    /// Copies the project's files, rewrites the chosen one's copy and adds the generated main. Throws
+    /// `PreviewSnapshotError` when the preview isn't there or the code mustn't reach the compiler.
+    public func snapshotPreview(of id: UUID, to destination: URL, file: String, index: Int) throws -> PreviewSources {
+        try PreviewSnapshot.prepare(copySources(load(id).fileOrder, of: id, to: destination), file: file, index: index, in: destination)
+    }
+
+    private func copySources(_ names: [String], of id: UUID, to destination: URL) throws -> [URL] {
         let fm = FileManager.default
         try fm.createDirectory(at: destination, withIntermediateDirectories: true)
-        func copy(_ name: String) throws -> URL {
+        return try names.map { name in
             let target = destination.appendingPathComponent(name)
             try? fm.removeItem(at: target)
             try fm.copyItem(at: directory(id).appendingPathComponent(name), to: target)
             return target
         }
-        let app = try project.fileOrder.map(copy)
-        if case .preview(let file, let index) = mode {
-            return try app + [PreviewSnapshot.prepare(app, file: file, index: index, in: destination)]
-        }
-        guard mode.isTests else { return app }
-        let testsDir = directory(id).appendingPathComponent(BuildMode.testsFolder)
-        guard fm.fileExists(atPath: testsDir.path) else { return app }
-        try fm.createDirectory(at: destination.appendingPathComponent(BuildMode.testsFolder), withIntermediateDirectories: true)
-        return try app + swiftFiles(in: testsDir).sorted().map { try copy("\(BuildMode.testsFolder)/\($0)") }
     }
 
     // MARK: Last build

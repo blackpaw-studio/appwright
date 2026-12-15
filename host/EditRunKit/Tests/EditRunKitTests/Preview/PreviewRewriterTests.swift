@@ -4,7 +4,7 @@ import Testing
 
 @Suite struct PreviewRewriterTests {
     private func rewrite(_ source: String) -> String {
-        PreviewRewriter.rewrite(source, blocks: PreviewScanner.scan(source))
+        PreviewRewriter.rewrite(source, blocks: PreviewScanner.scan(source)).text
     }
 
     private func lines(_ text: String) -> [String] { text.components(separatedBy: "\n") }
@@ -136,6 +136,6 @@ import Testing
     /// Blocks from an older version of the text must not slice out of bounds.
     @Test func staleBlocksAreIgnored() {
         let blocks = PreviewScanner.scan("let a = 1\n#Preview { A() }")
-        #expect(PreviewRewriter.rewrite("let a", blocks: blocks) == "let a")
+        #expect(PreviewRewriter.rewrite("let a", blocks: blocks).text == "let a")
     }
 }
