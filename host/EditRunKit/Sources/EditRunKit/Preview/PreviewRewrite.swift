@@ -9,6 +9,8 @@ public struct PreviewRewrite: Equatable, Sendable {
         let text: String
     }
 
+    static let notAViewMessage = "This preview doesn't return a view."
+
     let original: [UInt8]
     /// In source order, none overlapping.
     let edits: [Edit]
@@ -26,12 +28,22 @@ public struct PreviewRewrite: Equatable, Sendable {
     /// The compiler's diagnostics for `file`, the rewritten one, as if it had compiled the original.
     public func mapDiagnostics(_ diagnostics: [Diagnostic], file: String) -> [Diagnostic] {
         let before = Self.lineStarts(original), after = Self.lineStarts(Array(text.utf8))
-        return diagnostics.map { diagnostic in
+        let mapped = diagnostics.map { diagnostic in
             let line = diagnostic.line - 1
             guard diagnostic.file == file, diagnostic.column > 0, before.indices.contains(line), after.indices.contains(line) else { return diagnostic }
             let column = originalOffset(of: after[line] + diagnostic.column - 1) - before[line] + 1
             return Diagnostic(file: file, line: diagnostic.line, column: max(1, column), severity: diagnostic.severity,
                               message: diagnostic.message, notes: diagnostic.notes)
+        }
+        return Self.namingNonViews(mapped, file: file)
+    }
+
+    /// Errors about the call a preview's body is wrapped in mean the body isn't something a preview can show. One each.
+    private static func namingNonViews(_ diagnostics: [Diagnostic], file: String) -> [Diagnostic] {
+        diagnostics.reduce(into: []) { out, diagnostic in
+            guard diagnostic.file == file, diagnostic.message.contains("'\(GuestPreviewMain.makeRoot)'") else { out.append(diagnostic); return }
+            let plain = Diagnostic(file: file, line: diagnostic.line, column: diagnostic.column, severity: diagnostic.severity, message: notAViewMessage)
+            if !out.contains(plain) { out.append(plain) }
         }
     }
 

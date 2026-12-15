@@ -230,7 +230,7 @@ extension PreviewE2E {
     // MARK: stress
 
     private static let otherFile = "Unfinished.swift"
-    private struct StressBuild: Encodable { let build: Int; let what: String; let status: String; let reachedCompiler: Bool; let footprintBytes: UInt64? }
+    private struct StressBuild: Encodable { let build: Int; let what: String; let status: String; let detail: String?; let reachedCompiler: Bool; let footprintBytes: UInt64? }
     private struct StressResult: Encodable { let builds: [StressBuild]; let compiled: Int; let stoppedBefore: Int; let failedToCompile: Int; let checks: [Check] }
 
     /// More macros to cut short than the sample has.
@@ -274,7 +274,7 @@ extension PreviewE2E {
             mark("stress-current", "\(i) \(source.what)")   // what a crash was compiling
             let outcome = await workspace.build(.preview(file: Self.file, index: source.index))
             canLink = canLink && otc_link_can_run_again() != 0
-            builds.append(StressBuild(build: i + 1, what: source.what, status: outcome.status.rawValue,
+            builds.append(StressBuild(build: i + 1, what: source.what, status: outcome.status.rawValue, detail: PreviewE2EWorkspace.detail(outcome),
                                       reachedCompiler: outcome.phases.contains { $0.phase == .frontend },
                                       footprintBytes: (i + 1) % 10 == 0 ? Memory.snapshot()?.physFootprint : nil))
         }
@@ -333,7 +333,7 @@ enum PreviewE2ETypos {
     /// Balanced but unfinished, as an editor that closes brackets leaves them.
     private static let bodies = [
         "", "Tex", "1", "let x = 1", "print(1)", "Text(\"a\").", "Text(\"a\").fon()", "VStack { Text() }", "if true { }", "return",
-        "let l = UILabel()", "let l = UILabel(); l.text = \"x\"", "let l = UILabel(); return 3", "let l = UILabel(); l.", "@Previewable @State var n = 0",
+        "let l = UILabel()", "let l = UILabel(); l.text = \"x\"", "let l = UILabel(); return 3", "let l = UILabel(); l.", "let x = 1; x", "Text(\"a\").nope()", "@Previewable @State var n = 0",
         "@Previewable @State var n = 0; n += 1", "@Previewable @State var n: ; Text(\"\\(n)\")", "@Previewable @Sta var n = 0; Text(\"\")",
     ]
 

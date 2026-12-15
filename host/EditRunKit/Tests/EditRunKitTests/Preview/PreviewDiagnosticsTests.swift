@@ -48,6 +48,23 @@ import Testing
         #expect(result.mapDiagnostics([error(reported.line, reported.column)], file: "App.swift") == [error(2, 3)])
     }
 
+    @Test("a body that isn't a view is named as that, not by our function", arguments: [
+        "ambiguous use of '__appwrightPreview'", "no exact matches in call to global function '__appwrightPreview'",
+        "global function '__appwrightPreview' requires that 'Int' conform to 'View'",
+    ])
+    func namesNonViews(message: String) throws {
+        let result = rewrite("#Preview { let x = 1; x }")
+        let reported = try position(of: GuestPreviewMain.makeRoot, in: result.text)
+        let internals = Diagnostic(file: "App.swift", line: 1, column: reported.column, severity: .error, message: message, notes: ["found this candidate"])
+        // Said twice by the compiler, once to the user.
+        #expect(result.mapDiagnostics([internals, internals], file: "App.swift") == [error(1, 1, "This preview doesn't return a view.")])
+    }
+
+    @Test func otherErrorsKeepTheirMessageAndNotes() {
+        let own = Diagnostic(file: "App.swift", line: 2, column: 1, severity: .error, message: "cannot find 'Tex' in scope", notes: ["a note"])
+        #expect(rewrite("#Preview {\nTex }").mapDiagnostics([own, own], file: "App.swift") == [own, own])
+    }
+
     @Test func otherFilesAndPositionsOutsideTheFileAreLeftAlone() {
         let others = [error(1, 90, file: "Other.swift"), error(0, 0, file: nil), error(9, 4), error(1, 0)]
         #expect(rewrite("#Preview { A() }").mapDiagnostics(others, file: "App.swift") == others)
