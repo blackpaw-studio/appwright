@@ -272,7 +272,7 @@ extension PreviewE2E {
             try workspace.write(source.text, to: Self.file)
             try workspace.write(source.otherFile ?? "import SwiftUI\n", to: Self.otherFile)
             mark("stress-current", "\(i) \(source.what)")   // what a crash was compiling
-            let outcome = await workspace.build(.preview(file: Self.file, index: 0))
+            let outcome = await workspace.build(.preview(file: Self.file, index: source.index))
             canLink = canLink && otc_link_can_run_again() != 0
             builds.append(StressBuild(build: i + 1, what: source.what, status: outcome.status.rawValue,
                                       reachedCompiler: outcome.phases.contains { $0.phase == .frontend },
@@ -326,9 +326,9 @@ extension PreviewE2E {
     }
 }
 
-/// Sources cut off the way typing leaves them, all with the first `#Preview` whole so every one reaches the compiler.
+/// Sources cut off the way typing leaves them. All but `unclosed` build the first `#Preview` and keep it whole.
 enum PreviewE2ETypos {
-    struct Source { let what: String; let text: String; var otherFile: String? }
+    struct Source { let what: String; let text: String; var otherFile: String?; var index = 0 }
 
     /// Balanced but unfinished, as an editor that closes brackets leaves them.
     private static let bodies = [
@@ -346,9 +346,10 @@ enum PreviewE2ETypos {
             let preview = "\n#Preview(\"Unfinished\") { \(body) }\n"
             return [Source(what: "here: \(body)", text: original + preview), Source(what: "other file: \(body)", text: original, otherFile: "import SwiftUI" + preview)]
         }
+        let broken = unclosed(in: original)
         // A third: everything after a point is missing. A third: the same with its brackets closed.
         // A third: one line is cut short and the rest of the file follows.
-        let cuts = (0..<max(0, count - unfinished.count)).map { i -> Source in
+        let cuts = (0..<max(0, count - unfinished.count - broken.count)).map { i -> Source in
             let offset = start + (bytes.count - start) * (i + 1) / (count + 2)
             let head = String(decoding: bytes[..<offset], as: UTF8.self)
             switch i % 3 {
@@ -359,7 +360,22 @@ enum PreviewE2ETypos {
                 return Source(what: "line cut at \(offset)", text: String(decoding: bytes[..<offset] + bytes[lineEnd...], as: UTF8.self))
             }
         }
-        return unfinished + cuts
+        return unfinished + broken + cuts
+    }
+
+    /// The preview being built is the one that's cut off: its `}` is missing, or the file ends in its body. And the same
+    /// one built while the first preview's `}` is missing, which shifts the indices.
+    private static func unclosed(in original: String) -> [Source] {
+        let bytes = Array(original.utf8)
+        func text(_ pieces: ArraySlice<UInt8>...) -> String { String(decoding: pieces.joined(), as: UTF8.self) }
+        let blocks = PreviewScanner.scan(original)
+        return blocks.flatMap { block -> [Source] in
+            let close = block.bodyRange.upperBound
+            let first = blocks[0].bodyRange.upperBound
+            return [Source(what: "selected \(block.index) has no }", text: text(bytes[..<close], bytes[(close + 1)...]), index: block.index),
+                    Source(what: "file ends in selected \(block.index)", text: text(bytes[..<block.bodyRange.lowerBound]), index: block.index),
+                    Source(what: "first has no }, selected \(block.index)", text: text(bytes[..<first], bytes[(first + 1)...]), index: block.index)]
+        }
     }
 
     /// Good enough for the sample: it doesn't look inside strings, whose brackets are balanced there.
