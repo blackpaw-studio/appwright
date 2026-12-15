@@ -76,6 +76,8 @@ import Testing
         """
         let out = rewrite(source)
         #expect(!out.contains("@Previewable"))
+        // Members sharing a line need a `;` between them, or the compiler rejects the second.
+        #expect(lines(out)[0].contains("} } ; struct "))
         #expect(lines(out).count == lines(source).count)
         // Columns hold too: the attribute is blanked, not removed.
         #expect(lines(out)[1].hasPrefix(lines(source)[1].prefix(4) + String(repeating: " ", count: 12) + " @State var on = false"))

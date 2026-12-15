@@ -57,7 +57,7 @@ public enum PreviewRewriter {
         // `@Previewable` state only updates as a property of an installed view, so the declarations become members of one.
         // Anything written before the last of them becomes a member too.
         let bodyStart = endOfDeclaration(from: last, in: body, lexer: lexer)
-        return [Edit(range: opening, text: root + " \(contentType)() } } struct \(contentType): SwiftUI.View {" + breaks)]
+        return [Edit(range: opening, text: root + " \(contentType)() } } ; struct \(contentType): SwiftUI.View {" + breaks)]
             + attributes.map { Edit(range: body[$0].range, text: String(repeating: " ", count: body[$0].range.count)) }
             + [Edit(range: bodyStart.offset..<bodyStart.offset,
                     text: (bodyStart.isSeparated ? "" : " ;") + " var body: some SwiftUI.View {"),

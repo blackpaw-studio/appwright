@@ -1,0 +1,288 @@
+#if DEBUG
+import EditRunKit
+import SwiftUI
+import ToolchainKit
+
+/// The scenarios that launch guests: inline hosting (Q2), the relaunch loop and compiler robustness (Q3), latency (Q4).
+extension PreviewE2E {
+    struct Check: Encodable { let name: String; let pass: Bool; let detail: String }
+
+    /// Gallery.swift's previews by name, so the sample's order can change.
+    private static func index(named name: String, in workspace: PreviewE2EWorkspace) throws -> Int {
+        guard let block = PreviewScanner.scan(try workspace.text(of: file)).first(where: { $0.name == name }) else { throw E2EError("no preview named \(name)") }
+        return block.index
+    }
+
+    struct E2EError: Error, CustomStringConvertible { let description: String; init(_ text: String) { description = text } }
+
+    private static func built(_ outcome: BuildOutcome) throws -> (GuestPackage, URL) {
+        guard outcome.succeeded, let guest = outcome.guest, let run = outcome.runDirectoryURL else {
+            throw E2EError("build \(outcome.status.rawValue): \(PreviewE2EWorkspace.detail(outcome) ?? "")")
+        }
+        return (guest, run)
+    }
+
+    /// Polls until `condition` holds; false after `seconds`.
+    private static func wait(_ seconds: Double = 10, until condition: @MainActor () -> Bool) async -> Bool {
+        let deadline = ContinuousClock.now + .seconds(seconds)
+        while ContinuousClock.now < deadline {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        return condition()
+    }
+
+    /// What the guest printed so far (embedded runtime only: the stub runs no guest code).
+    private static func guestLog(_ launcher: GuestLauncher) -> String {
+        guard let directory = launcher.captureDirectory else { return "" }
+        return (try? String(contentsOf: directory.appendingPathComponent(GuestCaptureLocation.logFileName), encoding: .utf8)) ?? ""
+    }
+
+    private func mark(_ name: String, _ text: String = "") {
+        try? text.write(to: output.appendingPathComponent(name), atomically: true, encoding: .utf8)
+    }
+
+    private static func text(_ size: CGSize) -> String { "\(Int(size.width.rounded()))x\(Int(size.height.rounded()))" }
+
+    // MARK: inline
+
+    private struct InlineResult: Encodable { let runtime: String; let checks: [Check]; let guestLog: String }
+
+    func runInline(_ launcher: GuestLauncher) async throws {
+        let isEmbedded = launcher.runtime.kind == .embedded
+        let workspace = try PreviewE2EWorkspace()
+        var checks: [Check] = []
+        func check(_ name: String, _ pass: Bool, _ detail: String = "") { checks.append(Check(name: name, pass: pass, detail: detail)) }
+        func hostedSize() -> CGSize? { launcher.guestController?.viewIfLoaded.flatMap { $0.window == nil ? nil : $0.bounds.size } }
+        func containerSize() -> CGSize? { launcher.guestController?.viewIfLoaded?.superview?.bounds.size }
+        /// The guest's size as the host lays it out, and (embedded) as the guest itself reports it last.
+        func checkSize(_ name: String, _ expected: @escaping @MainActor () -> CGSize?) async {
+            let fits = await Self.wait { expected() != nil && hostedSize() == expected() && containerSize() == expected() }
+            check("\(name): guest fills its container", fits, "guest \(hostedSize().map(Self.text) ?? "-"), expected \(expected().map(Self.text) ?? "-")")
+            guard isEmbedded else { return }
+            func lastLayout() -> String? { Self.guestLog(launcher).split(separator: "\n").last { $0.contains("PREVIEW-E2E layout") }.map(String.init) }
+            let reported = await Self.wait { expected().map { lastLayout()?.contains("layout \(Self.text($0)) ") == true } ?? false }
+            check("\(name): guest lays out to its container", reported, lastLayout() ?? "nothing printed")
+        }
+
+        let (preview, previewRun) = try Self.built(await workspace.build(.preview(file: Self.file, index: Self.index(named: "Layout", in: workspace))))
+        let (app, appRun) = try Self.built(await workspace.build(.app))
+
+        harness.host = .pane
+        let record = await launcher.launch(guest: preview, projectID: workspace.projectID, runDirectory: previewRun,
+                                           editStartedAt: nil, presentation: .inline)
+        check("inline launch shows its first scene", record.outcome == .launched, "\(record.outcome.rawValue) \(record.detail ?? "")")
+        let coverCame = await Self.wait(1) { launcher.isCoverOnScreen || GuestCoverPresenter.topViewController() is GuestCoverController }
+        check("no cover for an inline launch", !coverCame)
+        await checkSize("pane") { harness.paneSize }
+        mark("shot-pane"); try? await Task.sleep(for: .seconds(2))
+        if isEmbedded { await checkInput(launcher, check: check) }
+
+        harness.paneSize = CGSize(width: 220, height: 520)
+        await checkSize("pane after a resize") { harness.paneSize }
+        mark("shot-pane-resized"); try? await Task.sleep(for: .seconds(2))
+
+        harness.host = .sheet
+        let sheetShown = await Self.wait { hostedSize() != nil && containerSize() != harness.paneSize }
+        try? await Task.sleep(for: .seconds(1))
+        let medium = containerSize()
+        check("the guest moves into the sheet", sheetShown, medium.map(Self.text) ?? "-")
+        await checkSize("sheet, medium") { containerSize() }
+        mark("shot-sheet-medium"); try? await Task.sleep(for: .seconds(2))
+        harness.detent = .large
+        let grew = await Self.wait { (containerSize()?.height ?? 0) > (medium?.height ?? .infinity) + 50 }
+        check("a larger detent gives a taller container", grew, containerSize().map(Self.text) ?? "-")
+        try? await Task.sleep(for: .seconds(1))
+        await checkSize("sheet, large") { containerSize() }
+        mark("shot-sheet-large"); try? await Task.sleep(for: .seconds(2))
+        harness.host = .pane
+        _ = await Self.wait { hostedSize() == harness.paneSize }
+        await checkSize("back in the pane") { harness.paneSize }
+        let previewLog = Self.guestLog(launcher)
+
+        await launcher.launch(guest: app, projectID: workspace.projectID, runDirectory: appRun, editStartedAt: nil)
+        check("a normal Run gets the cover", await Self.wait { launcher.isCoverOnScreen && GuestCoverPresenter.topViewController() is GuestCoverController })
+        let window = GuestCoverPresenter.topViewController()?.view.window?.bounds.size
+        check("the cover's guest is full screen", await Self.wait { hostedSize() == window }, hostedSize().map(Self.text) ?? "-")
+        mark("shot-cover"); try? await Task.sleep(for: .seconds(2))
+
+        await launcher.launch(guest: preview, projectID: workspace.projectID, runDirectory: previewRun, editStartedAt: nil, presentation: .inline)
+        check("an inline launch takes the cover down", await Self.wait { !launcher.isCoverOnScreen && !(GuestCoverPresenter.topViewController() is GuestCoverController) })
+        await checkSize("pane after the cover") { harness.paneSize }
+        check("the guest stops", await launcher.stopLatestAndWait())
+        write(InlineResult(runtime: launcher.runtime.kind.rawValue, checks: checks, guestLog: previewLog))
+    }
+
+    /// The script taps and types with HID events at the points written to `touch`; the guest says what it got.
+    private func checkInput(_ launcher: GuestLauncher, check: (String, Bool, String) -> Void) async {
+        func point(_ what: String) -> CGPoint? {
+            let words = Self.guestLog(launcher).split(separator: "\n").last { $0.contains("PREVIEW-E2E \(what) ") }?.split(separator: " ")
+            guard let words, words.count >= 2, let x = Double(words[words.count - 2]), let y = Double(words[words.count - 1]) else { return nil }
+            return CGPoint(x: x + PreviewE2EHarness.paneOrigin.x, y: y + PreviewE2EHarness.paneOrigin.y)
+        }
+        guard let button = point("button"), let field = point("textfield") else { return check("touch targets reported", false, "") }
+        mark("touch", "\(Int(button.x)) \(Int(button.y)) \(Int(field.x)) \(Int(field.y))\n")
+        check("a touch reaches the guest", await Self.wait(20) { Self.guestLog(launcher).contains("PREVIEW-E2E tapped 1") }, "")
+        check("typing reaches a TextField", await Self.wait(30) { Self.guestLog(launcher).contains("PREVIEW-E2E typed hello") }, "")
+        mark("shot-keyboard"); try? await Task.sleep(for: .seconds(2))
+    }
+
+    // MARK: relaunch
+
+    private struct Cycle: Encodable {
+        let edit: Int
+        let buildMs: Double
+        /// Old preview gone → new first scene.
+        let gapMs: Double
+        let outcome: String
+        let oldStayedUpDuringBuild: Bool
+        let showsEdit: Bool
+        let footprintBytes: UInt64
+    }
+
+    private struct RelaunchResult: Encodable {
+        let runtime: String
+        let cycles: [Cycle]
+        let maxLiveGuests: Int
+        let controllersAlive: Int
+        let deadProcesses: Int
+        let checks: [Check]
+    }
+
+    private final class Weak { weak var controller: UIViewController?; init(_ controller: UIViewController?) { self.controller = controller } }
+
+    func runRelaunch(_ launcher: GuestLauncher, cycles count: Int = 20) async throws {
+        let workspace = try PreviewE2EWorkspace()
+        let original = try workspace.text(of: Self.file)
+        let index = try Self.index(named: "Private card", in: workspace)
+        harness.host = .pane
+        var cycles: [Cycle] = [], controllers: [Weak] = [], pids: [Int32] = [], maxLive = 0
+        func live() -> Int {
+            if let stub = launcher.runtime as? StubGuestRuntime { return stub.liveGuestNumbers.count }
+            return pids.filter { $0 > 0 && getpgid($0) > 0 }.count
+        }
+        for edit in 1...count {
+            try workspace.write(original.replacingOccurrences(of: "Card(title: \"private\")", with: "Card(title: \"edit \(edit) end\")"), to: Self.file)
+            let old = launcher.guestController
+            let clock = ContinuousClock(), started = clock.now
+            let (guest, run) = try Self.built(await workspace.build(.preview(file: Self.file, index: index)))
+            let buildMs = started.duration(to: clock.now).e2eMilliseconds
+            let stayedUp = edit == 1 || (launcher.guestController === old && launcher.runtime.isRunning && old?.viewIfLoaded?.window != nil)
+            let gapStart = clock.now
+            let record = await launcher.launch(guest: guest, projectID: workspace.projectID, runDirectory: run, editStartedAt: started, presentation: .inline)
+            let gapMs = gapStart.duration(to: clock.now).e2eMilliseconds
+            controllers.append(Weak(launcher.guestController))
+            if let host = launcher.guestController as? ODSGuestHostViewController { pids.append(host.pid) }
+            maxLive = max(maxLive, live())
+            let marker = "edit \(edit) end"
+            let shows: Bool
+            if launcher.runtime.kind == .embedded {
+                shows = await Self.wait(5) { Self.guestLog(launcher).contains("PREVIEW-E2E card \(marker)") }
+            } else {
+                // The stub runs no guest code: the launched bundle must be the one built from the last edit.
+                shows = (try? Data(contentsOf: URL(fileURLWithPath: guest.appPath).appendingPathComponent(guest.appName)))?.range(of: Data(marker.utf8)) != nil
+            }
+            cycles.append(Cycle(edit: edit, buildMs: buildMs, gapMs: gapMs, outcome: record.outcome.rawValue, oldStayedUpDuringBuild: stayedUp,
+                                showsEdit: shows, footprintBytes: Memory.snapshot()?.physFootprint ?? 0))
+        }
+        mark("shot-relaunch"); try? await Task.sleep(for: .seconds(2))
+        let stopped = await launcher.stopLatestAndWait()
+        harness.host = .none
+        _ = await Self.wait(8) { controllers.allSatisfy { $0.controller == nil } && live() == 0 }
+        let alive = controllers.filter { $0.controller != nil }.count
+        let checks = [
+            Check(name: "every cycle launched", pass: cycles.allSatisfy { $0.outcome == "launched" }, detail: ""),
+            Check(name: "the old preview stays up until the build succeeds", pass: cycles.allSatisfy(\.oldStayedUpDuringBuild), detail: ""),
+            Check(name: "the preview shows the last edit", pass: cycles.allSatisfy(\.showsEdit), detail: ""),
+            Check(name: "at most one live guest", pass: maxLive <= 1, detail: "\(maxLive)"),
+            Check(name: "old controllers are released", pass: alive == 0, detail: "\(alive) of \(controllers.count) alive"),
+            Check(name: "nothing runs after the last stop", pass: stopped && live() == 0, detail: "\(live()) live"),
+        ]
+        write(RelaunchResult(runtime: launcher.runtime.kind.rawValue, cycles: cycles, maxLiveGuests: maxLive, controllersAlive: alive,
+                             deadProcesses: pids.filter { getpgid($0) <= 0 }.count, checks: checks))
+    }
+
+    // MARK: stress
+
+    private struct StressBuild: Encodable { let build: Int; let what: String; let status: String; let footprintBytes: UInt64? }
+    private struct StressResult: Encodable { let builds: [StressBuild]; let compiled: Int; let failedToCompile: Int; let checks: [Check] }
+
+    func runStress(builds count: Int = 100) async throws {
+        let workspace = try PreviewE2EWorkspace()
+        let original = try workspace.text(of: Self.file)
+        let sources = PreviewE2ETypos.sources(from: original, count: count)
+        var builds: [StressBuild] = []
+        var canLink = true
+        for (i, source) in sources.enumerated() {
+            try workspace.write(source.text, to: Self.file)
+            mark("stress-current", "\(i) \(source.what)")   // what a crash was compiling
+            let outcome = await workspace.build(.preview(file: Self.file, index: 0))
+            canLink = canLink && otc_link_can_run_again() != 0
+            builds.append(StressBuild(build: i + 1, what: source.what, status: outcome.status.rawValue,
+                                      footprintBytes: (i + 1) % 10 == 0 ? Memory.snapshot()?.physFootprint : nil))
+        }
+        try workspace.write(original, to: Self.file)
+        let good = await workspace.build(.preview(file: Self.file, index: 0))
+        let compiled = builds.filter { ["succeeded", "compileFailed"].contains($0.status) }.count
+        write(StressResult(builds: builds, compiled: compiled, failedToCompile: builds.filter { $0.status == "compileFailed" }.count, checks: [
+            Check(name: "every build reached the compiler", pass: compiled == count, detail: "\(compiled) of \(count)"),
+            Check(name: "lld can still run", pass: canLink, detail: ""),
+            Check(name: "a good build still works", pass: good.succeeded, detail: PreviewE2EWorkspace.detail(good) ?? ""),
+        ]))
+    }
+
+    // MARK: timing
+
+    private struct Timing: Encodable { let phases: [String: Double]; let buildWallMs: Double; let launchMs: Double; let totalMs: Double }
+    private struct TimingResult: Encodable { let runtime: String; let warmUp: Timing; let edits: [Timing] }
+
+    func runTiming(_ launcher: GuestLauncher, edits: Int = 5) async throws {
+        let workspace = try PreviewE2EWorkspace()
+        let original = try workspace.text(of: Self.file)
+        let index = try Self.index(named: "Counter", in: workspace)
+        harness.host = .pane
+        func edit(_ n: Int) async throws -> Timing {
+            try workspace.write(original.replacingOccurrences(of: "count \\(count) of", with: "count\(n) \\(count) of"), to: Self.file)
+            let clock = ContinuousClock(), started = clock.now
+            let outcome = await workspace.build(.preview(file: Self.file, index: index))
+            let built = clock.now
+            let (guest, run) = try Self.built(outcome)
+            let record = await launcher.launch(guest: guest, projectID: workspace.projectID, runDirectory: run, editStartedAt: started, presentation: .inline)
+            guard record.outcome == .launched else { throw E2EError("launch \(record.outcome.rawValue): \(record.detail ?? "")") }
+            var phases = Dictionary(outcome.phases.map { ($0.phase.rawValue, $0.milliseconds) }, uniquingKeysWith: +)
+            phases["install"] = record.installMs; phases["sign"] = record.signMs; phases["launchToFirstScene"] = record.launchToFirstSceneMs
+            return Timing(phases: phases, buildWallMs: started.duration(to: built).e2eMilliseconds,
+                          launchMs: built.duration(to: clock.now).e2eMilliseconds, totalMs: started.duration(to: clock.now).e2eMilliseconds)
+        }
+        let warmUp = try await edit(0)
+        var timings: [Timing] = []
+        for n in 1...edits { timings.append(try await edit(n)) }
+        _ = await launcher.stopLatestAndWait()
+        write(TimingResult(runtime: launcher.runtime.kind.rawValue, warmUp: warmUp, edits: timings))
+    }
+}
+
+/// Sources cut off the way typing leaves them, all with the first `#Preview` whole so every one reaches the compiler.
+enum PreviewE2ETypos {
+    struct Source { let what: String; let text: String }
+
+    static func sources(from original: String, count: Int) -> [Source] {
+        guard let first = PreviewScanner.scan(original).first else { return [] }
+        let bytes = Array(original.utf8)
+        let start = first.macroRange.upperBound
+        // Half: everything after a point is missing. Half: one line is cut short and the rest of the file follows.
+        return (0..<count).map { i in
+            let offset = start + (bytes.count - start) * (i / 2 + 1) / (count / 2 + 2)
+            if i.isMultiple(of: 2) {
+                return Source(what: "cut at \(offset)", text: String(decoding: bytes[..<offset], as: UTF8.self))
+            }
+            let lineEnd = bytes[offset...].firstIndex(of: UInt8(ascii: "\n")) ?? bytes.count
+            return Source(what: "line cut at \(offset)", text: String(decoding: bytes[..<offset] + bytes[lineEnd...], as: UTF8.self))
+        }
+    }
+}
+
+private extension Duration {
+    var e2eMilliseconds: Double { Double(components.seconds) * 1000 + Double(components.attoseconds) / 1e15 }
+}
+#endif
