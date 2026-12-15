@@ -22,10 +22,8 @@ public enum OrphanSweep {
     public static func run(installer: GuestInstaller, listing: ProjectListing) -> SweepReport {
         guard listing.readError == nil, listing.skipped.isEmpty else { return .notRun }
         let known = Set(listing.projects.map(\.bundleID))
-        // A project's tests slot belongs to its project: it is judged by the project's own bundle ID.
-        let owner: (String) -> String = { id in
-            id.hasSuffix(BuildMode.testsBundleSuffix) ? String(id.dropLast(BuildMode.testsBundleSuffix.count)) : id
-        }
+        // A project's tests and preview slots belong to its project: they are judged by the project's own bundle ID.
+        let owner = BuildMode.ownerBundleID(of:)
         let candidates = installer.installedBundleIDs().filter { isProjectBundleID(owner($0)) }
         // No projects folder yet project apps are installed: every app would look orphaned. Treat that as "can't tell".
         if listing.isRootMissing, !candidates.isEmpty { return .notRun }
