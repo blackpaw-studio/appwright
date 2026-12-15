@@ -13,10 +13,27 @@ public enum PreviewRunFolders {
 
     public static func isPreview(_ folderName: String) -> Bool { folderName.contains(marker) }
 
-    /// The preview folders (oldest first; stamps sort by time) to delete: all but the newest `keepCount`, and never `live`.
+    /// The preview folders (oldest first; stamps sort by time) to delete: all but the newest `keepCount` and anything in `keep`.
     /// App and tests folders aren't touched.
-    public static func toDelete(_ folderNames: [String], live: String?) -> [String] {
-        let previews = folderNames.filter(isPreview).filter { $0 != live }.sorted()
-        return Array(previews.dropLast(keepCount))
+    public static func toDelete(_ folderNames: [String], keep: Set<String>) -> [String] {
+        let previews = folderNames.filter(isPreview).sorted()
+        return previews.dropLast(keepCount).filter { !keep.contains($0) }
+    }
+
+    /// Per module, the newest preview folder that holds a packaged app: what is on screen, and what Retry reinstalls.
+    /// Later builds can fail and leave folders without one, so "newest" alone would delete it.
+    public static func newestPackaged(_ folderNames: [String], hasApp: (String) -> Bool) -> Set<String> {
+        let newestFirst = folderNames.filter(isPreview).sorted(by: >)
+        var seen = Set<String>(), kept = Set<String>()
+        for name in newestFirst where hasApp(name) {
+            if seen.insert(module(of: name)).inserted { kept.insert(name) }
+        }
+        return kept
+    }
+
+    /// Module names are identifiers, so the last `-` before the marker starts one (the stamp has dashes of its own).
+    private static func module(of folderName: String) -> String {
+        let head = folderName.components(separatedBy: marker).first ?? folderName
+        return String(head.split(separator: "-", omittingEmptySubsequences: false).last ?? "")
     }
 }

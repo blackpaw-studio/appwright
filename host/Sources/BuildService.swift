@@ -151,10 +151,16 @@ struct BuildPipeline: Sendable {
     private static let alwaysReserved: Set<String> = ["Swift", "SwiftUI", "Foundation", "UIKit", "Combine", "Darwin",
                                                        "Dispatch", "Observation", "CoreGraphics", "Builtin", "main"]
 
-    static func pruneOldPreviewRuns(in runsRoot: URL, live: String) {
+    /// Keeps the current folder and, per module, the newest one holding a packaged app: failed builds leave folders
+    /// without one, and the preview on screen (or a Retry) still needs the last that built.
+    static func pruneOldPreviewRuns(in runsRoot: URL, keep current: Set<String>) {
         let fm = FileManager.default
         let names = (try? fm.contentsOfDirectory(atPath: runsRoot.path)) ?? []
-        for name in PreviewRunFolders.toDelete(names, live: live) {
+        let packaged = PreviewRunFolders.newestPackaged(names) { name in
+            let contents = (try? fm.contentsOfDirectory(atPath: runsRoot.appendingPathComponent(name).path)) ?? []
+            return contents.contains { $0.hasSuffix(".app") }
+        }
+        for name in PreviewRunFolders.toDelete(names, keep: current.union(packaged)) {
             try? fm.removeItem(at: runsRoot.appendingPathComponent(name))
         }
     }
@@ -202,8 +208,8 @@ struct BuildPipeline: Sendable {
         let isPreviewBuild: Bool = { if case .preview = mode { true } else { false } }()
         let runDir = paths.runsRoot.appendingPathComponent(
             PreviewRunFolders.name(stamp: stamp, module: module, buildNumber: buildNumber, isPreview: isPreviewBuild))
-        // Previews build on every edit: drop the oldest preview folders, keeping this one (the live one).
-        if isPreviewBuild { Self.pruneOldPreviewRuns(in: paths.runsRoot, live: runDir.lastPathComponent) }
+        // Previews build on every edit: drop the oldest preview folders, keeping this one and the last that built.
+        if isPreviewBuild { Self.pruneOldPreviewRuns(in: paths.runsRoot, keep: [runDir.lastPathComponent]) }
         let logURL = runDir.appendingPathComponent("log.txt")
         // One resolved string is both the frontend's input prefix and DiagnosticsParser's snapshotDir:
         // the frontend echoes paths exactly as given, so any /var vs /private/var skew breaks mapping.
