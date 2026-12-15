@@ -25,15 +25,22 @@ public struct PreviewSources: Sendable {
 }
 
 enum PreviewSnapshot {
+    /// Throws `.halfTyped` when any of `snapshot` (files under `directory`) would crash the compiler or a macro plugin; else returns it.
+    @discardableResult
+    static func rejectingHalfTyped(_ snapshot: [URL], in directory: URL) throws -> [URL] {
+        let halfTyped = try snapshot.flatMap {
+            try MacroTraps.scan(String(contentsOf: $0, encoding: .utf8), file: String($0.path.dropFirst(directory.path.count + 1)))
+        }
+        guard halfTyped.isEmpty else { throw PreviewSnapshotError.halfTyped(halfTyped) }
+        return snapshot
+    }
+
     /// Rewrites `file`'s copy among `snapshot` in place and adds the generated main, written to `directory`.
     static func prepare(_ snapshot: [URL], file: String, index: Int, in directory: URL) throws -> PreviewSources {
         let target = directory.appendingPathComponent(file)
         guard snapshot.contains(where: { $0.path == target.path }) else { throw PreviewSnapshotError.fileMissing(file) }
         // Before the scan: it drops a preview that isn't closed, which would read as a missing one or shift the indices.
-        let halfTyped = try snapshot.flatMap {
-            try MacroTraps.scan(String(contentsOf: $0, encoding: .utf8), file: String($0.path.dropFirst(directory.path.count + 1)))
-        }
-        guard halfTyped.isEmpty else { throw PreviewSnapshotError.halfTyped(halfTyped) }
+        try rejectingHalfTyped(snapshot, in: directory)
         let source = try String(contentsOf: target, encoding: .utf8)
         let blocks = PreviewScanner.scan(source)
         guard blocks.indices.contains(index) else { throw PreviewSnapshotError.previewMissing(file: file) }

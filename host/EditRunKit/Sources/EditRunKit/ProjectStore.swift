@@ -362,12 +362,13 @@ public struct ProjectStore {
             return try snapshotPreview(of: id, to: destination, file: file, index: index).urls
         }
         let app = try copySources(load(id).fileOrder, of: id, to: destination)
-        guard mode.isTests else { return app }
+        guard mode.isTests else { return try PreviewSnapshot.rejectingHalfTyped(app, in: destination) }
         let fm = FileManager.default
         let testsDir = directory(id).appendingPathComponent(BuildMode.testsFolder)
-        guard fm.fileExists(atPath: testsDir.path) else { return app }
+        guard fm.fileExists(atPath: testsDir.path) else { return try PreviewSnapshot.rejectingHalfTyped(app, in: destination) }
         try fm.createDirectory(at: destination.appendingPathComponent(BuildMode.testsFolder), withIntermediateDirectories: true)
-        return try app + copySources(swiftFiles(in: testsDir).sorted().map { "\(BuildMode.testsFolder)/\($0)" }, of: id, to: destination)
+        let all = try app + copySources(swiftFiles(in: testsDir).sorted().map { "\(BuildMode.testsFolder)/\($0)" }, of: id, to: destination)
+        return try PreviewSnapshot.rejectingHalfTyped(all, in: destination)
     }
 
     /// Copies the project's files, rewrites the chosen one's copy and adds the generated main. Throws
