@@ -46,4 +46,55 @@ import Testing
         marker.buildEnded()
         #expect(!relaunched().needsResume)
     }
+
+    // MARK: Leaving the app
+
+    @Test func anAppKilledInTheBackgroundMidBuildHasntCrashed() throws {
+        defer { cleanUp() }
+        let marker = relaunched()
+        try marker.buildStarted()
+        marker.hostDidEnterBackground()
+        #expect(!relaunched().needsResume)
+    }
+
+    @Test func backInTheForegroundABuildStillRunningIsMarkedAgain() throws {
+        defer { cleanUp() }
+        let marker = relaunched()
+        try marker.buildStarted()
+        marker.hostDidEnterBackground()
+        marker.hostWillEnterForeground()
+        #expect(relaunched().needsResume)
+
+        marker.buildEnded()
+        #expect(!relaunched().needsResume)
+    }
+
+    @Test func aBuildThatEndedInTheBackgroundIsNotMarkedOnReturn() throws {
+        defer { cleanUp() }
+        let marker = relaunched()
+        try marker.buildStarted()
+        marker.hostDidEnterBackground()
+        marker.buildEnded()
+        marker.hostWillEnterForeground()
+        #expect(!relaunched().needsResume)
+    }
+
+    /// The typing delay, or an agent's turn, can end after the user has left.
+    @Test func aBuildStartedInTheBackgroundIsMarkedOnlyOnReturn() throws {
+        defer { cleanUp() }
+        let marker = relaunched()
+        marker.hostDidEnterBackground()
+        try marker.buildStarted()
+        #expect(!relaunched().needsResume)
+        marker.hostWillEnterForeground()
+        #expect(relaunched().needsResume)
+    }
+
+    @Test func leavingTheAppDoesntForgetACrashTheUserHasntResumedFrom() throws {
+        defer { cleanUp() }
+        try relaunched().buildStarted()
+        let marker = relaunched()
+        marker.hostDidEnterBackground()
+        #expect(relaunched().needsResume)
+    }
 }
