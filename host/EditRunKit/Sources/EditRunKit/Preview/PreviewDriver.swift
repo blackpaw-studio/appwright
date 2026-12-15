@@ -1,0 +1,171 @@
+import Foundation
+import Observation
+
+public enum PreviewTiming {
+    /// From the last edit to the rebuild.
+    public static let typingDelay: Duration = .milliseconds(1500)
+    /// Between tries while another build has the compiler.
+    public static let busyRetryDelay: Duration = .milliseconds(500)
+}
+
+public enum PreviewDriverText {
+    public static let saveFailed = "Your changes couldn't be saved, so the preview wasn't built."
+    public static let markerFailed = "The preview build couldn't start."
+}
+
+/// Runs the preview pane of one open project: turns what the editor, the pane and the agent do into `PreviewSession`
+/// events, and carries out its effects. `PreviewSession` makes every decision; this holds only the timer, the tasks
+/// and the finished build on its way to the launcher.
+///
+/// `Product` is what a build hands to the launcher. Call `close()` when the project's screen goes away.
+@MainActor @Observable
+public final class PreviewDriver<Product: Sendable> {
+    public private(set) var state = PreviewSession.State()
+    /// The open file as of the last call, for the preview menu. Nil when no Swift file is open.
+    public private(set) var file: PreviewFile?
+
+    @ObservationIgnored private var choice = PreviewChoice()
+    @ObservationIgnored private var debounce: Task<Void, Never>?
+    /// The last successful build, until its launch takes it.
+    @ObservationIgnored private var built: (ticket: Int, product: Product)?
+
+    private let clock: any Clock<Duration>
+    private let builder: any PreviewBuilding<Product>
+    private let launcher: any PreviewLaunching<Product>
+    private let crashMarker: PreviewCrashMarker
+    private let save: @MainActor () -> Bool
+
+    /// `save` writes the editor's text to disk and returns false if it couldn't.
+    public init(clock: any Clock<Duration> = ContinuousClock(), builder: any PreviewBuilding<Product>,
+                launcher: any PreviewLaunching<Product>, crashMarker: PreviewCrashMarker,
+                save: @escaping @MainActor () -> Bool) {
+        self.clock = clock
+        self.builder = builder
+        self.launcher = launcher
+        self.crashMarker = crashMarker
+        self.save = save
+    }
+
+    // MARK: Pane
+
+    public func open(_ file: PreviewFile?) {
+        self.file = file
+        send(.opened(target, afterCrash: crashMarker.needsResume))
+    }
+
+    public func close() { send(.closed) }
+
+    public func pick(_ preview: PreviewBlock) {
+        guard let file else { return }
+        choice = choice.picking(preview, in: file.path)
+        send(.picked(target))
+    }
+
+    public func pause() { send(.pauseTapped) }
+
+    public func resume() {
+        if state.pane?.pause == .afterCrash { crashMarker.resumed() }
+        send(.resumeTapped)
+    }
+
+    public func retry() { send(.retryTapped) }
+
+    // MARK: Editor
+
+    /// Any file of the project changed. `file` is the open one as it is now.
+    public func edited(_ file: PreviewFile?) {
+        self.file = file
+        send(.edited(target))
+    }
+
+    /// The editor switched to `file`.
+    public func show(_ file: PreviewFile?) {
+        self.file = file
+        send(.picked(target))
+    }
+
+    // MARK: Others that need the compiler or the guest
+
+    public func agentStarted() { send(.agentStarted) }
+    public func agentEnded() { send(.agentEnded) }
+    /// Call before a full-screen launch, or the build for one.
+    public func appTookOver() { send(.appTookOver) }
+
+    // MARK: Effects
+
+    private var target: PreviewSession.Target? {
+        file.flatMap { choice.target(in: $0.path, of: $0.previews) }
+    }
+
+    private func send(_ event: PreviewSession.Event) {
+        let (next, effects) = PreviewSession.reduce(state, event)
+        state = next
+        effects.forEach(run)
+    }
+
+    private func run(_ effect: PreviewSession.Effect) {
+        switch effect {
+        case .startDebounce(let revision): startDebounce(revision)
+        case .cancelDebounce: debounce?.cancel()
+        case .build(let ticket, let target): Task { await build(ticket, target) }
+        case .launch(let ticket): launch(ticket)
+        case .stopGuest: launcher.stopGuest()
+        }
+    }
+
+    private func startDebounce(_ revision: Int) {
+        debounce?.cancel()
+        debounce = Task { [weak self, clock] in
+            try? await clock.sleep(for: PreviewTiming.typingDelay)
+            guard !Task.isCancelled else { return }
+            self?.send(.debounceElapsed(revision: revision))
+        }
+    }
+
+    /// Always ends in `buildFinished`, even for a build given up before it compiled: the session starts no other until
+    /// then.
+    private func build(_ ticket: Int, _ target: PreviewSession.Target) async {
+        while isWanted(ticket) {
+            // An edit while paused leaves the build wanted but can move its preview, and saving writes that edit too.
+            switch await attempt(state.pane?.target ?? target) {
+            case .built(let product):
+                built = (ticket, product)
+                send(.buildFinished(ticket: ticket, .succeeded))
+                built = nil
+                return
+            case .failed(let summary):
+                send(.buildFinished(ticket: ticket, .failed(summary: summary)))
+                return
+            case .busy:
+                try? await clock.sleep(for: PreviewTiming.busyRetryDelay)
+            }
+        }
+        // Discarded, so the session ignores the result.
+        send(.buildFinished(ticket: ticket, .failed(summary: "Superseded")))
+    }
+
+    private func attempt(_ target: PreviewSession.Target) async -> PreviewBuildAttempt<Product> {
+        guard save() else { return .failed(summary: PreviewDriverText.saveFailed) }
+        do {
+            try crashMarker.buildStarted()
+        } catch {
+            return .failed(summary: "\(PreviewDriverText.markerFailed) \(error.localizedDescription)")
+        }
+        defer { crashMarker.buildEnded() }
+        return await builder.build(target)
+    }
+
+    private func isWanted(_ ticket: Int) -> Bool {
+        state.build?.ticket == ticket && state.build?.isDiscarded == false
+    }
+
+    private func launch(_ ticket: Int) {
+        guard let built, built.ticket == ticket else { return }
+        Task {
+            // The pane can close, or the guest be replaced, before this task first runs. The stop has then come and gone.
+            guard state.pane?.guest?.ticket == ticket else { return }
+            let reason = await launcher.launch(built.product) { [weak self] in self?.send(.drawn(ticket: ticket)) }
+            send(.guestEnded(ticket: ticket, reason))
+        }
+    }
+}
