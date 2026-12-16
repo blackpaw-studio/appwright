@@ -28,7 +28,7 @@ struct PreviewPresentation: ViewModifier {
     /// The driver has the pane open: set when the content first appears, until the pane is dismissed.
     @State private var isOpen = false
     /// Where the pane is shown, and whether another sheet holds it back.
-    @State private var placement = PreviewPlacement(isPresentingAnything: { Self.isPresentingAnything })
+    @State private var placement = PreviewPlacement(isPresentingAnything: { UIKitPresentations.isPresentingAnything })
     @State private var errorMarks = PreviewErrorMarks()
     @Environment(\.horizontalSizeClass) private var widthClass
 
@@ -132,11 +132,6 @@ struct PreviewPresentation: ViewModifier {
     }
 
     // MARK: Making way for other sheets
-
-    private static var isPresentingAnything: Bool {
-        UIApplication.shared.connectedScenes
-            .compactMap { ($0 as? UIWindowScene)?.keyWindow?.rootViewController?.presentedViewController }.isEmpty == false
-    }
 
     /// Tells the sheet's model what became of the sheet. Not from its content leaving the screen alone: that comes after the
     /// keyboard of the sheet that took its place.
