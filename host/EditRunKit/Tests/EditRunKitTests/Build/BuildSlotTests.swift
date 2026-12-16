@@ -4,20 +4,33 @@ import Testing
 @Suite struct BuildSlotTests {
     /// A slot plus a stream that yields each time a foreground build starts waiting, so tests never sleep or poll.
     private struct Fixture {
+        enum Event: Equatable {
+            case waits
+            case answered(BuildSlot.Acquisition)
+        }
+
         let slot: BuildSlot
-        private let waits: AsyncStream<Void>
+        private let events: AsyncStream<Event>
+        private let log: AsyncStream<Event>.Continuation
 
         init() {
-            let (waits, continuation) = AsyncStream.makeStream(of: Void.self)
-            self.waits = waits
-            slot = BuildSlot(onForegroundWait: { continuation.yield() })
+            let (events, log) = AsyncStream.makeStream(of: Event.self)
+            self.events = events
+            self.log = log
+            slot = BuildSlot(onForegroundWait: { log.yield(.waits) })
         }
 
         /// Starts a foreground acquire and returns once it is queued behind the preview build.
         func startWaitingForeground() async -> Task<BuildSlot.Acquisition, Never> {
             let waiter = Task { await slot.acquire(.foreground) }
-            for await _ in waits { break }
+            for await _ in events { break }
             return waiter
+        }
+
+        /// What a foreground acquire does first. Unlike awaiting the acquire, this returns even if it wrongly waits.
+        func firstEventOfForeground() async -> Event? {
+            Task { log.yield(.answered(await slot.acquire(.foreground))) }
+            return await events.first { _ in true }
         }
     }
 
@@ -110,7 +123,8 @@ import Testing
         let preview = try #require(await fixture.slot.acquire(.preview).lease)
 
         let first = await fixture.startWaitingForeground()
-        #expect(await fixture.slot.acquire(.foreground) == .busy)
+        // Required: a second waiter could have taken the first one's place, and the first would never be answered.
+        try #require(await fixture.firstEventOfForeground() == .answered(.busy))
 
         await fixture.slot.release(preview)
         #expect(await first.value.lease != nil)

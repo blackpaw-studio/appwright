@@ -19,9 +19,20 @@ public enum MacroTraps {
             if let name = untypedName(afterStateAt: i, in: tokens, lexer: lexer) {
                 return diagnostic(untypedMessage, at: name.range.lowerBound, in: lexer.bytes, file: file)
             }
-            return lexer.text(tokens[i].range) == PreviewScanner.macroName && isUnclosed(after: i, in: tokens)
+            return isUnclosedPreview(at: i, in: tokens, lexer: lexer)
                 ? diagnostic(unclosedMessage, at: tokens[i].range.lowerBound, in: lexer.bytes, file: file) : nil
         }
+    }
+
+    /// Whether a `#Preview` in `source` has brackets that aren't closed. `scan` then reports it, so no build of the file succeeds.
+    static func hasUnclosedPreview(_ source: String) -> Bool {
+        let lexer = SwiftLexer(source)
+        let tokens = lexer.lexemes().filter { !$0.isTrivia }
+        return tokens.indices.contains { isUnclosedPreview(at: $0, in: tokens, lexer: lexer) }
+    }
+
+    private static func isUnclosedPreview(at i: Int, in tokens: [SwiftLexeme], lexer: SwiftLexer) -> Bool {
+        lexer.text(tokens[i].range) == PreviewScanner.macroName && isUnclosed(after: i, in: tokens)
     }
 
     /// Whether the macro's arguments or trailing closure open a bracket that isn't closed, or is closed by another kind.
