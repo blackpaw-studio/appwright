@@ -182,6 +182,27 @@ extension PreviewE2E {
               "running \(String(describing: launcher.runningProjectID)), runtime \(launcher.runtime.isRunning)")
         check("and the pane stays closed", launcher.previewProjectID == nil, "\(String(describing: launcher.previewProjectID))")
 
+        // Opening the pane stops the running app, whether or not a preview follows. App.swift has no #Preview, so nothing
+        // launches to replace the app and only the stop can end it.
+        if let model = harness.paneModel {
+            harness.paneWanted = false
+            try? await Task.sleep(for: .seconds(2))
+            model.select("App.swift")
+            harness.paneWanted = true
+            check("opening the pane stops the running app", await Self.wait(20) { launcher.runningProjectID == nil && !launcher.runtime.isRunning },
+                  "app \(String(describing: launcher.runningProjectID)), runtime \(launcher.runtime.isRunning)")
+            check("a file without a #Preview launches none", launcher.previewProjectID == nil, "\(String(describing: launcher.previewProjectID))")
+            harness.paneWanted = false
+            try? await Task.sleep(for: .seconds(2))
+            model.select(Self.file)
+            // The app again, for what follows.
+            await launcher.launch(guest: app, projectID: workspace.projectID, runDirectory: appRun, editStartedAt: nil)
+            _ = await Self.wait(30) { launcher.isCoverOnScreen }
+            launcher.back()
+            _ = await Self.wait(30) { !launcher.isCoverOnScreen }
+            try? await Task.sleep(for: .seconds(2))
+        }
+
         // The pane asked for while the agent's sheet is up: either it shows, and the app gives way to its preview, or
         // nothing happened and the app is still running. An app stopped for a pane nobody sees is the bug.
         harness.paneWanted = false

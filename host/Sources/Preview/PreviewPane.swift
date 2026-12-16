@@ -165,6 +165,9 @@ struct PreviewPresentation: ViewModifier {
         guard isPresented, isPaneOnScreen, !isOpen, let preview = driver ?? makeDriver() else { return }
         driver = preview
         isOpen = true
+        // Opening the pane stops the running app, preview or no preview. Only now that the pane is on screen: a pane that
+        // never comes up must leave the app alone. Closing stops the preview alone (the guest left may be the app).
+        if launcher.runningProjectID != nil { launcher.stop() }
         preview.open(currentFile())
     }
 
