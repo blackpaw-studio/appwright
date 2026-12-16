@@ -28,10 +28,11 @@ final class PreviewE2EHarness {
     var sizeClass: UserInterfaceSizeClass?
     /// `--pane`: whether the editor's preview pane is wanted open; the scenario closes it.
     var paneWanted: Bool?
-    var paneRefreshTick = 0
     var agentSheetWanted: Bool?
     /// The editor's model, so the scenario can type into it.
     var paneModel: ProjectEditorModel?
+    /// The editor's preview driver, so the scenario can read what the pane shows and use its controls.
+    var paneDriver: PreviewDriver<PreviewBuild>?
     var paneSize = CGSize(width: 300, height: 380)
     var detent = PresentationDetent.medium
 }

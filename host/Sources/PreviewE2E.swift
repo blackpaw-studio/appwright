@@ -11,6 +11,8 @@ import SwiftUI
 ///   inline     hosts a preview in a pane and in a sheet, resizes both, and checks a normal Run still gets the cover
 ///   pane       the real ProjectView's preview pane: it fills, survives pane → sheet → pane, follows dark mode
 ///   arbitration  Run and a tests build while a preview build runs: they wait for it, the pane gives way, no preview replaces the app
+///   session    the editor and a scripted agent drive the pane: typing, files, pause and two agent turns; then the host
+///              dies in the middle of a preview build, and `session-resume` is the next launch
 ///   relaunch   20 edit → build → relaunch cycles in the pane
 ///   stress     100 builds of half-typed sources in this process
 ///   timing     a warm-up, then 5 timed edits
@@ -22,7 +24,13 @@ struct PreviewE2E {
     static let projectName = "Previews E2E"
     static let file = "Gallery.swift"
 
-    enum Mode: String { case builds, inline, pane, arbitration, relaunch, stress, timing }
+    enum Mode: String {
+        case builds, inline, pane, arbitration, relaunch, stress, timing, session
+        case sessionResume = "session-resume"
+
+        /// Runs on the app's own project screen rather than the harness's.
+        var showsEditor: Bool { [.pane, .arbitration, .session, .sessionResume].contains(self) }
+    }
 
     let mode: Mode
     let harness = PreviewE2EHarness()
@@ -48,6 +56,8 @@ struct PreviewE2E {
             case .relaunch: try await runRelaunch(launcher)
             case .stress: try await runStress()
             case .timing: try await runTiming(launcher)
+            case .session: try await runSession(launcher)
+            case .sessionResume: try await resumeSession(launcher)
             }
         } catch {
             write(["error": "\(error)"])
@@ -150,7 +160,7 @@ struct PreviewE2EView: View {
 
     var body: some View {
         Group {
-            if scenario.mode == .pane || scenario.mode == .arbitration {
+            if scenario.mode.showsEditor {
                 PreviewE2EPaneHost(harness: scenario.harness)
             } else {
                 PreviewE2EHarnessView(harness: scenario.harness, launcher: runtime.launcher)

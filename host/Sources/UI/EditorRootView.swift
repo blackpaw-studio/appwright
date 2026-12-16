@@ -165,7 +165,8 @@ extension EditorEnvironment {
         }
         if let pane = PanePreviewScenario.fromLaunchArguments(arguments) {
             return EditorEnvironment(router: router, runLinks: runLinks, store: store, builder: model, session: session, documents: documents,
-                                     scenario: pane, agentSettings: AgentSettings.demo(key: "dummy"), agent: agent)
+                                     scenario: pane, agentSettings: AgentSettings.demo(key: "dummy"),
+                                     agent: PreviewE2E.current?.mode == .session ? PreviewE2E.scriptedAgent(model: model, documents: documents) : agent)
         }
         if let templateE2E = TemplateE2EScenario.fromLaunchArguments(arguments, store: store, documents: documents, model: model) {
             return EditorEnvironment(router: router, runLinks: runLinks, store: store, builder: model, session: session, documents: documents,

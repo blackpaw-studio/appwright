@@ -17,7 +17,7 @@ final class AgentTestAdapter: TestBuilding, TestLaunching {
     init(model: ProjectBuildModel) { self.model = model }
 
     func buildTests(projectID: UUID) async -> TestBuildOutcome<BuildOutcome> {
-        guard let outcome = await model.buildTests(projectID: projectID) else {
+        guard let outcome = await model.buildTests(projectID: projectID, initiator: .agent) else {
             return .unavailable(model.notice ?? "Another build is running.")
         }
         switch outcome.status {
@@ -35,7 +35,7 @@ final class AgentTestAdapter: TestBuilding, TestLaunching {
         launchID = nil
         // Not reset here: a stop that arrived just before this call must still reach the launch. It resets after.
         defer { launchID = nil; stopRequested = false }
-        return await model.launchTests(build: guest, filter: filter, onLaunchID: { [weak self] id in
+        return await model.launchTests(build: guest, filter: filter, initiator: .agent, onLaunchID: { [weak self] id in
             guard let self else { return }
             launchID = id
             if stopRequested { Task { await self.model.stopTests(launchID: id) } }

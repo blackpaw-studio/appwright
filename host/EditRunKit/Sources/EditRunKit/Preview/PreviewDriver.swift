@@ -25,6 +25,8 @@ public final class PreviewDriver<Product: Sendable> {
     public private(set) var file: PreviewFile?
 
     @ObservationIgnored private var choice = PreviewChoice()
+    /// What `follow` was last told.
+    @ObservationIgnored private var followed: PreviewEditorState?
     @ObservationIgnored private var debounce: Task<Void, Never>?
     /// The last successful build, until its launch takes it.
     @ObservationIgnored private var built: (ticket: Int, product: Product)?
@@ -47,6 +49,8 @@ public final class PreviewDriver<Product: Sendable> {
     }
 
     // MARK: Pane
+
+    public var isOpen: Bool { state.pane != nil }
 
     public func open(_ file: PreviewFile?) {
         self.file = file
@@ -71,6 +75,25 @@ public final class PreviewDriver<Product: Sendable> {
     public func retry() { send(.retryTapped) }
 
     // MARK: Editor
+
+    /// The project screen as it is now. Call it when the driver is made and after every change: what happened is worked
+    /// out from the last call, so changes may arrive merged or late, and a driver made in the middle of an agent's turn
+    /// knows of it. `file` is the open one, read only if the pane needs it.
+    ///
+    /// A turn's start goes first and its end last: the turn's own last write must not start a build of its own.
+    public func follow(_ now: PreviewEditorState, file: () -> PreviewFile?) {
+        let before = followed
+        followed = now
+        if now.isAgentWorking, before?.isAgentWorking != true { agentStarted() }
+        if isOpen, let before {
+            if now.path != before.path {
+                show(file())
+            } else if now.revision != before.revision {
+                edited(file())
+            }
+        }
+        if !now.isAgentWorking, before?.isAgentWorking == true { agentEnded() }
+    }
 
     /// Any file of the project changed. `file` is the open one as it is now.
     public func edited(_ file: PreviewFile?) {

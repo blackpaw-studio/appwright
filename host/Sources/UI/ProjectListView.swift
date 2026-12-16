@@ -76,8 +76,8 @@ protocol ScriptedScenario {
     var opensPreview: Bool { get }
     /// Shows or hides the preview pane while the editor is open (the preview pane e2e); nil leaves it alone.
     var previewWanted: Bool? { get }
-    /// Goes up each time the pane should refresh as its button would (the preview pane e2e); nil leaves it alone.
-    var previewRefreshTick: Int? { get }
+    /// The editor made its preview driver (the preview pane e2e reads what the pane shows from it).
+    func previewDriverMade(_ driver: PreviewDriver<PreviewBuild>)
     /// Shows or hides the agent sheet while the editor is open (the preview pane e2e); nil leaves it alone.
     var agentSheetWanted: Bool? { get }
 }
@@ -99,7 +99,6 @@ extension ScriptedScenario {
     var opensAssets: Bool { false }
     var opensPreview: Bool { false }
     var previewWanted: Bool? { nil }
-    var previewRefreshTick: Int? { nil }
     var agentSheetWanted: Bool? { nil }
     var minimumOSLabelOverride: String? { nil }
     var opensNetworkAccess: Bool { false }
@@ -116,6 +115,7 @@ extension ScriptedScenario {
     var opensDeveloperTool: DeveloperTool? { nil }
     func driveHome(launcher: GuestLauncher, reload: @escaping @MainActor () -> Void) async {}
     func composerChanged(_ draft: AttachmentDraft) {}
+    func previewDriverMade(_ driver: PreviewDriver<PreviewBuild>) {}
     var welcomePath: [WelcomeDestination]? { nil }
     var opensAddAPIKey: Bool { false }
     var importDemo: ImportDemo? { nil }

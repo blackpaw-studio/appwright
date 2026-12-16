@@ -22,7 +22,6 @@ struct PanePreviewScenario: ScriptedScenario {
     let openProjectID: UUID? = nil
     var opensPreview: Bool { true }
     var previewWanted: Bool? { PreviewE2E.current?.harness.paneWanted }
-    var previewRefreshTick: Int? { PreviewE2E.current?.harness.paneRefreshTick }
     var agentSheetWanted: Bool? { PreviewE2E.current?.harness.agentSheetWanted }
 
     /// The sample's Gallery.swift is open, so its previews are the pane's.
@@ -31,8 +30,10 @@ struct PanePreviewScenario: ScriptedScenario {
         PreviewE2E.current?.harness.paneModel = model
     }
 
+    func previewDriverMade(_ driver: PreviewDriver<PreviewBuild>) { PreviewE2E.current?.harness.paneDriver = driver }
+
     static func fromLaunchArguments(_ args: [String]) -> PanePreviewScenario? {
-        [.pane, .arbitration].contains(PreviewE2E.fromLaunchArguments(args)?.mode) ? PanePreviewScenario() : nil
+        PreviewE2E.fromLaunchArguments(args)?.mode.showsEditor == true ? PanePreviewScenario() : nil
     }
 }
 
@@ -161,7 +162,6 @@ extension PreviewE2E {
             // A visible edit: the old colour is what the pane holds until the new guest draws, then the new one shows.
             let edited = model.selectedText.replacingOccurrences(of: "Color.yellow.opacity(0.3)", with: "Color.mint.opacity(0.6)")
             model.textChanged(edited, in: Self.file)
-            harness.paneRefreshTick += 1
             let done = await Self.wait(90) { relaunched() }
             check("a refresh relaunches the preview, recorded", recording && done, "recording \(recording)")
             // The guest's drawn line lifts the cover well inside its 10 s timeout: a broken signal would leave it up.
@@ -178,7 +178,6 @@ extension PreviewE2E {
             mark("burst-shrink")
             _ = await Self.wait(30) { !FileManager.default.fileExists(atPath: output.appendingPathComponent("burst-shrink").path) }
             model.textChanged(edited.replacingOccurrences(of: "Color.mint.opacity(0.6)", with: "Color.yellow.opacity(0.3)"), in: Self.file)
-            harness.paneRefreshTick += 1
             let covered = await Self.wait(90) { launcher.previewCover.state.isCovering }
             let keyboardField = UITextField(frame: CGRect(x: 0, y: 0, width: 1, height: 1))
             keyboardField.inputView = UIView(frame: CGRect(x: 0, y: 0, width: window.bounds.width, height: Self.phoneKeyboardHeight))
@@ -201,13 +200,11 @@ extension PreviewE2E {
             let running = launcher.guestController
             let good = model.selectedText
             model.textChanged(good + "\nlet brokenOnPurpose: Int = \"not an int\"\n", in: Self.file)
-            harness.paneRefreshTick += 1
             await settled()
             try? await Task.sleep(for: .seconds(1))
             check("a failed refresh keeps the last good preview running", launcher.guestController === running && launcher.previewProjectID == workspace.projectID, "preview \(String(describing: launcher.previewProjectID))")
             await shoot("shot-build-failed")
             model.textChanged(good, in: Self.file)
-            harness.paneRefreshTick += 1
             await settled()
             check("a good refresh brings the preview back", await Self.wait(60) { guestView() != nil && launcher.previewProjectID == workspace.projectID }, "")
         }

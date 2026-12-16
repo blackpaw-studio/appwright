@@ -148,7 +148,7 @@ struct ProjectView: View {
             .sheet(isPresented: $isShowingStatus) {
                 BuildStatusView(store: env.store, session: env.session)
             }
-            .sheet(isPresented: $isShowingBuildSettings) {
+            .sheet(isPresented: $isShowingBuildSettings, onDismiss: model.sourceChanged) {
                 BuildSettingsView(store: env.store, projectID: model.project.id, minimumOSLabel: env.minimumOSLabel(projectSDK: currentSDKVersion),
                                   isLocked: isAgentRunning, initialFlagDraft: env.scenario?.buildSettingsFlagDraft ?? "")
             }
@@ -166,7 +166,7 @@ struct ProjectView: View {
                 TestsSheet(files: model.testFiles, contents: model.testFileContents)
                     .presentationDetents([.medium, .large])
             }
-            .modifier(PackagesPresentation(model: $packages, isLocked: isAgentRunning))
+            .modifier(PackagesPresentation(model: $packages, isLocked: isAgentRunning, onClose: model.sourceChanged))
             .modifier(NotificationsPresentation(isPresented: $isShowingNotifications, projectID: model.project.id,
                                                 scheduler: env.scenario?.notificationsDemo?.scheduler(projectID: model.project.id)
                                                     ?? runtime.notifications))
@@ -194,7 +194,9 @@ struct ProjectView: View {
             .modifier(ExpandsForQuestions(askID: chat.pendingAsk?.toolUseID, isSheetShown: isShowingAgent, detent: $agentDetent))
             .modifier(PreviewPresentation(isPresented: $isShowingPreview, model: model, builder: env.builder,
                                           launcher: runtime.launcher, crashMarker: runtime.previewCrashMarker,
-                                          refreshTick: env.scenario?.previewRefreshTick, isOtherSheetShown: isShowingAgent))
+                                          isAgentWorking: env.agentChats.holdsPreview(of: model.project.id),
+                                          onDriverMade: { env.scenario?.previewDriverMade($0) },
+                                          isOtherSheetShown: isShowingAgent))
     }
 
     /// A link, a notification tap, or a request waiting for the app to be open on the sheet asked for this project's agent.
@@ -459,10 +461,11 @@ private struct CheckpointsPresentation: ViewModifier {
 private struct PackagesPresentation: ViewModifier {
     @Binding var model: PackagesModel?
     let isLocked: Bool
+    let onClose: () -> Void
 
     func body(content: Content) -> some View {
         content
-            .sheet(isPresented: Binding(get: { model != nil }, set: { if !$0 { model = nil } })) {
+            .sheet(isPresented: Binding(get: { model != nil }, set: { if !$0 { model = nil } }), onDismiss: onClose) {
                 if let model {
                     PackagesSheet(model: model, isLocked: isLocked)
                         .presentationDetents([.medium, .large])

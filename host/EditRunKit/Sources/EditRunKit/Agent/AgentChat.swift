@@ -68,6 +68,8 @@ public final class AgentChat {
         default: return nil
         }
     }
+    /// The request waits for the user or the network, live or reloaded: it uses neither the compiler nor the guest meanwhile.
+    public var isParked: Bool { pendingAsk != nil || pausedFor != nil }
     /// The last failure to write the thread, if any. A failed write never aborts a running request.
     public private(set) var persistError: String?
     public var canUndo: Bool { !isBusy && interrupted == nil && pendingAsk == nil && pendingPause == nil && hasSnapshot }
