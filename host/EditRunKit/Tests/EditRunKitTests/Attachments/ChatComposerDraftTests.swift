@@ -3,29 +3,72 @@ import Testing
 @testable import EditRunKit
 
 @MainActor
-struct ChatComposerDraftTests {
-    @Test func draftSurvivesWhenAnotherSheetIsBuiltOnTheSameSession() {
-        let session = FakeSession()
-        session.draft.text = "make the button blue"
-        session.draft.attachments.add(name: "bad.zip", .failure(.unsupportedType("zip")))
+struct ChatDraftStoreTests {
+    private let a = UUID()
+    private let b = UUID()
 
-        let reopened = FakeSheet(draft: session.draft)
-
-        #expect(reopened.draft.text == "make the button blue")
-        #expect(reopened.draft.attachments.chips.map(\.name) == ["bad.zip"])
+    private func write(_ text: String, chip: String? = nil, into store: ChatDraftStore) {
+        store.live.text = text
+        if let chip { store.live.attachments.add(name: chip, .failure(.unsupportedType("zip"))) }
     }
 
-    @Test func clearingDropsTextAndChips() {
-        let draft = ChatComposerDraft()
-        draft.text = "hello"
-        draft.attachments.add(name: "bad.zip", .failure(.unsupportedType("zip")))
+    @Test func eachChatKeepsItsOwnDraft() {
+        let store = ChatDraftStore()
+        write("for A", chip: "a.zip", into: store)
 
-        draft.clear()
+        store.switchChat(from: a, to: b)
+        #expect(store.live.isEmpty)
 
-        #expect(draft.isEmpty)
+        write("for B", into: store)
+        store.switchChat(from: b, to: a)
+        #expect(store.live.text == "for A")
+        #expect(store.live.attachments.chips.map(\.name) == ["a.zip"])
+
+        store.switchChat(from: a, to: b)
+        #expect(store.live.text == "for B")
+    }
+
+    @Test func clearingAfterASendEmptiesOnlyThatChat() {
+        let store = ChatDraftStore()
+        write("for A", into: store)
+        store.switchChat(from: a, to: b)
+        write("for B", into: store)
+        store.switchChat(from: b, to: a)
+
+        store.live.clear() // Send in A
+
+        store.switchChat(from: a, to: b)
+        #expect(store.live.text == "for B")
+        store.switchChat(from: b, to: a)
+        #expect(store.live.isEmpty)
+    }
+
+    @Test func leavingAChatWithNoIDDropsItsDraft() {
+        let store = ChatDraftStore()
+        write("typed in a chat with no request yet", into: store)
+
+        store.switchChat(from: nil, to: a)
+
+        #expect(store.live.isEmpty)
+        store.switchChat(from: a, to: nil)
+        #expect(store.live.isEmpty)
+    }
+
+    @Test func switchingToTheSameChatKeepsTheLiveDraft() {
+        let store = ChatDraftStore()
+        write("keep", into: store)
+        store.switchChat(from: a, to: a)
+        #expect(store.live.text == "keep")
+    }
+
+    @Test func forgettingAChatDropsItsDraft() {
+        let store = ChatDraftStore()
+        write("for A", into: store)
+        store.switchChat(from: a, to: b)
+
+        store.forget(a)
+
+        store.switchChat(from: b, to: a)
+        #expect(store.live.isEmpty)
     }
 }
-
-/// Stand-ins: the session owns the draft, a sheet only reads it.
-@MainActor private final class FakeSession { let draft = ChatComposerDraft() }
-@MainActor private struct FakeSheet { let draft: ChatComposerDraft }

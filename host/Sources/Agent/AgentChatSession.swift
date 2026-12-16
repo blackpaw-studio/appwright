@@ -49,6 +49,8 @@ final class AgentChatSession {
     /// The unsent message (text and chips). It lives here, not in the sheet, so closing the sheet or opening the
     /// preview keeps it. `newChat()` and a send clear it; it isn't saved across a relaunch.
     let composer = AttachmentComposer.initial()
+    /// Each chat's own unsent message: switching chats parks this one and brings back the other's.
+    @ObservationIgnored private(set) lazy var drafts = ChatDraftStore(live: composer.store)
     var draftText: String {
         get { composer.store.text }
         set { composer.store.text = newValue }
@@ -498,7 +500,11 @@ final class AgentChatSession {
 
     /// Keeps the current chat in the chat list (unless it is empty) and starts a fresh one on the model chosen in
     /// Settings. If the chat can't be kept, it stays as it is and `lastError` says why.
-    func newChat() {
+    func newChat() { startNewChat(keepingDraft: false) }
+
+    /// `keepingDraft` is for a new chat the app starts itself (the screenshot): the typed text and valid chips move
+    /// to the new chat instead of being wiped. A New Chat the user asks for clears the draft.
+    func startNewChat(keepingDraft: Bool) {
         guard !isBusy else { return }
         guard let model = deps.selectedModel() else { needsKey = true; return }
         do { try chat.newChat(model: model.id, provider: model.provider) } catch {
@@ -508,8 +514,13 @@ final class AgentChatSession {
         }
         lastError = nil
         resetTransientState()
-        clearDraft()
+        if keepingDraft { dropRejectedChips() } else { clearDraft() }
         refreshChats()
+    }
+
+    /// A draft carried into a new chat keeps only the files that were accepted.
+    private func dropRejectedChips() {
+        composer.draft.chips.filter { $0.staged == nil }.forEach { composer.remove($0.id) }
     }
 
     /// Drops the unsent text and chips, and deletes the staged files.
@@ -523,7 +534,10 @@ final class AgentChatSession {
     func reopen(_ id: UUID) {
         guard canSwitchChats else { return }
         resetTransientState()
+        let leaving = chat.chatID
+        if leaving == nil { composer.discard() }
         do { try chat.reopen(id: id); lastError = nil } catch { handle(error) }
+        drafts.switchChat(from: leaving, to: chat.chatID)
         syncAnswerDraft()
         refreshChats()
         titleActiveChatIfNeeded()
@@ -533,6 +547,7 @@ final class AgentChatSession {
     func deleteChat(_ id: UUID) {
         guard canSwitchChats else { return }
         do { try chat.deleteArchived(id: id); lastError = nil } catch { lastError = error.localizedDescription }
+        composer.deleteStaged(drafts.forget(id))
         refreshChats()
     }
 

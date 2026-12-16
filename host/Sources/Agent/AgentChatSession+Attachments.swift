@@ -15,7 +15,7 @@ extension AgentChatSession {
         if chat.thread == nil { load() }
         return incoming.receiveScreenshot(png, thread: chat.thread, isRunning: isRunning, startNewChat: {
             guard !isRunning else { return false }
-            newChat()
+            startNewChat(keepingDraft: true)
             return lastError == nil
         })
     }

@@ -135,11 +135,23 @@ final class AttachmentComposer {
         discard()
     }
 
-    /// A send finished or the chat was cleared: drops every chip and deletes the staging folder. Closing the sheet
-    /// doesn't call this; the draft stays on the session.
+    /// A send finished or the chat was cleared: drops this draft's chips and deletes their staged copies. Other chats'
+    /// parked drafts share the staging folder, so it goes only once it is empty. Closing the sheet doesn't call this;
+    /// the draft stays on the session.
     func discard() {
+        Self.delete(draft.stagedURLs, in: stager.directory)
         draft = AttachmentDraft()
-        try? FileManager.default.removeItem(at: stager.directory)
+    }
+
+    /// Deletes staged copies that belong to a draft that is gone (a deleted chat's).
+    func deleteStaged(_ urls: [URL]) { Self.delete(urls, in: stager.directory) }
+
+    private static func delete(_ urls: [URL], in directory: URL) {
+        let manager = FileManager.default
+        urls.forEach { try? manager.removeItem(at: $0) }
+        if (try? manager.contentsOfDirectory(atPath: directory.path))?.isEmpty ?? true {
+            try? manager.removeItem(at: directory)
+        }
     }
 }
 
