@@ -62,6 +62,13 @@ final class AgentChatSession {
     var pendingAsk: AgentQuestionBatch? { chat.pendingAsk }
     /// The editor and file changes stay locked while a request runs and while the agent waits for answers.
     var isEditorLocked: Bool { isBusy || pendingAsk != nil || pendingPause != nil }
+    /// Turns whose request has ended but whose closing launch or follow-up request hasn't begun or settled.
+    private var turnsWrappingUp = 0
+    /// What this chat's agent is doing, for the previews. A review isn't a turn: it only reads.
+    var work: AgentWork {
+        AgentWork(projectID: projectID, isRunning: isRunning, isWrappingUp: turnsWrappingUp > 0,
+                  isWaiting: pendingAsk != nil || pendingPause != nil)
+    }
     /// A request a relaunch found cut short, which Continue picks up.
     var interrupted: AgentInterruptedRequest? { chat.interrupted }
     /// What a chat reloaded mid-request waits for besides answers: the app open on the sheet, to run the app.
@@ -137,6 +144,8 @@ final class AgentChatSession {
         /// A thread's provider and model ID as a model: its window, prices and image support.
         let resolveModel: @MainActor (ModelProvider, String) -> AgentModel
         let launch: @MainActor () async -> Void
+        /// Whether a preview pane is open, whose refresh ends the turn instead of `launch`.
+        var isPreviewOpen: @MainActor () -> Bool = { false }
         let setIdleTimerDisabled: @MainActor (Bool) -> Void
         /// The handler behind `run` and the final check, given this chat's builder and the current run folder.
         var makeAppRunner: (@MainActor (_ builder: any AgentBuilding, _ runFolder: @escaping @MainActor () -> URL?) -> AgentRunHandler?)?
@@ -601,8 +610,12 @@ final class AgentChatSession {
         }
         if summary.index == 0 { titleActiveChatIfNeeded() }
         // The runner's final check may already have left the app open: launching again would be a second launch.
-        let launches = activeRunner?.endLaunch == .needed
+        // With a preview pane open the turn ends in its refresh, which needs the guest the app would take.
+        let launches = activeRunner?.endLaunch == .needed && !deps.isPreviewOpen()
         let steer = takeUndeliveredSteer()
+        // `isRunning` goes false before the launch and the follow-up, but the previews wait for those too.
+        turnsWrappingUp += 1
+        defer { turnsWrappingUp -= 1 }
         finish()
         if launches { await launchBuild() }
         apply(steer)
@@ -818,6 +831,9 @@ final class AgentChatRegistry {
     /// A request is in flight or waiting on the person (questions, a paused run): the project's files belong to the
     /// agent until it ends. Never creates a session.
     func isBusy(projectID: UUID) -> Bool { sessions[projectID]?.isEditorLocked ?? false }
+
+    /// Whether `projectID`'s preview must wait for an agent, in this project or another. Never creates a session.
+    func holdsPreview(of projectID: UUID) -> Bool { AgentWork.holdsPreview(of: projectID, sessions.values.map(\.work)) }
 
     /// The request to show app-wide: one in flight or waiting for answers, questions first. Never creates a session.
     var accessoryStatus: AgentAccessoryStatus? {

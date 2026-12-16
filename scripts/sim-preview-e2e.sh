@@ -10,10 +10,12 @@
 #                is forced), and follows dark mode afterwards. Needs --embedded; run it on an iPhone and an iPad simulator.
 #   --arbitration  Run, then a tests build, pressed while the pane's preview build compiles: each waits for it instead of
 #                failing, the pane closes at the tap, no preview launches over the app. Run it with --embedded.
+#   --session    typing, file switches, the pause toggle and two scripted agent turns on the real editor; then the host kills
+#                itself in the middle of a preview build and is launched again, which must keep the text and start paused. Run it with --embedded.
 #   --relaunch   20 edit -> build -> relaunch cycles
 #   --stress     100 (STRESS_BUILDS) builds of half-typed sources in one host process
 #   --timing     a warm-up, then 5 timed edits
-#   --embedded   (with --inline, --arbitration, --relaunch or --timing) runs guests in LiveProcess, not the simulator's stub runtime
+#   --embedded   (with --inline, --arbitration, --session, --relaunch or --timing) runs guests in LiveProcess, not the simulator's stub runtime
 #
 # Output: work/dist/sim-guests/previews/. Needs the sim app from docs/building.md 7b (APP overrides where it is).
 set -euo pipefail
@@ -28,7 +30,7 @@ GUEST_SECONDS=${GUEST_SECONDS:-6}
 mode=builds; host_args=(); suffix=""
 for arg in "$@"; do
   case "$arg" in
-    --inline|--pane|--arbitration|--relaunch|--stress|--timing) mode=${arg#--} ;;
+    --inline|--pane|--arbitration|--session|--relaunch|--stress|--timing) mode=${arg#--} ;;
     --embedded) host_args+=(-embedded-runtime); suffix=-embedded ;;
     *) echo "unknown arg $arg" >&2; exit 2 ;;
   esac
@@ -79,7 +81,13 @@ run_host() {
   local pid
   pid=$(xcrun simctl launch "$UDID" "$HOST_BUNDLE" -preview-e2e "$mode" "$@" | awk '{print $NF}')
   for _ in $(seq "$MAX_POLLS"); do
-    if [ -f "$results/DONE" ]; then cp "$results/$mode.json" "$OUT/$mode$suffix.json"; return 0; fi
+    if [ -f "$results/DONE" ]; then cp "$results/$mode.json" "$OUT/${mode%-resume}$suffix.json"; return 0; fi
+    if [ "$mode" = session ] && [ -f "$results/KILLED" ] && ! kill -0 "$pid" 2>/dev/null; then
+      # The host left its crash marker, its results so far and what it had typed: carry on in the next launch.
+      [ -f "$data/Library/Application Support/Previews/build-in-progress" ] || { echo "FAIL: the host died without its crash marker" >&2; return 1; }
+      mode=session-resume
+      pid=$(xcrun simctl launch "$UDID" "$HOST_BUNDLE" -preview-e2e "$mode" "$@" | awk '{print $NF}')
+    fi
     if ! kill -0 "$pid" 2>/dev/null && [ ! -f "$results/DONE" ]; then echo "the host process died" >&2; break; fi
     react
     sleep 1

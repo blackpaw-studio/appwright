@@ -23,6 +23,8 @@ struct AgentKit {
     let makeEvalAppRunner: (@MainActor (_ builder: any AgentBuilding, _ runFolder: @escaping @MainActor () -> URL?) -> AgentRunHandler?)?
     /// The `test` tool's handler for one project; nil leaves `test` reporting that tests can't run here.
     let makeTestRunner: (@MainActor (_ projectID: UUID) -> AgentTestHandler)?
+    /// Whether a preview pane is open: a turn then ends in its refresh, not in a launch of the app.
+    let isPreviewOpen: @MainActor () -> Bool
     /// Called with every chat `makeChat` creates (the live smoke uses it to answer questions). Nil in the app.
     let chatCreated: (@MainActor (AgentChatSession) -> Void)?
     /// The design guide and Apple docs behind the `design_guide` and `apple_docs` tools. Nil where they aren't offered.
@@ -56,6 +58,7 @@ struct AgentKit {
          makeAppRunner: (@MainActor (_ builder: any AgentBuilding, _ runFolder: @escaping @MainActor () -> URL?) -> AgentRunHandler?)? = nil,
          makeEvalAppRunner: (@MainActor (_ builder: any AgentBuilding, _ runFolder: @escaping @MainActor () -> URL?) -> AgentRunHandler?)? = nil,
          makeTestRunner: (@MainActor (_ projectID: UUID) -> AgentTestHandler)? = nil,
+         isPreviewOpen: @escaping @MainActor () -> Bool = { false },
          chatCreated: (@MainActor (AgentChatSession) -> Void)? = nil,
          reference: AgentReference? = nil,
          assets: (any AssetDownloading)? = nil,
@@ -79,6 +82,7 @@ struct AgentKit {
         self.makeEvalAppRunner = makeEvalAppRunner
         self.makeTestRunner = makeTestRunner
         self.isKnownSymbol = isKnownSymbol
+        self.isPreviewOpen = isPreviewOpen
         self.chatCreated = chatCreated
         self.makeBackend = makeBackend
         self.makeBuilder = makeBuilder
@@ -97,7 +101,7 @@ struct AgentKit {
             makeBackend: makeBackend, builder: makeBuilder(), isKnownSymbol: isKnownSymbol, store: store, runsRoot: runsRoot,
             loadKey: { settings.loadKey(for: $0) }, selectedModel: { settings.model },
             resolveModel: { settings.resolve($0, $1) },
-            launch: launch, setIdleTimerDisabled: { UIApplication.shared.isIdleTimerDisabled = $0 },
+            launch: launch, isPreviewOpen: isPreviewOpen, setIdleTimerDisabled: { UIApplication.shared.isIdleTimerDisabled = $0 },
             makeAppRunner: makeAppRunner, makeTestRunner: makeTestRunner, reference: reference, assets: assets, web: web, packages: packages, hasSearchKey: hasSearchKey,
             isBuildAvailable: isBuildAvailable, minimumOS: minimumOS, background: background, caps: caps,
             titleGenerator: ChatTitleGenerator(model: titler)))
@@ -122,6 +126,7 @@ struct AgentKit {
                  makeAppRunner: Self.appRunner(model: model),
                  makeEvalAppRunner: Self.appRunner(model: model, leavesAppOpen: false),
                  makeTestRunner: Self.testRunner(model: model),
+                 isPreviewOpen: { model.launcher.appTakeover.hasOpenPane },
                  reference: Self.liveReference(),
                  assets: AssetDownloader(fetcher: URLSessionAssetFetcher(), resolver: SystemHostResolver()),
                  web: liveWeb(), packages: livePackages(), hasSearchKey: { (try? KeychainKeyStore.braveSearch.readKey()) != nil },
@@ -178,13 +183,17 @@ struct AgentKit {
 
     /// The `run` tool's handler for chats that compile through `model`'s pipeline and launch in its launcher.
     /// `leavesAppOpen` false (the eval) always closes the app after the final check, whatever the user's launch setting.
+    /// An open preview pane does too: the turn ends in its refresh, which needs the guest.
     @MainActor
     static func appRunner(model: ProjectBuildModel, leavesAppOpen: Bool = true)
         -> @MainActor (any AgentBuilding, @escaping @MainActor () -> URL?) -> AgentRunHandler? {
         { builder, runFolder in
             guard let builds = builder as? any AgentAppLaunching else { return nil }
+            let launchesAfterBuild = { @MainActor in
+                leavesAppOpen && model.launchesAfterBuild && !model.launcher.appTakeover.hasOpenPane
+            }
             let checker = AgentAppCheckRunner(builds: builds, launcher: model.launcher,
-                                              launchesAfterBuild: { leavesAppOpen && model.launchesAfterBuild }, runFolder: runFolder)
+                                              launchesAfterBuild: launchesAfterBuild, runFolder: runFolder)
             return { try await checker.run($0) }
         }
     }

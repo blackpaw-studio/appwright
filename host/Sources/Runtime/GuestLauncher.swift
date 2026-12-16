@@ -72,7 +72,7 @@ final class GuestLauncher {
     /// The agent's app check, while it runs and through its Done hand-over: the cover shows a banner and blocks
     /// touches. Only `AgentAppCheckRunner` (through `agentChecks.perform`) sets it, so a user's Run never shows one.
     @ObservationIgnored let agentChecks: AgentCheckTracker
-    /// Told before any full-screen launch (Run, tests, a link, an intent) so an open preview pane gives way to it. The
+    /// Told before any full-screen launch (Run, tests, a link, an intent) so an open preview pane gives way to the user's. The
     /// build that precedes a Run announces too (`ProjectBuildModel`); a launch is the last chance, for the ones with no build.
     @ObservationIgnored let appTakeover: AppTakeover
     var agentCheck: AgentCheckPresentation? { agentChecks.current }
@@ -250,13 +250,13 @@ final class GuestLauncher {
     func launch(guest: GuestPackage, projectID: UUID, runDirectory: URL,
                 editStartedAt: ContinuousClock.Instant?, shotAtMs: Int? = nil,
                 agentCheck: GuestAgentCheck? = nil, testRun: GuestTestRun? = nil,
-                presentation: GuestPresentationTarget = .cover,
+                presentation: GuestPresentationTarget = .cover, initiator: LaunchInitiator = .user,
                 onStarted: (@Sendable () -> Void)? = nil) async -> GuestLaunchRecord {
         let root = installRoot
         let request = LaunchRequest(source: .build, projectID: projectID, bundleId: guest.bundleId, build: guest.buildNumber,
                                     runDirectory: runDirectory, editStartedAt: editStartedAt, tapStartedAt: nil, shotAtMs: shotAtMs,
                                     agentCheck: agentCheck, testRun: testRun, presentation: presentation,
-                                    kind: testRun == nil ? .app : .tests, onStarted: onStarted)
+                                    kind: testRun == nil ? .app : .tests, initiator: initiator, onStarted: onStarted)
         return await run(request) {
             do {
                 let installed = try GuestInstaller(root: root)
@@ -277,10 +277,10 @@ final class GuestLauncher {
     /// `stopLaunch`. A launch that replaced it mid-run makes the end `.interrupted`. A guest that was running when this
     /// launch began is stopped for it, and the end says so (`stoppedRunningApp`).
     func launchTests(guest: GuestPackage, projectID: UUID, runDirectory: URL, filter: String?,
-                     onLaunchID: @escaping (Int) -> Void, onStarted: @escaping @Sendable () -> Void) async -> TestGuestEnd {
+                     initiator: LaunchInitiator = .user, onLaunchID: @escaping (Int) -> Void, onStarted: @escaping @Sendable () -> Void) async -> TestGuestEnd {
         let request = LaunchRequest(source: .build, projectID: projectID, bundleId: guest.bundleId, build: guest.buildNumber,
                                     runDirectory: runDirectory, editStartedAt: nil, tapStartedAt: nil,
-                                    testRun: GuestTestRun(filter: filter), kind: .tests, onStarted: onStarted, onLaunchID: onLaunchID)
+                                    testRun: GuestTestRun(filter: filter), kind: .tests, initiator: initiator, onStarted: onStarted, onLaunchID: onLaunchID)
         // One guest runs at a time: a running app (the user's) is stopped to make room for the tests guest.
         let stoppedRunningApp = testsLaunchStopsRunningApp
         let root = installRoot
@@ -508,6 +508,8 @@ final class GuestLauncher {
         var testRun: GuestTestRun? = nil
         var presentation = GuestPresentationTarget.cover
         var kind = GuestLaunchKind.app
+        /// An agent's launch leaves an open preview pane open (see `AppTakeover`).
+        var initiator = LaunchInitiator.user
         /// See `Context.onStarted`.
         var onStarted: (@Sendable () -> Void)? = nil
         /// See `Context.onFirstScene`.
@@ -536,7 +538,7 @@ final class GuestLauncher {
     /// installed app) → sign → sign verdict → launch.
     private func run(_ request: LaunchRequest, resolve: () throws -> Resolved) async -> GuestLaunchRecord {
         // Before anything waits: a preview must not build or launch over this guest. A preview's own launch is not one.
-        if request.kind != .preview { appTakeover.announce() }
+        if request.kind != .preview { appTakeover.announce(by: request.initiator) }
         if request.kind.reportsToEditor { agentChecks.launchStarted() }
         generation += 1
         let launchID = generation

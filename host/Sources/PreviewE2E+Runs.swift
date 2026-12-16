@@ -5,7 +5,7 @@ import ToolchainKit
 
 /// The scenarios that launch guests: inline hosting (Q2), the relaunch loop and compiler robustness (Q3), latency (Q4).
 extension PreviewE2E {
-    struct Check: Encodable { let name: String; let pass: Bool; let detail: String }
+    struct Check: Codable { let name: String; let pass: Bool; let detail: String }
 
     /// Gallery.swift's previews by name, so the sample's order can change.
     private static func index(named name: String, in workspace: PreviewE2EWorkspace) throws -> Int {

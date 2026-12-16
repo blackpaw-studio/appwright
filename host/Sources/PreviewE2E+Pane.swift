@@ -22,7 +22,6 @@ struct PanePreviewScenario: ScriptedScenario {
     let openProjectID: UUID? = nil
     var opensPreview: Bool { true }
     var previewWanted: Bool? { PreviewE2E.current?.harness.paneWanted }
-    var previewRefreshTick: Int? { PreviewE2E.current?.harness.paneRefreshTick }
     var agentSheetWanted: Bool? { PreviewE2E.current?.harness.agentSheetWanted }
 
     /// The sample's Gallery.swift is open, so its previews are the pane's.
@@ -31,8 +30,10 @@ struct PanePreviewScenario: ScriptedScenario {
         PreviewE2E.current?.harness.paneModel = model
     }
 
+    func previewDriverMade(_ driver: PreviewDriver<PreviewBuild>) { PreviewE2E.current?.harness.paneDriver = driver }
+
     static func fromLaunchArguments(_ args: [String]) -> PanePreviewScenario? {
-        [.pane, .arbitration].contains(PreviewE2E.fromLaunchArguments(args)?.mode) ? PanePreviewScenario() : nil
+        PreviewE2E.fromLaunchArguments(args)?.mode.showsEditor == true ? PanePreviewScenario() : nil
     }
 }
 
@@ -156,13 +157,11 @@ extension PreviewE2E {
             let running = launcher.guestController
             let good = model.selectedText
             model.textChanged(good + "\nlet brokenOnPurpose: Int = \"not an int\"\n", in: Self.file)
-            harness.paneRefreshTick += 1
             await settled()
             try? await Task.sleep(for: .seconds(1))
             check("a failed refresh keeps the last good preview running", launcher.guestController === running && launcher.previewProjectID == workspace.projectID, "preview \(String(describing: launcher.previewProjectID))")
             await shoot("shot-build-failed")
             model.textChanged(good, in: Self.file)
-            harness.paneRefreshTick += 1
             await settled()
             check("a good refresh brings the preview back", await Self.wait(60) { guestView() != nil && launcher.previewProjectID == workspace.projectID }, "")
         }

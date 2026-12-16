@@ -18,6 +18,11 @@ final class ArbitrationTrace: @unchecked Sendable {
 
     var count: Int { lock.withLock { entries.count } }
 
+    /// How many `event`s preview builds reported from entry `index` on.
+    func previewCount(_ event: BuildTrace.Event, since index: Int) -> Int {
+        lock.withLock { entries.dropFirst(index) }.filter { $0.event == event && $0.mode.slotKind == .preview }.count
+    }
+
     /// The first `event` of a build, from entry `index` on, of a preview build (`isPreview`) or of the others.
     func first(_ event: BuildTrace.Event, preview isPreview: Bool, since index: Int) -> ContinuousClock.Instant? {
         lock.withLock { entries.dropFirst(index) }
@@ -56,7 +61,6 @@ extension PreviewE2E {
                 let launches = launcher.previewLaunchCount
                 let mark = harness.trace.count
                 editor.textChanged(base + "\n// \(label) \(attempt)\n", in: Self.file)
-                harness.paneRefreshTick += 1
                 let compiling = await Self.wait(30) { harness.trace.first(.started, preview: true, since: mark) != nil }
                 guard compiling else { return check("\(label): the pane's preview build starts", false, "") }
 
@@ -123,7 +127,7 @@ extension PreviewE2E {
     }
 
     /// One passing test, in the SDK that has the Testing component.
-    private static func addTests(to workspace: PreviewE2EWorkspace) throws {
+    static func addTests(to workspace: PreviewE2EWorkspace) throws {
         var settings = try workspace.store.load(workspace.projectID).build
         settings.sdkVersion = SDKCatalog.testing.sdkVersion
         _ = try workspace.store.setBuildSettings(workspace.projectID, settings)
