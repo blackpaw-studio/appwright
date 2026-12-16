@@ -16,10 +16,12 @@ struct PreviewPane: View {
     /// Kept through failing rebuilds, so the list stays put while its errors are being fixed.
     @State private var isListingErrors = false
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    @Environment(\.displayScale) private var displayScale
 
     private static let grabberHeight: CGFloat = 8
     /// The listed errors leave part of the preview in view.
     private static let errorListShare: CGFloat = 0.7
+    private static let errorCard = RoundedRectangle(cornerRadius: 16, style: .continuous)
 
     var body: some View {
         if let display = driver.state.display {
@@ -32,12 +34,17 @@ struct PreviewPane: View {
                 canvas(display)
             }
             // The editor and the canvas are often the same white.
-            .overlay(alignment: .leading) { if !isSheet { Divider().ignoresSafeArea() } }
+            .overlay(alignment: .leading) { if !isSheet { columnEdge } }
             .onChange(of: display.errors.isEmpty) { _, isFixed in if isFixed { isListingErrors = false } }
         } else {
             // The moment between the pane coming up and its driver opening.
             Color.clear
         }
+    }
+
+    private var columnEdge: some View {
+        // Not a `Divider`: outside a stack that one is horizontal.
+        Rectangle().fill(Color(.separator)).frame(width: 1 / displayScale).ignoresSafeArea()
     }
 
     private func togglePause() {
@@ -61,7 +68,7 @@ struct PreviewPane: View {
         .background(Color.previewCanvas)
     }
 
-    /// Over the preview rather than above it: the preview keeps its size, and so its layout.
+    /// A card over the preview rather than a list above it: the preview keeps its size, and so its layout.
     @ViewBuilder private func errorList(_ display: PreviewPaneDisplay) -> some View {
         if isListingErrors, display.showsGuest, !display.errors.isEmpty {
             GeometryReader { proxy in
@@ -69,8 +76,11 @@ struct PreviewPane: View {
                     .frame(maxHeight: proxy.size.height * Self.errorListShare)
                     .fixedSize(horizontal: false, vertical: true)
                     // Opaque: a preview's own colours would show through a material and tint the text.
-                    .background(Color(.secondarySystemBackground))
-                    .overlay(alignment: .bottom) { Divider() }
+                    .background(Color.previewCard)
+                    .clipShape(Self.errorCard)
+                    .overlay { Self.errorCard.strokeBorder(Color(.separator), lineWidth: 1 / displayScale) }
+                    .shadow(color: .black.opacity(0.25), radius: 12, y: 4)
+                    .padding(8)
             }
             .transition(reducesMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
         }
@@ -101,5 +111,10 @@ extension Color {
         .systemBackground.resolvedColor(with: traits.modifyingTraits {
             $0.userInterfaceLevel = traits.userInterfaceIdiom == .pad ? .elevated : .base
         })
+    })
+
+    /// A card over it. In the dark a step lighter on both: in an iPad's column the plain colour would be the canvas's.
+    static let previewCard = Color(uiColor: UIColor { traits in
+        .secondarySystemBackground.resolvedColor(with: traits.modifyingTraits { $0.userInterfaceLevel = .elevated })
     })
 }

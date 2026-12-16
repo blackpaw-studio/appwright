@@ -20,6 +20,10 @@ public struct PreviewPanePresentation: Equatable, Sendable {
     /// The pane was taken down by a swipe, or by the system to make way for another sheet. Only the swipe closes it.
     public func dismissed() -> Self { isHidden ? self : wanting(false) }
 
+    /// The toolbar's toggle was tapped. Over the agent's sheet it still can be, with the pane wanted or not: what the tap
+    /// asks for is to see the preview, so that sheet makes way this time.
+    public func toggled() -> Self { isPresented ? wanting(false) : wanting(true).besideOther(false) }
+
     private func with(_ change: (inout Self) -> Void) -> Self {
         var next = self
         change(&next)

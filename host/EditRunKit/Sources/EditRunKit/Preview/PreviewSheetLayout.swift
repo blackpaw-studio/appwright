@@ -16,16 +16,23 @@ public struct PreviewSheetLayout: Equatable, Sendable {
 
     private var chosen = Size.medium
     private var isTyping = false
+    private var isShown = false
 
     public init() {}
 
     public var size: Size { isTyping && chosen == .medium ? .typing : chosen }
-    /// The sheet was made large over the editor while typing in it: the keyboard has nothing left to type into.
-    public var endsTyping: Bool { isTyping && chosen == .large }
+    /// The sheet was made large over the editor while typing in it: the keyboard has nothing left to type into. With the
+    /// sheet away the keyboard is someone else's, the agent's chat's for one.
+    public var endsTyping: Bool { isShown && isTyping && chosen == .large }
 
     public func typing(_ isTyping: Bool) -> Self { with { $0.isTyping = isTyping } }
     /// The user dragged the sheet. The typing size comes and goes by itself and is never a choice.
     public func chose(_ size: Size) -> Self { size == .typing ? self : with { $0.chosen = size } }
+    public func shown() -> Self { with { $0.isShown = true } }
+    /// Out of the way of another sheet, to come back at the size it had.
+    public func hidden() -> Self { with { $0.isShown = false } }
+    /// Closed, or turned into a column. The next sheet starts at medium: a large one would cover the code being typed.
+    public func closed() -> Self { hidden().chose(.medium) }
     /// Small enough to see the line the editor is about to show.
     public func revealingEditor() -> Self { chose(.medium) }
 

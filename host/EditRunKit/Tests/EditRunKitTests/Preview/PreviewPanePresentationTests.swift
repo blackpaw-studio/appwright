@@ -51,6 +51,18 @@ import Testing
         #expect(!pane(isOther: true).wanting(false).besideOther(false).isPresented)
     }
 
+    @Test func theToggleTakesAwayAPaneThatIsOnScreen() {
+        #expect(!pane().toggled().isWanted)
+        #expect(!pane(isSheet: false, isOther: true).toggled().isWanted)
+    }
+
+    /// Under the agent's sheet the toolbar can still be tapped: the tap has to do something to see.
+    @Test("behind another sheet the toggle brings the pane up in its place", arguments: [true, false])
+    func toggledBehindAnotherSheet(isWanted: Bool) {
+        let toggled = pane(isWanted: isWanted, isOther: true).toggled()
+        #expect(toggled.isPresented)
+    }
+
     @Test func wideningWithAnotherSheetUpShowsItAsAColumn() {
         #expect(pane(isOther: true).hosted(inSheet: false).isPresented)
     }

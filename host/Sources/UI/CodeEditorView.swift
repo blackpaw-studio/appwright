@@ -12,24 +12,22 @@ struct CodeEditorView: UIViewRepresentable {
     let jump: EditorJump?
     /// False while the agent edits the project.
     var isEditable = true
-    /// How much of the bottom something else covers (the iPhone's preview sheet): the last lines scroll clear of it.
-    var bottomInset: CGFloat = 0
-    /// What the keyboard and the sheet leave of the editor. When it shrinks, the line being typed comes back into view.
-    var visibleHeight: CGFloat = 0
+    /// What the keyboard and the iPhone's preview sheet leave of the editor, once known: the last lines scroll clear of them.
+    /// When it shrinks, the line being typed comes back into view.
+    var visibleHeight: CGFloat?
     let onTextChange: (String) -> Void
 
     @Environment(\.colorScheme) private var colorScheme
     /// Read so a text-size change re-runs `updateUIView`, which re-themes the font.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    private static let minimumBottomInset: CGFloat = 8
     static let errorColor = UIColor.systemRed.withAlphaComponent(0.22)
     static let warningColor = UIColor.systemYellow.withAlphaComponent(0.32)
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
-    func makeUIView(context: Context) -> TextView {
-        let view = TextView()
+    func makeUIView(context: Context) -> CoveredTextView {
+        let view = CoveredTextView()
         view.editorDelegate = context.coordinator
         view.showLineNumbers = true
         view.lineSelectionDisplayType = .line
@@ -51,7 +49,7 @@ struct CodeEditorView: UIViewRepresentable {
         return view
     }
 
-    func updateUIView(_ view: TextView, context: Context) {
+    func updateUIView(_ view: CoveredTextView, context: Context) {
         _ = dynamicTypeSize
         let coordinator = context.coordinator
         coordinator.onTextChange = onTextChange
@@ -59,17 +57,12 @@ struct CodeEditorView: UIViewRepresentable {
             view.isEditable = isEditable
             if !isEditable { view.resignFirstResponder() }
         }
-        // Never none: a line scrolled into view above the keyboard would touch it.
-        let inset = max(bottomInset, Self.minimumBottomInset)
-        if view.contentInset.bottom != inset {
-            view.contentInset.bottom = inset
-            view.verticalScrollIndicatorInsets.bottom = bottomInset
-        }
+        let isShrinking = if let visibleHeight, let before = view.visibleHeight { visibleHeight < before } else { false }
+        view.visibleHeight = visibleHeight
         // The first responder is a view inside this one, so `isFirstResponder` is always false.
-        if visibleHeight < coordinator.visibleHeight, view.isEditing {
+        if isShrinking, view.isEditing {
             DispatchQueue.main.async { view.scrollRangeToVisible(view.selectedRange) }
         }
-        coordinator.visibleHeight = visibleHeight
         let isDark = colorScheme == .dark
         let sizeCategory = view.traitCollection.preferredContentSizeCategory
         let theme = EditorTheme(dark: isDark, sizeCategory: sizeCategory)
@@ -140,7 +133,6 @@ struct CodeEditorView: UIViewRepresentable {
         var sizeCategory: UIContentSizeCategory?
         var appliedHighlights: [EditorHighlight]?
         var lastJumpID: UUID?
-        var visibleHeight: CGFloat = 0
         var onTextChange: ((String) -> Void)?
 
         func textViewDidChange(_ textView: TextView) {

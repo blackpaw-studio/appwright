@@ -27,32 +27,31 @@ struct PreviewPresentation: ViewModifier {
     @State private var isSheetOnScreen = false
     /// The driver has the pane open: set when the content first appears, until the pane is dismissed.
     @State private var isOpen = false
-    /// Another sheet is up or still going down: iOS drops a presentation that starts before it has gone.
-    @State private var isWaitingForOther = false
+    /// Where the pane is shown, and whether another sheet holds it back.
+    @State private var placement = PreviewPlacement(isPresentingAnything: { Self.isPresentingAnything })
+    @State private var errorMarks = PreviewErrorMarks()
     @Environment(\.horizontalSizeClass) private var widthClass
-
-    /// Where the pane is shown. It follows the width class once the place it leaves has gone, and nil in between.
-    @State private var place: Place?
-
-    private enum Place { case column, sheet }
 
     private var isSheet: Bool { widthClass == .compact }
     private var isPaneOnScreen: Bool {
-        switch place {
+        switch placement.place {
         case .column: isColumnOnScreen
         case .sheet: isSheetOnScreen
         case nil: false
         }
     }
     private var presentation: PreviewPanePresentation {
-        PreviewPanePresentation().wanting(isPresented).hosted(inSheet: isSheet).besideOther(isOtherSheetShown || isWaitingForOther)
+        PreviewPanePresentation().wanting(isPresented).hosted(inSheet: isSheet).besideOther(isOtherSheetShown || placement.isBehindOther)
     }
 
     func body(content: Content) -> some View {
         content
+            .environment(\.horizontalSizeClass, widthClass)
             .inspector(isPresented: presented(in: .column)) {
                 pane(in: .column, isOnScreen: $isColumnOnScreen).inspectorColumnWidth(min: 280, ideal: 380, max: 560)
             }
+            // An inspector turns into a sheet as the width becomes compact, closed or not: an empty one, under the pane's own.
+            .environment(\.horizontalSizeClass, .regular)
             .sheet(isPresented: presented(in: .sheet)) {
                 pane(in: .sheet, isOnScreen: $isSheetOnScreen)
                     .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { sheet.sheetMoved(top: $0) }
@@ -61,25 +60,34 @@ struct PreviewPresentation: ViewModifier {
                     .presentationDragIndicator(.visible)
             }
             // Read here, not in the content's closure: that one can still hold the toggle's old value as the pane appears.
-            .onChange(of: isPresented) { _, shown in if shown { openIfShown() } else { close() } }
-            .onChange(of: isPaneOnScreen) { paneMoved() }
-            .onChange(of: isSheet) { Task { await changePlace() } }
-            .onChange(of: presentation.isHidden) { _, isHidden in if isHidden { driver?.hidden() } else { returnIfShown() } }
-            .onChange(of: isOtherSheetShown, initial: true) { _, isShown in
-                if isShown { isWaitingForOther = true } else { Task { await waitForOther() } }
+            .onChange(of: isPresented) { _, shown in
+                sheetChanged()
+                if shown { openIfShown() } else { close() }
             }
+            .onChange(of: isPaneOnScreen) { paneMoved() }
+            .onChange(of: placement.place) { paneMoved() }
+            .onChange(of: isSheet) { _, isCompact in placement.widthChanged(isCompact: isCompact) }
+            .onChange(of: presentation.isHidden) { _, isHidden in
+                sheetChanged()
+                if isHidden { driver?.hidden() } else { returnIfShown() }
+            }
+            .onChange(of: isOtherSheetShown, initial: true) { _, isShown in placement.otherChanged(isShown: isShown) }
             .onChange(of: editorState) { _, now in driver?.follow(now, file: currentFile) }
             // The picture of the old preview is taken while the refresh compiles, and covers until the new guest draws.
             // The launcher sends the cover the rest: a launch, its first frame, its end.
             .onChange(of: driver?.state.build != nil) { _, isBuilding in stillModel.send(isBuilding ? .buildStarted : .buildEnded) }
             // The line an error led to stays marked until a build no longer reports it.
-            .onChange(of: driver?.state.display?.errors ?? []) { old, new in model.removeHighlights(of: old.filter { !new.contains($0) }) }
+            .onChange(of: driver?.state.display) { _, display in
+                let (marks, gone) = errorMarks.after(display)
+                errorMarks = marks
+                if !gone.isEmpty { model.removeHighlights(of: gone) }
+            }
             .onReceive(Self.keyboardChanges) { sheet.keyboardChanged($0) }
             .onReceive(Self.keyboardEnds) { _ in sheet.keyboardHidden() }
             .onChange(of: sheet.layout.endsTyping) { _, ends in if ends { Self.endEditing() } }
             // Before the pane can be shown: the sheet reads its detents from the content it has when it comes up.
             .onAppear {
-                place = isSheet ? .sheet : .column
+                placement.appeared(isCompact: isSheet)
                 driver = driver ?? makeDriver()
                 // Changes made while a cover hid the screen may never have reached `onChange`.
                 driver?.follow(editorState, file: currentFile)
@@ -91,8 +99,8 @@ struct PreviewPresentation: ViewModifier {
     }
 
     /// Empty in the place that isn't in use: a closed inspector builds its content too, and that pane would take the guest.
-    @ViewBuilder private func pane(in place: Place, isOnScreen: Binding<Bool>) -> some View {
-        if let driver, self.place == place {
+    @ViewBuilder private func pane(in place: PreviewPlacement.Place, isOnScreen: Binding<Bool>) -> some View {
+        if let driver, placement.place == place {
             PreviewPane(driver: driver, launcher: launcher, projectID: model.project.id, still: stillModel, isSheet: isSheet,
                         onSelectError: showError)
                 .onAppear { isOnScreen.wrappedValue = true }
@@ -104,18 +112,9 @@ struct PreviewPresentation: ViewModifier {
     /// its detents only as it comes up: it can't shrink for the keyboard, and it returns from the column large.
     ///
     /// A place the pane has left reports its dismissal late; only the current one's is the user closing the pane.
-    private func presented(in place: Place) -> Binding<Bool> {
-        Binding(get: { presentation.isPresented && self.place == place && isSheet == (place == .sheet) },
-                set: { if !$0, self.place == place { isPresented = presentation.dismissed().isWanted } })
-    }
-
-    /// The window's width class changed (rotation, Split View). iOS drops a sheet that starts while something else is
-    /// still going down.
-    private func changePlace() async {
-        place = nil
-        await Self.waitForPresentations { isSheet }
-        place = isSheet ? .sheet : .column
-        paneMoved()
+    private func presented(in place: PreviewPlacement.Place) -> Binding<Bool> {
+        Binding(get: { presentation.isPresented && placement.place == place && isSheet == (place == .sheet) },
+                set: { if !$0, placement.place == place { isPresented = presentation.dismissed().isWanted } })
     }
 
     // MARK: Keyboard
@@ -134,27 +133,25 @@ struct PreviewPresentation: ViewModifier {
 
     // MARK: Making way for other sheets
 
-    /// `isOtherSheetShown` ends when a dismissal starts. The pane comes back when the sheet has really gone, which UIKit
-    /// knows; the limit only covers something else staying up.
-    private func waitForOther() async {
-        await Self.waitForPresentations { !isOtherSheetShown && isSheet }
-        if !isOtherSheetShown { isWaitingForOther = false }
-    }
-
-    private static func waitForPresentations(while isWaiting: () -> Bool) async {
-        let limit = ContinuousClock.now + .seconds(5)
-        while ContinuousClock.now < limit, isWaiting(), isPresentingAnything {
-            try? await Task.sleep(for: .milliseconds(30))
-        }
-    }
-
     private static var isPresentingAnything: Bool {
         UIApplication.shared.connectedScenes
             .compactMap { ($0 as? UIWindowScene)?.keyWindow?.rootViewController?.presentedViewController }.isEmpty == false
     }
 
+    /// Tells the sheet's model what became of the sheet. Not from its content leaving the screen alone: that comes after the
+    /// keyboard of the sheet that took its place.
+    private func sheetChanged() {
+        if !isPresented || placement.place != .sheet {
+            sheet.sheetClosed()
+        } else if isSheetOnScreen, !presentation.isHidden {
+            sheet.sheetShown()
+        } else {
+            sheet.sheetHidden()
+        }
+    }
+
     private func paneMoved() {
-        sheet.sheetShown(place == .sheet && isSheetOnScreen)
+        sheetChanged()
         openIfShown()
         returnIfShown()
     }
@@ -212,11 +209,12 @@ struct PreviewPresentation: ViewModifier {
     }
 }
 
-/// The editor toolbar's switch for the pane.
+/// The editor toolbar's switch for the pane. Off while the pane waits behind another sheet: it can't be seen.
 struct PreviewToggle: View {
-    @Binding var isOn: Bool
+    let isOn: Bool
+    let toggle: () -> Void
 
     var body: some View {
-        Button(isOn ? "Hide Preview" : "Show Preview", systemImage: isOn ? "eye.fill" : "eye") { isOn.toggle() }
+        Button(isOn ? "Hide Preview" : "Show Preview", systemImage: isOn ? "eye.fill" : "eye", action: toggle)
     }
 }

@@ -16,6 +16,7 @@ struct PreviewHeader: View {
     @Binding var isListingErrors: Bool
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .body) private var pauseDiameter: CGFloat = 36
 
     var body: some View {
         Group {
@@ -131,18 +132,24 @@ struct PreviewHeader: View {
     private var hasNothingToPause: Bool { display.status == .noPreviews }
 
     private var pauseButton: some View {
-        Button(isPaused ? "Resume Preview" : "Pause Preview", systemImage: isPaused ? "play.fill" : "pause.fill",
-               action: onPauseToggle)
-            .labelStyle(.iconOnly)
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.circle)
-            .controlSize(.large)
-            .frame(minWidth: Self.minimumTarget, minHeight: Self.minimumTarget)
-            .accessibilityHint(isPaused ? "Refreshes it with your edits again" : "Keeps it as it is while you edit")
-            .accessibilityShowsLargeContentViewer()
+        Button(action: onPauseToggle) {
+            Label(isPaused ? "Resume Preview" : "Pause Preview", systemImage: isPaused ? "play.fill" : "pause.fill")
+                .labelStyle(.iconOnly)
+                .fontWeight(.semibold)
+                .frame(width: min(pauseDiameter, Self.maximumPauseDiameter), height: min(pauseDiameter, Self.maximumPauseDiameter))
+                // The bordered style's own circle is white on an iPhone's light sheet, where it can't be seen.
+                .background(Color(.tertiarySystemFill), in: .circle)
+                .frame(minWidth: Self.minimumTarget, minHeight: Self.minimumTarget)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityHint(isPaused ? "Refreshes it with your edits again" : "Keeps it as it is while you edit")
+        .accessibilityShowsLargeContentViewer()
     }
 
     private static let minimumTarget: CGFloat = 44
+    /// The largest text sizes would take the width from the preview's name. Touching and holding the button enlarges it.
+    private static let maximumPauseDiameter: CGFloat = 60
 }
 
 private extension PreviewPaneDisplay.Status {

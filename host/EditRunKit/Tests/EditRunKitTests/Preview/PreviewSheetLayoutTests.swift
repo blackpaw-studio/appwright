@@ -21,8 +21,26 @@ import Testing
     }
 
     @Test func draggingItLargeWhileTypingEndsTheTyping() {
-        #expect(!L().typing(true).endsTyping)
-        #expect(L().typing(true).chose(.large).endsTyping)
+        #expect(!L().shown().typing(true).endsTyping)
+        #expect(L().shown().typing(true).chose(.large).endsTyping)
+    }
+
+    /// The keyboard is for the agent's chat, over a large preview that made way for it.
+    @Test func typingInAnotherSheetIsNotEnded() {
+        let large = L().shown().chose(.large)
+        #expect(!large.hidden().typing(true).endsTyping)
+        #expect(large.hidden().shown().size == .large, "it still comes back as it was")
+    }
+
+    /// Flicked away, or turned into a column: nothing covers the code any more.
+    @Test func typingWithTheSheetGoneIsNotEnded() {
+        #expect(!L().shown().chose(.large).closed().typing(true).endsTyping)
+    }
+
+    @Test func aSheetOpenedAgainDoesNotCoverTheCodeBeingTyped() {
+        let reopened = L().shown().chose(.large).closed().typing(true).shown()
+        #expect(reopened.size == .typing)
+        #expect(!reopened.endsTyping)
     }
 
     /// SwiftUI reports the size it was given as a choice too.

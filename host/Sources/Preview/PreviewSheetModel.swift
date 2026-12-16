@@ -61,22 +61,39 @@ final class PreviewSheetModel {
     // MARK: For the editor
 
     /// How much of the editor's bottom the sheet covers.
-    var editorInset: CGFloat {
+    private var editorInset: CGFloat {
         guard isSheetShown, let sheetTop else { return 0 }
         return PreviewSheetLayout.editorInset(editorBottom: editorFrame.maxY, sheetTop: sheetTop)
     }
 
-    /// What the keyboard (the editor's frame ends above it) and the sheet leave of the editor.
-    var visibleEditorHeight: CGFloat { editorFrame.height - editorInset }
+    /// What the keyboard (the editor's frame ends above it) and the sheet leave of the editor. Nil before it is laid out.
+    var visibleEditorHeight: CGFloat? { editorFrame.height > 0 ? editorFrame.height - editorInset : nil }
 
     /// The editor is about to show a line: a large sheet comes down to let it be seen.
     func revealEditor() { layout = layout.revealingEditor() }
 
     // MARK: What the screen reports
 
-    func sheetShown(_ isShown: Bool) {
-        isSheetShown = isShown
-        if !isShown { sheetTop = nil }
+    func sheetShown() {
+        isSheetShown = true
+        layout = layout.shown()
+    }
+
+    /// It makes way for another sheet, and comes back at its size.
+    func sheetHidden() {
+        leaveScreen()
+        layout = layout.hidden()
+    }
+
+    /// Closed, or a column now.
+    func sheetClosed() {
+        leaveScreen()
+        layout = layout.closed()
+    }
+
+    private func leaveScreen() {
+        isSheetShown = false
+        sheetTop = nil
     }
 
     func sheetMoved(top: CGFloat) {
