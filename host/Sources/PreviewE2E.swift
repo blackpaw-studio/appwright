@@ -30,6 +30,9 @@ struct PreviewE2E {
         return PreviewE2E(mode: mode)
     }
 
+    /// The process's one scenario (and so one harness), however often SwiftUI rebuilds the screen showing it.
+    static let current = fromLaunchArguments(DebugLaunch.arguments)
+
     var output: URL { Runner.live().documents.appendingPathComponent("preview-e2e") }
 
     func run(launcher: GuestLauncher) async {
@@ -140,16 +143,18 @@ final class PreviewE2EWorkspace {
 struct PreviewE2EView: View {
     @State var scenario: PreviewE2E
     @Environment(RuntimeServices.self) private var runtime
-    @State private var presenter: GuestCoverPresenter?
 
     var body: some View {
         PreviewE2EHarnessView(harness: scenario.harness, launcher: runtime.launcher)
-            .task {
+            // Not `.task`: the guest cover covers this screen, which cancels a task and starts it again when the cover
+            // goes, and two copies of the scenario would then run against one launcher.
+            .onAppear {
+                guard scenario.harness.claimStart() else { return }
                 // The app's own cover presenter, so "a normal Run still gets the cover" tests the shipping path.
                 let presenter = GuestCoverPresenter(launcher: runtime.launcher)
-                self.presenter = presenter
+                scenario.harness.presenter = presenter
                 presenter.startObserving()
-                await scenario.run(launcher: runtime.launcher)
+                Task { await scenario.run(launcher: runtime.launcher) }
             }
     }
 }

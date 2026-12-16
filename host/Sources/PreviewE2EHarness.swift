@@ -9,6 +9,15 @@ final class PreviewE2EHarness {
 
     static let paneOrigin = CGPoint(x: 20, y: 80)
 
+    /// The scenario starts once per process: SwiftUI may rebuild its screen (a guest cover over it does), and the copy
+    /// must neither run the scenario again nor show a harness the scenario isn't driving.
+    private(set) var hasStarted = false
+    @ObservationIgnored var presenter: GuestCoverPresenter?
+    func claimStart() -> Bool {
+        defer { hasStarted = true }
+        return !hasStarted
+    }
+
     var host = Host.none
     var paneSize = CGSize(width: 300, height: 380)
     var detent = PresentationDetent.medium
@@ -31,7 +40,9 @@ struct PreviewE2EHarnessView: View {
             }
         }
         .ignoresSafeArea()
-        .sheet(isPresented: .init(get: { harness.host == .sheet }, set: { if !$0 { harness.host = .none } })) {
+        // The setter only closes a sheet that is still wanted: a scenario that has already moved the guest back to the
+        // pane must not be reset to .none by the sheet finishing its dismissal.
+        .sheet(isPresented: .init(get: { harness.host == .sheet }, set: { if !$0, harness.host == .sheet { harness.host = .none } })) {
             Group {
                 if let guest { GuestContainer(guest: guest).ignoresSafeArea() } else { Color.clear }
             }

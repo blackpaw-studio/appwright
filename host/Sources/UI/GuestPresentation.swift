@@ -332,7 +332,9 @@ final class GuestContainerController: UIViewController {
 
     func show(_ guest: UIViewController?) {
         guard current !== guest else { return }
-        if let current {
+        // Only a guest that is still ours: a launch that replaced it may have put it in another container already
+        // (a pane taking over from the cover), and that one must keep it.
+        if let current, current.parent === self {
             current.willMove(toParent: nil)
             current.view.removeFromSuperview()
             current.removeFromParent()
