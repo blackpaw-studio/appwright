@@ -10,6 +10,8 @@ import Testing
         }
 
         let slot: BuildSlot
+        /// One element each time a foreground build starts waiting.
+        var waits: AsyncStream<Event> { events }
         private let events: AsyncStream<Event>
         private let log: AsyncStream<Event>.Continuation
 
@@ -139,5 +141,64 @@ import Testing
         await slot.release(first)
 
         #expect(await slot.acquire(.preview) == .busy)
+    }
+
+    // MARK: Holding the slot around a build
+
+    @Test(.timeLimit(.minutes(1))) func aBuildThatWaitedForAPreviewRunsOnlyAfterItEnds() async throws {
+        let fixture = Fixture()
+        let preview = try #require(await fixture.slot.acquire(.preview).lease)
+        let (events, log) = AsyncStream.makeStream(of: String.self)
+
+        let run = Task { await fixture.slot.withSlot(.foreground) { log.yield("run builds"); log.finish(); return 7 } }
+        for await _ in fixture.waits { break }
+        log.yield("preview ends")
+        await fixture.slot.release(preview)
+
+        #expect(await run.value == .ran(7))
+        #expect(await events.reduce(into: []) { $0.append($1) } == ["preview ends", "run builds"])
+        #expect(await fixture.slot.acquire(.foreground).lease != nil, "the slot is free once the build returns")
+    }
+
+    @Test(.timeLimit(.minutes(1))) func aSecondForegroundBuildIsBusyWhileTheFirstRuns() async throws {
+        let slot = BuildSlot()
+        let (started, begin) = AsyncStream.makeStream(of: Void.self)
+        let (finish, end) = AsyncStream.makeStream(of: Void.self)
+        let first = Task { await slot.withSlot(.foreground) { begin.yield(); for await _ in finish { break } } }
+        for await _ in started { break }
+
+        #expect(await slot.withSlot(.foreground) { 1 } == .busy)
+
+        end.yield()
+        _ = await first.value
+        #expect(await slot.withSlot(.foreground) { 2 } == .ran(2))
+    }
+
+    /// The race the lease exists for: the slot is handed to a waiting build, and its task is cancelled before it wakes.
+    /// It still holds the slot then, and ending its build must free it.
+    @Test(.timeLimit(.minutes(1))) func aBuildCancelledAfterTheHandoffStillFreesTheSlot() async throws {
+        let fixture = Fixture()
+        let preview = try #require(await fixture.slot.acquire(.preview).lease)
+        let waiter = Task { await fixture.slot.withSlot(.foreground) { 1 } }
+        for await _ in fixture.waits { break }
+
+        await fixture.slot.release(preview) // the handoff: the waiter holds the slot from here
+        waiter.cancel()
+        let turn = await waiter.value
+
+        #expect(turn == .ran(1) || turn == .cancelled, "whichever won the race, nothing is left held")
+        #expect(await fixture.slot.acquire(.foreground).lease != nil)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func aBuildCancelledWhileWaitingNeverRunsAndLeavesTheSlotToTheNext() async throws {
+        let fixture = Fixture()
+        let preview = try #require(await fixture.slot.acquire(.preview).lease)
+        let waiter = Task { await fixture.slot.withSlot(.foreground) { Issue.record("ran"); return 1 } }
+        for await _ in fixture.waits { break }
+
+        waiter.cancel()
+        #expect(await waiter.value == .cancelled)
+        await fixture.slot.release(preview)
+        #expect(await fixture.slot.withSlot(.foreground) { 3 } == .ran(3))
     }
 }
