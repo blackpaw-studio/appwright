@@ -3,7 +3,7 @@ import EditRunKit
 import Foundation
 
 /// What `BuildService` reported for each build, with the time it did, for `--arbitration`. It can also hold preview builds
-/// at their start, so a screenshot of one doesn't race the compiler (`--screens`).
+/// at their start, so looking at one doesn't race the compiler.
 final class ArbitrationTrace: @unchecked Sendable {
     struct Entry { let mode: BuildMode; let event: BuildTrace.Event; let at: ContinuousClock.Instant }
 
@@ -68,6 +68,9 @@ extension PreviewE2E {
             for attempt in 1...Self.maxAttempts {
                 let launches = launcher.previewLaunchCount
                 let mark = harness.trace.count
+                // Held until the tap has been looked at: a small preview compiles faster than this polls.
+                harness.trace.holdsPreviewBuilds = true
+                defer { harness.trace.holdsPreviewBuilds = false }
                 editor.textChanged(base + "\n// \(label) \(attempt)\n", in: Self.file)
                 let compiling = await Self.wait(30) { harness.trace.first(.started, preview: true, since: mark) != nil }
                 guard compiling else { return check("\(label): the pane's preview build starts", false, "") }
@@ -75,6 +78,9 @@ extension PreviewE2E {
                 let tap = Task { @MainActor in await run() }
                 let gaveWay = await Self.wait(3) { launcher.previewProjectID == nil }
                 let previewEndedAtTap = harness.trace.first(.ended, preview: true, since: mark)
+                // The build asked for while the preview's still ran is what is arbitrated.
+                _ = await Self.wait(10) { harness.trace.first(.requested, preview: false, since: mark) != nil }
+                harness.trace.holdsPreviewBuilds = false
                 let status = await tap.value
                 // A preview that wrongly launches does so as its build ends, or when the retry finds the compiler free.
                 try? await Task.sleep(for: .seconds(3))
