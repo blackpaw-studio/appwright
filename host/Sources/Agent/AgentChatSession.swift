@@ -67,7 +67,7 @@ final class AgentChatSession {
     /// What this chat's agent is doing, for the previews. A review isn't a turn: it only reads.
     var work: AgentWork {
         AgentWork(projectID: projectID, isRunning: isRunning, isWrappingUp: turnsWrappingUp > 0,
-                  isWaiting: pendingAsk != nil || pendingPause != nil)
+                  isWaiting: chat.isParked)
     }
     /// A request a relaunch found cut short, which Continue picks up.
     var interrupted: AgentInterruptedRequest? { chat.interrupted }

@@ -32,4 +32,16 @@ import Testing
         #expect(AgentWork.holdsPreview(of: mine, [work(mine, waiting: true)]))
         #expect(!AgentWork.holdsPreview(of: mine, [work(other, waiting: true)]))
     }
+
+    /// A live request that waits (for answers, the network or the app on its sheet) is still running, perhaps for hours.
+    @Test func aRunningAgentThatWaitsHoldsOnlyItsOwnProjectsPreview() {
+        #expect(AgentWork.holdsPreview(of: mine, [work(mine, running: true, waiting: true)]))
+        #expect(!AgentWork.holdsPreview(of: mine, [work(other, running: true, waiting: true)]))
+    }
+
+    /// One parked agent hides neither another at work nor its own turn's closing launch.
+    @Test func aWaitingAgentDoesNotExcuseTheRest() {
+        #expect(AgentWork.holdsPreview(of: mine, [work(other, running: true, waiting: true), work(UUID(), running: true)]))
+        #expect(AgentWork.holdsPreview(of: mine, [work(other, running: true, wrappingUp: true, waiting: true)]))
+    }
 }

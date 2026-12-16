@@ -6,8 +6,9 @@ import Observation
 /// `--session`: the real editor, with its pane open, and a scripted agent.
 ///
 /// Typing, switching files and the pause toggle drive the preview. Two agent turns follow. The first runs the app and the
-/// tests itself, so its end would launch the app; the second leaves that to the final check, and the user has paused. Then
-/// this process kills itself in the middle of a preview build, and the script launches it again as `session-resume`.
+/// tests itself, so its end would launch the app; the second leaves that to the final check, and the user has paused. Next
+/// an agent waits for an answer in another project, and the user shows the app during a turn. Then this process kills
+/// itself in the middle of a preview build, and the script launches it again as `session-resume`.
 extension PreviewE2E {
     /// What the next launch needs to carry on.
     private struct Killed: Codable { let projectID: UUID; let text: String; let checks: [Check] }
@@ -109,6 +110,18 @@ extension PreviewE2E {
         let after = await previews { driver.resume() }
         check("a turn while paused: Resume then shows the agent's work", after == (1, 1) && isLive(), "\(after)")
 
+        try await parkedElsewhere(env, workspace, editor: editor, driver: driver, launcher, previews: previews, check: check)
+        try await showAppDuringTurn(chat, workspace, driver: driver, launcher, check: check)
+        harness.paneWanted = false
+        launcher.stop()
+        // A presentation that starts while the sheet is still going down is dropped.
+        try? await Task.sleep(for: .seconds(2))
+        harness.paneWanted = true
+        guard await Self.wait(90, until: { isLive() }) else {
+            check("the pane reopens", false)
+            return write(checks)
+        }
+
         // MARK: The host dies in the middle of a preview build
 
         let text = editor.selectedText + "\n// typed just before the crash\n"
@@ -120,6 +133,70 @@ extension PreviewE2E {
         try JSONEncoder().encode(Killed(projectID: workspace.projectID, text: text, checks: checks))
             .write(to: output.appendingPathComponent(Self.killedFile), options: .atomic)
         kill(getpid(), SIGKILL)
+    }
+
+    private typealias PreviewCount = (launches: Int, builds: Int)
+
+    /// An agent in another project asks and waits: this project's preview works meanwhile, and gives way again once the
+    /// agent goes on.
+    private func parkedElsewhere(_ env: EditorEnvironment, _ workspace: PreviewE2EWorkspace, editor: ProjectEditorModel,
+                                 driver: PreviewDriver<PreviewBuild>, _ launcher: GuestLauncher,
+                                 previews: (() async -> Void) async -> PreviewCount, check: (String, Bool, String) -> Void) async throws {
+        let name = Self.projectName + " Other"
+        for stale in workspace.store.list().projects where stale.name == name { try workspace.store.delete(stale.id) }
+        let other = env.agentChats.session(for: try workspace.store.create(name: name))
+        check("an agent in another project: it starts", other.send(Self.prompts[2]), other.lastError ?? "")
+        let asks = await Self.wait(60) { other.pendingAsk != nil }
+        check("an agent in another project: it asks, its request still live", asks && other.isRunning, other.lastError ?? "")
+        // The refresh its parking starts, if the pane had paused for it.
+        try? await Task.sleep(for: Self.quiet)
+        let edited = await previews { editor.textChanged(editor.selectedText + "\n// while another agent waits\n", in: Self.file) }
+        check("an agent in another project: an edit refreshes while it waits", edited == (1, 1) && driver.state.notice == nil,
+              "\(edited), \(driver.state.notice ?? "no notice")")
+
+        let launches = launcher.previewLaunchCount, mark = harness.trace.count
+        other.answer(Self.answers)
+        check("an agent in another project: the preview pauses when it goes on", await Self.wait(10, every: .milliseconds(10)) { driver.state.isAgentWorking }, "")
+        let ended = await Self.wait(300) { !other.isRunning }
+        check("an agent in another project: it finishes", ended && other.lastError == nil, other.lastError ?? "")
+        try? await Task.sleep(for: Self.quiet)
+        let after = (launcher.previewLaunchCount - launches, harness.trace.previewCount(.started, since: mark))
+        check("an agent in another project: one preview launch after it", after == (1, 1), "\(after)")
+    }
+
+    /// The pane opened in the middle of a turn leaves the hidden app running. Show App then is the user's, like Run: the
+    /// pane closes, and the end of the turn must not put a preview in the app's place.
+    private func showAppDuringTurn(_ chat: AgentChatSession, _ workspace: PreviewE2EWorkspace, driver: PreviewDriver<PreviewBuild>,
+                                   _ launcher: GuestLauncher, check: (String, Bool, String) -> Void) async throws {
+        check("Show App during a turn: the turn starts", chat.send(Self.prompts[3]), chat.lastError ?? "")
+        check("Show App during a turn: it waits for an answer", await Self.wait(60) { chat.pendingAsk != nil }, chat.lastError ?? "")
+        let (app, run) = try Self.built(await workspace.build(.app))
+        await launcher.launch(guest: app, projectID: workspace.projectID, runDirectory: run, editStartedAt: nil)
+        _ = await Self.wait(30) { launcher.isCoverOnScreen }
+        launcher.back()
+        _ = await Self.wait(30) { !launcher.isCoverOnScreen }
+        harness.paneWanted = false
+        try? await Task.sleep(for: .seconds(2))
+        harness.paneWanted = true
+        let opened = await Self.wait(20) { driver.state.pane != nil }
+        try? await Task.sleep(for: .seconds(1))
+        let guest = launcher.guestController
+        check("Show App during a turn: opening the pane leaves the hidden app running", opened && launcher.runningProjectID == workspace.projectID,
+              "opened \(opened), app \(String(describing: launcher.runningProjectID))")
+
+        launcher.show()
+        check("Show App during a turn: the pane gives way", await Self.wait(3) { driver.state.pane == nil }, "")
+        check("Show App during a turn: the app is on screen", await Self.wait(20) { launcher.isCoverOnScreen }, "")
+        let launches = launcher.previewLaunchCount
+        chat.answer(Self.answers)
+        check("Show App during a turn: the turn ends", await Self.wait(60) { !chat.isRunning && chat.pendingAsk == nil }, chat.lastError ?? "")
+        try? await Task.sleep(for: Self.quiet)
+        check("Show App during a turn: its end leaves the app on screen",
+              guest != nil && launcher.guestController === guest && launcher.isCoverOnScreen && launcher.previewLaunchCount == launches,
+              "same guest \(launcher.guestController === guest), cover \(launcher.isCoverOnScreen), \(launcher.previewLaunchCount - launches) preview launches")
+        await shoot("shot-session-show-app")
+        launcher.back()
+        _ = await Self.wait(30) { !launcher.isCoverOnScreen }
     }
 
     /// The launch after the crash.
@@ -148,7 +225,9 @@ extension PreviewE2E {
 
     // MARK: The scripted agent
 
-    private static let prompts = ["Session e2e: add a comment and test it", "Session e2e: add another comment"]
+    private static let prompts = ["Session e2e: add a comment and test it", "Session e2e: add another comment",
+                                  "Session e2e: ask, then build", "Session e2e: ask only"]
+    private static let answers = [AgentAnswer(questionID: "q1", choice: "Yes")]
 
     private static func toolResults(_ chat: AgentChatSession) -> [String] {
         (chat.chat.thread?.messages ?? []).flatMap(\.content).compactMap {
@@ -174,12 +253,19 @@ extension PreviewE2E {
         func write(_ id: String, _ comment: String) -> ContentBlock {
             call(id, "write_file", ["name": .string(file), "contents": .string(gallery(comment))])
         }
+        func ask(_ id: String) -> ContentBlock {
+            call(id, "ask_user", ["questions": .array([.object(["id": .string("q1"), "question": .string("Go on?"),
+                                                                "options": .array([.string("Yes"), .string("No")]), "allow_text": .bool(false)])])])
+        }
         let backend = ScriptedBackend([
             // Its own run covers the final check, so the turn's end is what launches the app.
             turn(write("w1", "the agent's first"), call("b1", "build")), turn(call("t1", "test")), turn(call("r1", "run")),
             done("Added and tested."),
             // Its final check launches the app, and would leave it open.
             turn(write("w2", "the agent's second"), call("b2", "build")), done("Added."),
+            // In another project.
+            turn(ask("q-other")), turn(call("b3", "build")), done("Built."),
+            turn(ask("q-own")), done("Nothing to change."),
         ])
         return AgentKit(makeBackend: { _, _ in backend }, makeBuilder: { AgentBuildAdapter(model: model) },
                         launch: { await model.launchLastBuild() }, runsRoot: documents.appendingPathComponent("runs"),
