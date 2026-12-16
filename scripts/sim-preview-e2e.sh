@@ -54,7 +54,7 @@ hid() { idb --companion "localhost:$IDB_PORT" ui "$@" --udid "$UDID"; }
 # Answers the host's marker files while it runs: screenshots for shot-*, taps and typing for `touch`.
 react() {
   local marker
-  for marker in "$results"/shot-* "$results"/touch "$results"/appearance "$results"/burst "$results"/burst-stop; do
+  for marker in "$results"/shot-* "$results"/touch "$results"/appearance "$results"/burst "$results"/burst-stop "$results"/burst-shrink "$results"/burst-shrink-stop; do
     [ -e "$marker" ] || continue
     case "$(basename "$marker")" in
       appearance) xcrun simctl ui "$UDID" appearance "$(cat "$marker")" ;;
@@ -63,6 +63,11 @@ react() {
         cp "$marker" "$OUT/pane-burst.region"
         xcrun simctl io "$UDID" recordVideo --codec h264 --force "$OUT/pane-burst.mp4" >/dev/null 2>&1 & burst_pid=$!
         sleep 2 ;;
+      # The same, for a refresh with the pane shrunk (the keyboard): evidence to look at, not an assertion.
+      burst-shrink)
+        xcrun simctl io "$UDID" recordVideo --codec h264 --force "$OUT/pane-burst-shrunk.mp4" >/dev/null 2>&1 & shrink_pid=$!
+        sleep 2 ;;
+      burst-shrink-stop) kill -INT "${shrink_pid:-0}" 2>/dev/null || true; wait "${shrink_pid:-0}" 2>/dev/null || true ;;
       burst-stop) kill -INT "${burst_pid:-0}" 2>/dev/null || true; wait "${burst_pid:-0}" 2>/dev/null || true ;;
       touch)
         read -r bx by fx fy < "$marker"

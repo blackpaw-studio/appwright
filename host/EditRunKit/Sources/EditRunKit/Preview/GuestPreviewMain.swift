@@ -77,7 +77,7 @@ public enum GuestPreviewMain {
                 guard ticks >= 2 else { return }
                 link?.invalidate()
                 link = nil
-                print("\(drawnMarker)")
+                Swift.print("\(drawnMarker)")
             }
         }
 

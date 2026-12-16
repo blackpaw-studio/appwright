@@ -51,19 +51,20 @@ struct PreviewStillCover: View {
 
     var body: some View {
         if model.state.isCovering {
-            ZStack(alignment: .top) {
-                Color(.secondarySystemBackground)
-                if let image = model.image {
-                    Image(uiImage: image).resizable().scaledToFill()
-                } else {
-                    ProgressView("Starting preview…").foregroundStyle(.secondary).frame(maxHeight: .infinity)
+            // The picture overflows when the pane is shorter than it was: it is an overlay, clipped to the pane's own size.
+            Color(.secondarySystemBackground)
+                .overlay(alignment: .top) {
+                    if let image = model.image {
+                        Image(uiImage: image).resizable().scaledToFill()
+                    } else {
+                        ProgressView("Starting preview…").foregroundStyle(.secondary).frame(maxHeight: .infinity)
+                    }
                 }
-            }
-            .clipped()
-            // The picture is not the app: it takes no touches, and none reach the guest under it.
-            .contentShape(Rectangle())
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Preview is refreshing")
+                .clipped()
+                // The picture is not the app: it takes no touches, and none reach the guest under it.
+                .contentShape(Rectangle())
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Preview is refreshing")
         }
     }
 }

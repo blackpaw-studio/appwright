@@ -55,6 +55,8 @@ final class GuestLauncher {
     /// appearance comes about 1.6 s earlier). Observed by the pane, which covers the guest until the two match.
     private(set) var previewLaunchSerial = 0
     private(set) var previewDrawnSerial = 0
+    /// What the preview pane keeps over the guest while its launch hasn't drawn (see `PreviewStill`).
+    let previewCover = PreviewStillModel()
     private(set) var isShowingGuest = false
     /// Where the latest launch's guest belongs. The cover presenter acts only on `.cover`.
     private(set) var presentation = GuestPresentationTarget.cover
@@ -165,6 +167,7 @@ final class GuestLauncher {
         self.runtime = runtime
         self.certificate = certificate
         self.installRoot = installRoot
+        previewCover.capture = { [weak self] in await self?.capturePreviewStill() }
     }
 
     // MARK: Controls
@@ -330,6 +333,7 @@ final class GuestLauncher {
             previewProjectID = projectID
             drawnHandlers[id] = onDrawn
             previewLaunchSerial = id
+            previewCover.send(.launching)
             onLaunchID(id)
         })
         let root = installRoot
@@ -363,10 +367,19 @@ final class GuestLauncher {
         }
         guard isLive(launchID) else {
             previewLaunches.remove(launchID)
-            if previewLaunchID == launchID { previewLaunchID = nil; previewProjectID = nil }
+            clearPreview(ifLatest: launchID)
             return record.outcome == .replaced ? .replaced : .launchFailed(record.detail ?? record.outcome.rawValue)
         }
         return await withCheckedContinuation { previewEndWaiters[launchID] = $0 }
+    }
+
+    /// The newest preview launch is over, however it ended (a launch that fails at once never had a guest to end): the
+    /// pane's cover goes with it, from here and not from a view's observation, which can miss a set-and-cleared pair.
+    private func clearPreview(ifLatest launchID: Int) {
+        guard previewLaunchID == launchID else { return }
+        previewLaunchID = nil
+        previewProjectID = nil
+        previewCover.send(.guestEnded)
     }
 
     /// Hands a preview launch's exit to the call waiting on it (or keeps it for `endOfPreview`), and drops the preview's
@@ -374,7 +387,7 @@ final class GuestLauncher {
     private func noteLaunchEnded(_ launchID: Int, _ reason: GuestSession.ExitReason) {
         guard previewLaunches.contains(launchID) else { return }
         drawnHandlers[launchID] = nil
-        if previewLaunchID == launchID { previewLaunchID = nil; previewProjectID = nil }
+        clearPreview(ifLatest: launchID)
         if let waiter = previewEndWaiters.removeValue(forKey: launchID) {
             previewLaunches.remove(launchID)
             waiter.resume(returning: reason)
@@ -657,6 +670,7 @@ final class GuestLauncher {
     private func markDrawn(_ launchID: Int) {
         guard launchID == previewLaunchID, previewDrawnSerial < launchID else { return }
         previewDrawnSerial = launchID
+        previewCover.send(.guestDrawn)
         drawnHandlers.removeValue(forKey: launchID)?()
     }
 

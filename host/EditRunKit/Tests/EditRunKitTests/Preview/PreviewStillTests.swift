@@ -90,4 +90,46 @@ import Testing
         #expect(!state.isCovering && !state.isCapturing && !state.isGuestDrawn && state.picture == nil)
         #expect(effects.contains(.cancelTimeout))
     }
+
+    @Test func aLaunchThatEndsInTheSameTurnLiftsTheCover() {
+        // A launch that fails at once has no guest to draw or end later: the launcher sends both back to back.
+        let (state, effects) = run([.guestDrawn, .buildStarted, .launching, .guestEnded])
+        #expect(!state.isCovering)
+        #expect(effects.last == .cancelTimeout)
+    }
+
+    @Test func aBuildStartedBeforeTheGuestDrewIsPhotographedWhenItDraws() {
+        // With auto-refresh an edit often lands while the first launch is still starting.
+        let (state, effects) = run([.launching, .buildStarted, .guestDrawn])
+        #expect(ticket(of: effects) != nil)
+        #expect(state.isCapturing)
+        #expect(!state.isCovering)
+    }
+
+    @Test func aBuildThatEndedBeforeTheGuestDrewIsNotPhotographed() {
+        // Failed or discarded: no launch follows, so nothing will cover and the picture would go stale.
+        let (_, effects) = run([.launching, .buildStarted, .buildEnded, .guestDrawn])
+        #expect(ticket(of: effects) == nil)
+    }
+
+    @Test func aBuildWhoseLaunchBeganIsNotPhotographedWhenTheGuestDraws() {
+        let (_, effects) = run([.buildStarted, .launching, .guestDrawn])
+        #expect(ticket(of: effects) == nil)
+    }
+
+    @Test func aNewBuildDropsThePictureOfAnEarlierOne() {
+        // A failed build left its picture; the next refresh must not cover with it if its own capture fails.
+        let (first, effects) = run([.guestDrawn, .buildStarted])
+        let (kept, _) = run([.captured(picture, ticket: ticket(of: effects)!), .buildEnded], from: first)
+        #expect(kept.picture == picture)
+        let (next, _) = run([.buildStarted], from: kept)
+        #expect(next.picture == nil)
+        #expect(next.isCapturing)
+    }
+
+    @Test func aBuildStartingUnderTheCoverKeepsItsPicture() {
+        let (asked, effects) = run([.guestDrawn, .buildStarted])
+        let (covered, _) = run([.captured(picture, ticket: ticket(of: effects)!), .launching], from: asked)
+        #expect(run([.buildStarted], from: covered).0.picture == picture)
+    }
 }

@@ -116,7 +116,6 @@ struct PreviewPresentation: ViewModifier {
     var isOtherSheetShown = false
 
     @State private var driver: PreviewDriver<PreviewBuild>?
-    @State private var stillModel = PreviewStillModel()
     @State private var detent: PresentationDetent = .medium
     /// The pane's content is on screen. It leaves and returns when the pane moves between the column and the sheet.
     @State private var isPaneOnScreen = false
@@ -152,13 +151,10 @@ struct PreviewPresentation: ViewModifier {
             .onChange(of: launcher.runningProjectID) { _, running in if running != nil { isPresented = false } }
             .onChange(of: refreshTick) { driver?.edited(currentFile()) }
             // The picture of the old preview is taken while the refresh compiles, and covers until the new guest draws.
-            .onChange(of: driver?.state.build != nil) { _, isBuilding in if isBuilding { stillModel.send(.buildStarted) } }
-            .onChange(of: launcher.previewLaunchSerial) { stillModel.send(.launching) }
-            .onChange(of: launcher.previewDrawnSerial) { stillModel.send(.guestDrawn) }
-            .onChange(of: launcher.previewProjectID) { _, project in if project == nil { stillModel.send(.guestEnded) } }
+            // The launcher sends the cover the rest: a launch, its first frame, its end.
+            .onChange(of: driver?.state.build != nil) { _, isBuilding in stillModel.send(isBuilding ? .buildStarted : .buildEnded) }
             // Before the pane can be shown: the sheet reads its detents from the content it has when it comes up.
             .onAppear {
-                stillModel.capture = { [launcher] in await launcher.capturePreviewStill() }
                 driver = driver ?? makeDriver()
                 openIfShown()
             }
@@ -179,6 +175,8 @@ struct PreviewPresentation: ViewModifier {
         if launcher.runningProjectID != nil { launcher.stop() }
         preview.open(currentFile())
     }
+
+    private var stillModel: PreviewStillModel { launcher.previewCover }
 
     private func close() {
         isOpen = false

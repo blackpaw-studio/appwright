@@ -15,6 +15,8 @@ public enum PreviewStill {
         public var isGuestDrawn = false
         public var isCapturing = false
         public var isCovering = false
+        /// A refresh is compiling and no launch has started from it yet.
+        public var isBuilding = false
         /// The old preview's picture (PNG): what the cover shows. Nil with the cover up means the placeholder.
         public var picture: Data?
         /// Names the capture and the timeout in flight; each launch and each capture request takes a new one.
@@ -28,6 +30,8 @@ public enum PreviewStill {
         case guestDrawn
         /// A refresh started compiling.
         case buildStarted
+        /// The compile ended without a launch following (it failed, or was discarded). A launch is `launching`.
+        case buildEnded
         /// The picture asked for by `capture(ticket)`; nil when there was none (timeout, blank, no guest).
         case captured(Data?, ticket: Int)
         /// A new preview guest is being launched in place of the old one.
@@ -47,9 +51,18 @@ public enum PreviewStill {
         var next = state
         switch event {
         case .guestDrawn:
-            return (State(ticket: state.ticket, isGuestDrawn: true), [.cancelTimeout])
+            var drawn = State(ticket: state.ticket, isGuestDrawn: true)
+            drawn.isBuilding = state.isBuilding
+            // A refresh that began while this guest was still starting has had nothing to photograph until now.
+            guard drawn.isBuilding else { return (drawn, [.cancelTimeout]) }
+            drawn.ticket += 1
+            drawn.isCapturing = true
+            return (drawn, [.cancelTimeout, .capture(ticket: drawn.ticket)])
         case .buildStarted:
-            guard state.isGuestDrawn, !state.isCovering, !state.isCapturing else { return (state, []) }
+            next.isBuilding = true
+            // An earlier build's picture is stale; the cover's own is the one a launch is already holding.
+            if !state.isCovering { next.picture = nil }
+            guard state.isGuestDrawn, !state.isCovering, !state.isCapturing else { return (next, []) }
             next.ticket += 1
             next.isCapturing = true
             return (next, [.capture(ticket: next.ticket)])
@@ -59,7 +72,11 @@ public enum PreviewStill {
             next.isCapturing = false
             next.picture = picture
             return (next, [])
+        case .buildEnded:
+            next.isBuilding = false
+            return (next, [])
         case .launching:
+            next.isBuilding = false
             next.ticket += 1
             next.isGuestDrawn = false
             next.isCapturing = false
