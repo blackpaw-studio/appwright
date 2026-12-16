@@ -54,11 +54,11 @@ final class GuestPreviewLauncher: PreviewLaunching {
 
     init(launcher: GuestLauncher) { self.launcher = launcher }
 
-    /// `launchPreview` records the launch before its first suspension, so `stopGuest` can always end it. There's no
-    /// drawn signal yet (step 4), so the guest's first scene counts as drawn.
+    /// `launchPreview` records the launch before its first suspension, so `stopGuest` can always end it. Drawn is the
+    /// guest's first committed frame, not its first scene.
     func launch(_ product: PreviewBuild, onDrawn: @escaping @MainActor () -> Void) async -> GuestSession.ExitReason {
         await launcher.launchPreview(guest: product.guest, projectID: product.projectID, runDirectory: product.runDirectory,
-                                     onFirstScene: onDrawn)
+                                     onDrawn: onDrawn)
     }
 
     /// Ends the preview, and only the preview: with none left, the guest that runs is the app that replaced it, and

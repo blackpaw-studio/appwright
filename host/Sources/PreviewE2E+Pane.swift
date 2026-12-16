@@ -147,6 +147,51 @@ extension PreviewE2E {
             await shoot("shot-pane-reopen-missing")
             return write(checks)
         }
+        // A relaunch never leaves the pane blank: the script records the screen while the preview is refreshed, and
+        // scripts/spike/pane-blank.py reads the pane's pixels for black frames. Embedded only: the stub draws nothing.
+        if isEmbedded, let model = harness.paneModel, let window = guestView()?.window, let frame = frameInWindow() {
+            // The preview from reopening the pane has to be up first: a refresh is what is recorded, not the first launch.
+            func hasLaidOut() -> Bool { Self.guestLog(launcher).contains("PREVIEW-E2E layout") }
+            _ = await Self.wait(60) { hasLaidOut() }
+            try? await Task.sleep(for: .seconds(2))
+            let before = launcher.guestController
+            func relaunched() -> Bool { launcher.guestController !== before && hasLaidOut() }
+            mark("burst", "\(frame.minX) \(frame.minY) \(frame.width) \(frame.height) \(window.bounds.width)\n")
+            let recording = await Self.wait(30) { !FileManager.default.fileExists(atPath: output.appendingPathComponent("burst").path) }
+            // A visible edit: the old colour is what the pane holds until the new guest draws, then the new one shows.
+            let edited = model.selectedText.replacingOccurrences(of: "Color.yellow.opacity(0.3)", with: "Color.mint.opacity(0.6)")
+            model.textChanged(edited, in: Self.file)
+            harness.paneRefreshTick += 1
+            let done = await Self.wait(90) { relaunched() }
+            check("a refresh relaunches the preview, recorded", recording && done, "recording \(recording)")
+            // The guest's drawn line lifts the cover well inside its 10 s timeout: a broken signal would leave it up.
+            let lifted = await Self.wait(4) { launcher.previewDrawnSerial == launcher.previewLaunchSerial && !launcher.previewCover.state.isCovering }
+            check("the cover lifts once the new guest has drawn", lifted, "drawn \(launcher.previewDrawnSerial), launched \(launcher.previewLaunchSerial), covering \(launcher.previewCover.state.isCovering)")
+            try? await Task.sleep(for: .seconds(3))
+            mark("burst-stop")
+            _ = await Self.wait(30) { !FileManager.default.fileExists(atPath: output.appendingPathComponent("burst-stop").path) }
+            await shoot("shot-relaunched")
+
+            // The pane shrinks while its launch is covered (the keyboard comes up): the picture is taller than the pane
+            // now, and the header must stay visible above it. The recording is evidence for a person to look at.
+            let beforeShrunk = launcher.guestController
+            mark("burst-shrink")
+            _ = await Self.wait(30) { !FileManager.default.fileExists(atPath: output.appendingPathComponent("burst-shrink").path) }
+            model.textChanged(edited.replacingOccurrences(of: "Color.mint.opacity(0.6)", with: "Color.yellow.opacity(0.3)"), in: Self.file)
+            harness.paneRefreshTick += 1
+            let covered = await Self.wait(90) { launcher.previewCover.state.isCovering }
+            let keyboardField = UITextField(frame: CGRect(x: 0, y: 0, width: 1, height: 1))
+            keyboardField.inputView = UIView(frame: CGRect(x: 0, y: 0, width: window.bounds.width, height: Self.phoneKeyboardHeight))
+            window.rootViewController?.view.addSubview(keyboardField)
+            _ = keyboardField.becomeFirstResponder()
+            let redrawn = await Self.wait(90) { launcher.guestController !== beforeShrunk && launcher.previewDrawnSerial == launcher.previewLaunchSerial }
+            check("a refresh under a shrunken pane is covered, then drawn", covered && redrawn, "covered \(covered), drawn \(redrawn)")
+            try? await Task.sleep(for: .seconds(2))
+            _ = keyboardField.resignFirstResponder()
+            keyboardField.removeFromSuperview()
+            mark("burst-shrink-stop")
+            _ = await Self.wait(30) { !FileManager.default.fileExists(atPath: output.appendingPathComponent("burst-shrink-stop").path) }
+        }
         // A refresh that fails leaves the last good preview running, and the pane says so in its header.
         if let model = harness.paneModel, let builder = harness.paneEnvironment?.builder {
             func settled() async {
@@ -217,10 +262,53 @@ extension PreviewE2E {
         harness.agentSheetWanted = false
         check("with the agent's sheet gone the pane shows its preview", await Self.wait(90) { guestView() != nil && launcher.previewProjectID == workspace.projectID },
               "app \(String(describing: launcher.runningProjectID)), preview \(String(describing: launcher.previewProjectID))")
+        // A launch that fails at once leaves no guest to end: the cover must lift all the same, not wait out its timeout.
+        launcher.stopPreview()
+        _ = await Self.wait(15) { launcher.previewProjectID == nil && launcher.guestController == nil && !launcher.runtime.isRunning }
+        // With nothing running there is nothing to wait for, so the launch fails without yielding.
+        try? await Task.sleep(for: .seconds(1))
+        let broken = GuestPackage(bundleId: app.bundleId, bundleIdMode: app.bundleIdMode, buildNumber: app.buildNumber,
+                                  appName: app.appName, appPath: "/nonexistent/Nope.app", milliseconds: 0)
+        let reason = await launcher.launchPreview(guest: broken, projectID: workspace.projectID, runDirectory: appRun)
+        let coverLifted = await Self.wait(3) { !launcher.previewCover.state.isCovering }
+        check("a preview launch that fails at once lifts the cover", coverLifted, "ended \(reason), covering \(launcher.previewCover.state.isCovering)")
+        await shoot("shot-launch-failed")
+        let (clipped, clipDetail) = await coverPictureStaysBelowHeader()
+        check("the cover's picture stays inside the pane, under the header", clipped, clipDetail)
+
         harness.paneWanted = false
         launcher.stop()
         _ = try? await launcher.removeInstalled(bundleId: app.bundleId, projectID: workspace.projectID)
         write(checks)
+    }
+
+    /// A picture taller than the pane must be clipped to it: rendered under a header, the header stays visible.
+    @MainActor private func coverPictureStaysBelowHeader() async -> (Bool, String) {
+        let size = CGSize(width: 300, height: 900)
+        let picture = UIGraphicsImageRenderer(size: size).pngData { context in
+            UIColor.green.setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+        }
+        let model = PreviewStillModel()
+        model.capture = { picture }
+        model.send(.guestDrawn)
+        model.send(.buildStarted)
+        guard await Self.wait(3, until: { model.state.picture != nil }) else { return (false, "the model never took its picture") }
+        model.send(.launching)
+        let headerHeight: CGFloat = 40, paneHeight: CGFloat = 200
+        let rendered = ImageRenderer(content: VStack(spacing: 0) {
+            Color(red: 1, green: 0, blue: 0).frame(height: headerHeight)
+            PreviewStillCover(model: model).frame(width: 300, height: paneHeight)
+        }.frame(width: 300, height: headerHeight + paneHeight))
+        rendered.scale = 1
+        guard let cgImage = rendered.uiImage?.cgImage, let data = cgImage.dataProvider?.data, let bytes = CFDataGetBytePtr(data) else {
+            return (false, "nothing rendered")
+        }
+        // The middle of the header. Red is high in either byte order and green is low; the picture is all green.
+        let offset = Int(headerHeight / 2) * cgImage.bytesPerRow + 150 * (cgImage.bitsPerPixel / 8)
+        let pixel = (0..<3).map { bytes[offset + $0] }
+        let isRed = pixel[1] < 60 && (pixel[0] > 200 || pixel[2] > 200)
+        return (isRed, "header pixel \(pixel)")
     }
 
     /// The height of an iPhone's portrait keyboard with the suggestions bar, in points: the stand-in below is this tall.
