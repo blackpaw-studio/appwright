@@ -183,7 +183,12 @@ final class GuestLauncher {
 
     func stop() { apply(.stopRequested) }
     func back() { apply(.backRequested) }
-    func show() { apply(.showRequested) }
+    /// The user brings the running app back. Like their Run, it takes the screen from an open preview pane, whose next
+    /// refresh (at the end of an agent's turn) would otherwise replace the app.
+    func show() {
+        appTakeover.announce(by: .user)
+        apply(.showRequested)
+    }
     func requestRebuild() { rebuild?() }
 
     // MARK: Screenshot for the agent
