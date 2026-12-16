@@ -46,6 +46,15 @@ final class AgentChatSession {
     let chat: AgentChat
     /// Files handed to this chat from outside it (the run bar's screenshot), waiting for the composer to take them.
     let incoming = IncomingAttachments()
+    /// The unsent message (text and chips). It lives here, not in the sheet, so closing the sheet or opening the
+    /// preview keeps it. `newChat()` and a send clear it; it isn't saved across a relaunch.
+    let composer = AttachmentComposer.initial()
+    /// Each chat's own unsent message: switching chats parks this one and brings back the other's.
+    @ObservationIgnored private(set) lazy var drafts = ChatDraftStore(live: composer.store)
+    var draftText: String {
+        get { composer.store.text }
+        set { composer.store.text = newValue }
+    }
     private(set) var stream = AgentStreamText()
     /// A request is in flight, from the moment `send` accepts it until its run files are written.
     private(set) var isRunning = false
@@ -110,7 +119,11 @@ final class AgentChatSession {
     }
 
     /// Chats can be swapped, deleted from the list and renamed only while nothing is running or waiting.
-    var canSwitchChats: Bool { !isBusy && pendingAsk == nil && pendingPause == nil }
+    var canSwitchChats: Bool { !isBusy && pendingAsk == nil && pendingPause == nil && drafts.canSwitch }
+
+    /// A New Chat the user asks for wipes the draft, so it waits for files still being copied into it. (One the app
+    /// starts itself carries the draft, copies included, so it never waits.)
+    var canStartNewChat: Bool { !isBusy && drafts.canSwitch }
 
     struct PendingRequest: Equatable {
         let index: Int
@@ -491,8 +504,12 @@ final class AgentChatSession {
 
     /// Keeps the current chat in the chat list (unless it is empty) and starts a fresh one on the model chosen in
     /// Settings. If the chat can't be kept, it stays as it is and `lastError` says why.
-    func newChat() {
-        guard !isBusy else { return }
+    func newChat() { startNewChat(keepingDraft: false) }
+
+    /// `keepingDraft` is for a new chat the app starts itself (the screenshot): the typed text and valid chips move
+    /// to the new chat instead of being wiped. A New Chat the user asks for clears the draft.
+    func startNewChat(keepingDraft: Bool) {
+        guard !isBusy, keepingDraft || drafts.canSwitch else { return }
         guard let model = deps.selectedModel() else { needsKey = true; return }
         do { try chat.newChat(model: model.id, provider: model.provider) } catch {
             lastError = error.localizedDescription
@@ -501,7 +518,19 @@ final class AgentChatSession {
         }
         lastError = nil
         resetTransientState()
+        if keepingDraft { dropRejectedChips() } else { clearDraft() }
         refreshChats()
+    }
+
+    /// A draft carried into a new chat keeps only the files that were accepted.
+    private func dropRejectedChips() {
+        composer.draft.chips.filter { $0.staged == nil }.forEach { composer.remove($0.id) }
+    }
+
+    /// Drops the unsent text and chips, and deletes the staged files.
+    func clearDraft() {
+        composer.discard()
+        composer.store.text = ""
     }
 
     /// Makes an archived chat the current one, keeping the current chat in the list. Ignored while a request runs or
@@ -509,7 +538,10 @@ final class AgentChatSession {
     func reopen(_ id: UUID) {
         guard canSwitchChats else { return }
         resetTransientState()
+        let leaving = chat.chatID
+        if leaving == nil { composer.discard() }
         do { try chat.reopen(id: id); lastError = nil } catch { handle(error) }
+        drafts.switchChat(from: leaving, to: chat.chatID) // can't be refused: canSwitchChats said no staging
         syncAnswerDraft()
         refreshChats()
         titleActiveChatIfNeeded()
@@ -519,6 +551,7 @@ final class AgentChatSession {
     func deleteChat(_ id: UUID) {
         guard canSwitchChats else { return }
         do { try chat.deleteArchived(id: id); lastError = nil } catch { lastError = error.localizedDescription }
+        composer.deleteStaged(drafts.forget(id))
         refreshChats()
     }
 
