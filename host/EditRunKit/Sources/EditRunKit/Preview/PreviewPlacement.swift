@@ -18,15 +18,11 @@ public final class PreviewPlacement {
     @ObservationIgnored private let isPresentingAnything: @MainActor () -> Bool
     @ObservationIgnored private let pause: @MainActor () async -> Void
 
-    /// With `pauseLength`, about five seconds. The limit only covers something else staying up.
-    private static let maxPauses = 170
-    public static let pauseLength = Duration.milliseconds(30)
-
     /// - Parameters:
     ///   - isPresentingAnything: UIKit has a presentation up, or on its way down.
-    ///   - pause: Waits `pauseLength`.
+    ///   - pause: Waits `PresentationIdle.pauseLength`.
     public init(isPresentingAnything: @escaping @MainActor () -> Bool,
-                pause: @escaping @MainActor () async -> Void = { try? await Task.sleep(for: PreviewPlacement.pauseLength) }) {
+                pause: @escaping @MainActor () async -> Void = { await PresentationIdle.pause() }) {
         self.isPresentingAnything = isPresentingAnything
         self.pause = pause
     }
@@ -60,10 +56,7 @@ public final class PreviewPlacement {
     }
 
     private func waitForPresentations(while isNeeded: () -> Bool) async {
-        for _ in 0..<Self.maxPauses {
-            guard !Task.isCancelled, isNeeded(), isPresentingAnything() else { return }
-            await pause()
-        }
+        await PresentationIdle.wait(while: isNeeded, isPresentingAnything: isPresentingAnything, pause: pause)
     }
 
     /// For tests: both waits are over.

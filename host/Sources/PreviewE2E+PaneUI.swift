@@ -261,7 +261,7 @@ extension PreviewE2E {
         try? await Task.sleep(for: .seconds(1))
         harness.sizeClass = .regular
         // Past the end of any wait that the narrow window started.
-        try? await Task.sleep(for: PreviewPlacement.pauseLength * 250)
+        try? await Task.sleep(for: PresentationIdle.pauseLength * 250)
         check("resized under the agent's sheet: the preview is in its column", screen.container != nil, "open \(screen.driver.isOpen)")
         harness.agentSheetWanted = false
         try? await Task.sleep(for: Self.transition)
