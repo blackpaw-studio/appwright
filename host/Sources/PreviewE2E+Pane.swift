@@ -147,6 +147,28 @@ extension PreviewE2E {
             await shoot("shot-pane-reopen-missing")
             return write(checks)
         }
+        // A relaunch never leaves the pane blank: the script records the screen while the preview is refreshed, and
+        // scripts/spike/pane-blank.py reads the pane's pixels for black frames. Embedded only: the stub draws nothing.
+        if isEmbedded, let model = harness.paneModel, let window = guestView()?.window, let frame = frameInWindow() {
+            // The preview from reopening the pane has to be up first: a refresh is what is recorded, not the first launch.
+            func hasLaidOut() -> Bool { Self.guestLog(launcher).contains("PREVIEW-E2E layout") }
+            _ = await Self.wait(60) { hasLaidOut() }
+            try? await Task.sleep(for: .seconds(2))
+            let before = launcher.guestController
+            func relaunched() -> Bool { launcher.guestController !== before && hasLaidOut() }
+            mark("burst", "\(frame.minX) \(frame.minY) \(frame.width) \(frame.height) \(window.bounds.width)\n")
+            let recording = await Self.wait(30) { !FileManager.default.fileExists(atPath: output.appendingPathComponent("burst").path) }
+            // A visible edit: the old colour is what the pane holds until the new guest draws, then the new one shows.
+            let edited = model.selectedText.replacingOccurrences(of: "Color.yellow.opacity(0.3)", with: "Color.mint.opacity(0.6)")
+            model.textChanged(edited, in: Self.file)
+            harness.paneRefreshTick += 1
+            let done = await Self.wait(90) { relaunched() }
+            check("a refresh relaunches the preview, recorded", recording && done, "recording \(recording)")
+            try? await Task.sleep(for: .seconds(3))
+            mark("burst-stop")
+            _ = await Self.wait(30) { !FileManager.default.fileExists(atPath: output.appendingPathComponent("burst-stop").path) }
+            await shoot("shot-relaunched")
+        }
         // A refresh that fails leaves the last good preview running, and the pane says so in its header.
         if let model = harness.paneModel, let builder = harness.paneEnvironment?.builder {
             func settled() async {

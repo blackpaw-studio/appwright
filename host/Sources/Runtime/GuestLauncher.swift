@@ -51,6 +51,10 @@ final class GuestLauncher {
     private(set) var previewProjectID: UUID?
     /// How the last preview guest ended; cleared by the next preview launch.
     private(set) var previewExit: GuestExit?
+    /// The newest preview launch, and the newest one whose guest has drawn its first frame (the scene's first
+    /// appearance comes about 1.6 s earlier). Observed by the pane, which covers the guest until the two match.
+    private(set) var previewLaunchSerial = 0
+    private(set) var previewDrawnSerial = 0
     private(set) var isShowingGuest = false
     /// Where the latest launch's guest belongs. The cover presenter acts only on `.cover`.
     private(set) var presentation = GuestPresentationTarget.cover
@@ -110,6 +114,7 @@ final class GuestLauncher {
     @ObservationIgnored private var previewEnds: [Int: GuestSession.ExitReason] = [:]
     @ObservationIgnored private var previewEndWaiters: [Int: CheckedContinuation<GuestSession.ExitReason, Never>] = [:]
     @ObservationIgnored private var previewLaunchID: Int?
+    @ObservationIgnored private var drawnHandlers: [Int: @MainActor () -> Void] = [:]
     /// Bundles signed this run: their first install is force-signed with the current certificate.
     @ObservationIgnored private var signedBundles: Set<String> = []
     /// Tags session events. Build numbers repeat across projects, so they can't tell a late exit from a new guest's.
@@ -309,10 +314,11 @@ final class GuestLauncher {
     /// running app, serves no notifications and leaves `lastReport`, `lastCrash` and `lastExit` to the app. Its state is
     /// `previewProjectID`, which is set before the first suspension (so `stop()` can always end the launch), and
     /// `previewExit`. `onLaunchID` hands over the launch's ID for `stopLaunch`; `onFirstScene` fires once the guest has
-    /// shown a scene (the first frame can still be a moment away).
+    /// shown a scene (the first frame can still be a moment away) and `onDrawn` once that frame is up.
     func launchPreview(guest: GuestPackage, projectID: UUID, runDirectory: URL,
                        onLaunchID: @escaping (Int) -> Void = { _ in },
-                       onFirstScene: @escaping @MainActor () -> Void = {}) async -> GuestSession.ExitReason {
+                       onFirstScene: @escaping @MainActor () -> Void = {},
+                       onDrawn: @escaping @MainActor () -> Void = {}) async -> GuestSession.ExitReason {
         var launchID = 0
         let request = LaunchRequest(source: .build, projectID: projectID, bundleId: guest.bundleId, build: guest.buildNumber,
                                     runDirectory: runDirectory, editStartedAt: nil, tapStartedAt: nil,
@@ -322,6 +328,8 @@ final class GuestLauncher {
             previewLaunches.insert(id)
             previewLaunchID = id
             previewProjectID = projectID
+            drawnHandlers[id] = onDrawn
+            previewLaunchSerial = id
             onLaunchID(id)
         })
         let root = installRoot
@@ -365,6 +373,7 @@ final class GuestLauncher {
     /// state if this was the latest preview launch.
     private func noteLaunchEnded(_ launchID: Int, _ reason: GuestSession.ExitReason) {
         guard previewLaunches.contains(launchID) else { return }
+        drawnHandlers[launchID] = nil
         if previewLaunchID == launchID { previewLaunchID = nil; previewProjectID = nil }
         if let waiter = previewEndWaiters.removeValue(forKey: launchID) {
             previewLaunches.remove(launchID)
@@ -616,12 +625,46 @@ final class GuestLauncher {
         guestController = controller
         if request.kind.countsAsRunningApp { runningProjectID = request.projectID }
         startHiddenPoll(launchID: launchID)
+        if request.kind == .preview { watchForDrawn(launchID, directory: spec.captureDirectory) }
         apply(.controllerReady(build: launchID, resolvesOnExit: request.testRun != nil))
         // A tests run resolves only when its guest ends (`TestRun` owns the time budget once it starts); it may show no
         // scene, so the cap is on the process starting instead.
         await waitForResolution(launchID, timeout: firstSceneTimeout,
                                 onTimeout: request.testRun == nil ? .firstSceneTimedOut(build: launchID) : .startTimedOut(build: launchID))
         return currentRecord(launchID)
+    }
+
+    // MARK: Preview drawn and still
+
+    /// Reads the guest's output for the line its generated main prints after the first committed frame. Ends with the
+    /// launch. Only an embedded guest runs code that prints it.
+    private func watchForDrawn(_ launchID: Int, directory: URL) {
+        guard runtime.kind == .embedded else { return }
+        let log = directory.appendingPathComponent(GuestCaptureLocation.logFileName)
+        Task { [weak self] in
+            while let self, self.isLive(launchID), self.previewDrawnSerial < launchID {
+                let drawn = await Task.detached(priority: .userInitiated) {
+                    (try? Data(contentsOf: log)).map(GuestPreviewMain.hasDrawn(log:)) ?? false
+                }.value
+                if drawn { self.markDrawn(launchID); return }
+                try? await Task.sleep(for: Self.drawnPollInterval)
+            }
+        }
+    }
+
+    private static let drawnPollInterval: Duration = .milliseconds(50)
+
+    private func markDrawn(_ launchID: Int) {
+        guard launchID == previewLaunchID, previewDrawnSerial < launchID else { return }
+        previewDrawnSerial = launchID
+        drawnHandlers.removeValue(forKey: launchID)?()
+    }
+
+    /// The running preview's screen as a PNG, or nil (no preview guest, no answer, or a blank frame). Never the app's.
+    func capturePreviewStill() async -> Data? {
+        guard previewProjectID != nil, context?.kind == .preview, let directory = captureDirectory else { return nil }
+        guard case .image(let png) = await onDemandShot(for: directory).capture() else { return nil }
+        return png
     }
 
     // MARK: Events
@@ -687,6 +730,8 @@ final class GuestLauncher {
         if context.kind.stampsLastLaunch { onLaunched?(context.projectID) }
         context.onFirstScene?()
         self.context?.onFirstScene = nil
+        // The stub draws nothing and prints nothing: its first scene is as drawn as it gets.
+        if context.kind == .preview, runtime.kind == .stub { markDrawn(launchID) }
     }
 
     private func recordExit(_ launchID: Int, _ reason: GuestSession.ExitReason, override: GuestLaunchRecord.Outcome?) {

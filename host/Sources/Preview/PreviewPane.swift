@@ -9,6 +9,8 @@ struct PreviewPane: View {
     let projectID: UUID
     /// The editor's file as it is now.
     let currentFile: () -> PreviewFile?
+    /// Covers the guest from a refresh's launch until the new guest has drawn.
+    let still: PreviewStillModel
 
     var body: some View {
         VStack(spacing: 0) {
@@ -60,9 +62,9 @@ struct PreviewPane: View {
 
     @ViewBuilder private var content: some View {
         if let guest = hostedGuest {
-            GuestContainer(guest: guest)
+            GuestContainer(guest: guest).overlay { PreviewStillCover(model: still) }
         } else {
-            placeholder
+            placeholder.overlay { PreviewStillCover(model: still) }
         }
     }
 
@@ -114,6 +116,7 @@ struct PreviewPresentation: ViewModifier {
     var isOtherSheetShown = false
 
     @State private var driver: PreviewDriver<PreviewBuild>?
+    @State private var stillModel = PreviewStillModel()
     @State private var detent: PresentationDetent = .medium
     /// The pane's content is on screen. It leaves and returns when the pane moves between the column and the sheet.
     @State private var isPaneOnScreen = false
@@ -124,7 +127,7 @@ struct PreviewPresentation: ViewModifier {
         content
             .inspector(isPresented: $isPresented) {
                 if let driver {
-                    PreviewPane(driver: driver, launcher: launcher, projectID: model.project.id, currentFile: currentFile)
+                    PreviewPane(driver: driver, launcher: launcher, projectID: model.project.id, currentFile: currentFile, still: stillModel)
                         .onAppear { isPaneOnScreen = true }
                         .onDisappear { isPaneOnScreen = false }
                         .inspectorColumnWidth(min: 280, ideal: 380, max: 560)
@@ -148,8 +151,14 @@ struct PreviewPresentation: ViewModifier {
             // coming back to the editor mustn't reopen it over the app.
             .onChange(of: launcher.runningProjectID) { _, running in if running != nil { isPresented = false } }
             .onChange(of: refreshTick) { driver?.edited(currentFile()) }
+            // The picture of the old preview is taken while the refresh compiles, and covers until the new guest draws.
+            .onChange(of: driver?.state.build != nil) { _, isBuilding in if isBuilding { stillModel.send(.buildStarted) } }
+            .onChange(of: launcher.previewLaunchSerial) { stillModel.send(.launching) }
+            .onChange(of: launcher.previewDrawnSerial) { stillModel.send(.guestDrawn) }
+            .onChange(of: launcher.previewProjectID) { _, project in if project == nil { stillModel.send(.guestEnded) } }
             // Before the pane can be shown: the sheet reads its detents from the content it has when it comes up.
             .onAppear {
+                stillModel.capture = { [launcher] in await launcher.capturePreviewStill() }
                 driver = driver ?? makeDriver()
                 openIfShown()
             }
@@ -174,6 +183,7 @@ struct PreviewPresentation: ViewModifier {
     private func close() {
         isOpen = false
         driver?.close()
+        stillModel.send(.guestEnded)
     }
 
     private func makeDriver() -> PreviewDriver<PreviewBuild>? {
