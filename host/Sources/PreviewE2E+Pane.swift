@@ -297,7 +297,7 @@ extension PreviewE2E {
         model.send(.launching)
         let headerHeight: CGFloat = 40, paneHeight: CGFloat = 200
         let rendered = ImageRenderer(content: VStack(spacing: 0) {
-            Color.red.frame(height: headerHeight)
+            Color(red: 1, green: 0, blue: 0).frame(height: headerHeight)
             PreviewStillCover(model: model).frame(width: 300, height: paneHeight)
         }.frame(width: 300, height: headerHeight + paneHeight))
         rendered.scale = 1
