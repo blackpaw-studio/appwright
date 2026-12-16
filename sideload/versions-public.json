@@ -1,11 +1,11 @@
 [
   {
     "version": "1.0",
-    "buildVersion": "53",
-    "date": "2026-12-15T14:30:24Z",
-    "localizedDescription": "Several iOS SDKs side by side, with a default and a per-project choice. iOS 27.3 SDK. Run Swift Testing tests on your iPhone: ask the agent to write and run tests. What's New screen.",
-    "downloadURL": "ipa/Appwright-1.0-53.ipa",
-    "size": 63149950,
+    "buildVersion": "56",
+    "date": "2026-12-16T19:20:59Z",
+    "localizedDescription": "Live SwiftUI previews: see your #Preview blocks update as you type, with errors you can tap to jump to the line. Previews pause while the agent works and refresh when it's done.",
+    "downloadURL": "ipa/Appwright-1.0-56.ipa",
+    "size": 63346594,
     "minOSVersion": "17.0"
   }
 ]
