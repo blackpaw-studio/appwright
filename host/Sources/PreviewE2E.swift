@@ -96,11 +96,26 @@ struct PreviewE2E {
         for block in PreviewScanner.scan(try workspace.text(of: Self.file)) {
             let outcome = await workspace.build(.preview(file: Self.file, index: block.index))
             records.append(BuildRecord(index: block.index, name: block.name, status: outcome.status.rawValue,
-                                       detail: PreviewE2EWorkspace.detail(outcome), appPath: outcome.guest?.appPath,
+                                       detail: PreviewE2EWorkspace.detail(outcome), appPath: keepCopy(of: outcome.guest?.appPath, index: block.index),
                                        bundleId: outcome.guest?.bundleId, phases: outcome.phases))
         }
         write(BuildsResult(appBuild: app.status.rawValue, lastBuildBefore: before, lastBuildAfter: workspace.lastBuildStamp,
                            sourcesUnchanged: try workspace.sources() == sources, builds: records))
+    }
+
+    /// Preview run folders are pruned to the newest few as builds go, so the script installs a copy kept here.
+    private func keepCopy(of appPath: String?, index: Int) -> String? {
+        guard let appPath else { return nil }
+        let source = URL(fileURLWithPath: appPath)
+        let folder = output.appendingPathComponent("apps/\(index)")
+        let copy = folder.appendingPathComponent(source.lastPathComponent)
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try FileManager.default.copyItem(at: source, to: copy)
+            return copy.path
+        } catch {
+            return nil
+        }
     }
 
     func write(_ value: some Encodable) {
