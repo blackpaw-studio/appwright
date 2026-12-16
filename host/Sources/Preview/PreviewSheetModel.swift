@@ -66,6 +66,9 @@ final class PreviewSheetModel {
         return PreviewSheetLayout.editorInset(editorBottom: editorFrame.maxY, sheetTop: sheetTop)
     }
 
+    /// What the keyboard (the editor's frame ends above it) and the sheet leave of the editor.
+    var visibleEditorHeight: CGFloat { editorFrame.height - editorInset }
+
     /// The editor is about to show a line: a large sheet comes down to let it be seen.
     func revealEditor() { layout = layout.revealingEditor() }
 

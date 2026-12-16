@@ -14,12 +14,15 @@ struct CodeEditorView: UIViewRepresentable {
     var isEditable = true
     /// How much of the bottom something else covers (the iPhone's preview sheet): the last lines scroll clear of it.
     var bottomInset: CGFloat = 0
+    /// What the keyboard and the sheet leave of the editor. When it shrinks, the line being typed comes back into view.
+    var visibleHeight: CGFloat = 0
     let onTextChange: (String) -> Void
 
     @Environment(\.colorScheme) private var colorScheme
     /// Read so a text-size change re-runs `updateUIView`, which re-themes the font.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    private static let minimumBottomInset: CGFloat = 8
     static let errorColor = UIColor.systemRed.withAlphaComponent(0.22)
     static let warningColor = UIColor.systemYellow.withAlphaComponent(0.32)
 
@@ -56,13 +59,17 @@ struct CodeEditorView: UIViewRepresentable {
             view.isEditable = isEditable
             if !isEditable { view.resignFirstResponder() }
         }
-        if view.contentInset.bottom != bottomInset {
-            view.contentInset.bottom = bottomInset
+        // Never none: a line scrolled into view above the keyboard would touch it.
+        let inset = max(bottomInset, Self.minimumBottomInset)
+        if view.contentInset.bottom != inset {
+            view.contentInset.bottom = inset
             view.verticalScrollIndicatorInsets.bottom = bottomInset
-            // Covered just now, the line being typed has to come back into view. (The first responder is a view inside this
-            // one, so `isFirstResponder` is always false.)
-            if view.isEditing { DispatchQueue.main.async { view.scrollRangeToVisible(view.selectedRange) } }
         }
+        // The first responder is a view inside this one, so `isFirstResponder` is always false.
+        if visibleHeight < coordinator.visibleHeight, view.isEditing {
+            DispatchQueue.main.async { view.scrollRangeToVisible(view.selectedRange) }
+        }
+        coordinator.visibleHeight = visibleHeight
         let isDark = colorScheme == .dark
         let sizeCategory = view.traitCollection.preferredContentSizeCategory
         let theme = EditorTheme(dark: isDark, sizeCategory: sizeCategory)
@@ -133,6 +140,7 @@ struct CodeEditorView: UIViewRepresentable {
         var sizeCategory: UIContentSizeCategory?
         var appliedHighlights: [EditorHighlight]?
         var lastJumpID: UUID?
+        var visibleHeight: CGFloat = 0
         var onTextChange: ((String) -> Void)?
 
         func textViewDidChange(_ textView: TextView) {

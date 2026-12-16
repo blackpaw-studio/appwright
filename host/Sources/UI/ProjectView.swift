@@ -225,7 +225,8 @@ struct ProjectView: View {
     @ViewBuilder private var editor: some View {
         if let file = model.selectedFile {
             CodeEditorView(file: file, text: model.selectedText, highlights: model.highlights[file] ?? [],
-                           jump: model.jump, isEditable: !isAgentRunning, bottomInset: previewSheet.editorInset) { model.textChanged($0, in: file) }
+                           jump: model.jump, isEditable: !isAgentRunning, bottomInset: previewSheet.editorInset,
+                           visibleHeight: previewSheet.visibleEditorHeight) { model.textChanged($0, in: file) }
                 .ignoresSafeArea(.container, edges: .bottom)
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { previewSheet.editorFrame = $0 }
         } else {
