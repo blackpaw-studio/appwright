@@ -30,10 +30,11 @@ struct ProjectView: View {
     /// Open with the agent chat sheet (New with Agent): it comes up once UIKit has let go of the sheet the push began under.
     private let presentsAgent: Bool
     @State private var isShowingAgent = false
-    /// The agent sheet's content is on screen. `isShowingAgent` alone can't say: iOS drops a sheet that starts while another
+    /// Whether the agent sheet is presented. `isShowingAgent` alone can't say: iOS drops a sheet that starts while another
     /// is still going down and leaves the flag `true`, which the toolbar button must not take for an open sheet.
-    @State private var isAgentSheetOnScreen = false
-    @State private var agentPresenting: Task<Void, Never>?
+    @State private var agentSheet = SheetPresence()
+    /// A presentation of the agent sheet is waiting for UIKit; asking again joins it instead of starting the wait over.
+    @State private var isAgentPresentationPending = false
     @State private var didPresentInitialAgent = false
     @State private var agentDetent: PresentationDetent = .medium
 
@@ -201,8 +202,7 @@ struct ProjectView: View {
             }
             .sheet(isPresented: $isShowingAgent) {
                 AgentChatSheet(session: chat, env: env)
-                    .onAppear { isAgentSheetOnScreen = true }
-                    .onDisappear { isAgentSheetOnScreen = false }
+                    .background(SheetPresenceReader(presence: agentSheet))
                     .presentationDetents([.medium, .large], selection: $agentDetent)
                     .presentationBackgroundInteraction(.enabled(upThrough: .medium))
             }
@@ -236,17 +236,18 @@ struct ProjectView: View {
     }
 
     /// Brings the agent sheet up once UIKit has nothing presented, and again if it holds a `true` whose sheet iOS dropped.
+    /// The preview's own sheet is no reason to wait: it makes way for the agent's by design.
     private func presentAgent() {
-        if isShowingAgent, isAgentSheetOnScreen { return }
-        agentPresenting?.cancel()
-        agentPresenting = Task {
+        guard !isAgentPresentationPending, !(isShowingAgent && agentSheet.isPresented) else { return }
+        isAgentPresentationPending = true
+        Task {
+            defer { isAgentPresentationPending = false }
             if isShowingAgent {
                 isShowingAgent = false
                 // A flag set false and true in one go changes nothing: the sheet needs the false to be seen.
                 await PresentationIdle.pause()
             }
-            await UIKitPresentations.waitUntilIdle()
-            guard !Task.isCancelled else { return }
+            if !(isCompact && previewPresentation.isPresented) { await UIKitPresentations.waitUntilIdle() }
             isShowingAgent = true
         }
     }
