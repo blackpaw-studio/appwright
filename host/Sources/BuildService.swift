@@ -97,7 +97,8 @@ struct BuildPaths: Sendable {
 /// Where a build is in its turn for the compiler, for scenarios that check the order builds ran in. Production passes
 /// `.none`.
 struct BuildTrace: Sendable {
-    enum Event: Sendable { case requested, started, ended }
+    /// `compiling` comes from the build's own thread, the others from the service: only there may `record` block.
+    enum Event: Sendable { case requested, started, compiling, ended }
     let record: @Sendable (BuildMode, Event) -> Void
     static let none = BuildTrace { _, _ in }
 }
@@ -150,7 +151,8 @@ actor BuildService {
         defer { trace.record(mode, .ended) }
         let pipeline = BuildPipeline(paths: paths, target: target, deviceOS: ProcessInfo.processInfo.operatingSystemVersion)
         let outcome: BuildOutcome = await withCheckedContinuation { continuation in
-            Thread.detachNewThread {
+            Thread.detachNewThread { [trace] in
+                trace.record(mode, .compiling)
                 let outcome = ToolchainLock.withLock {
                     pipeline.run(projectID: projectID, buildNumber: buildNumber, mode: mode, progress: progress,
                                      packageProgress: packageProgress, log: log)
