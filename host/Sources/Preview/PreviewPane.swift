@@ -7,6 +7,8 @@ struct PreviewPane: View {
     let driver: PreviewDriver<PreviewBuild>
     let launcher: GuestLauncher
     let projectID: UUID
+    /// Covers the guest from a refresh's launch until the new guest has drawn.
+    let still: PreviewStillModel
 
     var body: some View {
         VStack(spacing: 0) {
@@ -65,9 +67,9 @@ struct PreviewPane: View {
 
     @ViewBuilder private var content: some View {
         if let guest = hostedGuest {
-            GuestContainer(guest: guest)
+            GuestContainer(guest: guest).overlay { PreviewStillCover(model: still) }
         } else {
-            placeholder
+            placeholder.overlay { PreviewStillCover(model: still) }
         }
     }
 
@@ -135,7 +137,7 @@ struct PreviewPresentation: ViewModifier {
         content
             .inspector(isPresented: $isPresented) {
                 if let driver {
-                    PreviewPane(driver: driver, launcher: launcher, projectID: model.project.id)
+                    PreviewPane(driver: driver, launcher: launcher, projectID: model.project.id, still: stillModel)
                         .onAppear { isPaneOnScreen = true }
                         .onDisappear { isPaneOnScreen = false }
                         .inspectorColumnWidth(min: 280, ideal: 380, max: 560)
@@ -156,6 +158,9 @@ struct PreviewPresentation: ViewModifier {
                 }
             }
             .onChange(of: editorState) { _, now in driver?.follow(now, file: currentFile) }
+            // The picture of the old preview is taken while the refresh compiles, and covers until the new guest draws.
+            // The launcher sends the cover the rest: a launch, its first frame, its end.
+            .onChange(of: driver?.state.build != nil) { _, isBuilding in stillModel.send(isBuilding ? .buildStarted : .buildEnded) }
             // Before the pane can be shown: the sheet reads its detents from the content it has when it comes up.
             .onAppear {
                 driver = driver ?? makeDriver()
@@ -188,9 +193,12 @@ struct PreviewPresentation: ViewModifier {
         preview.open(currentFile())
     }
 
+    private var stillModel: PreviewStillModel { launcher.previewCover }
+
     private func close() {
         isOpen = false
         driver?.close()
+        stillModel.send(.guestEnded)
     }
 
     private func makeDriver() -> PreviewDriver<PreviewBuild>? {

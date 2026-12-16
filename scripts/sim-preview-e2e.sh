@@ -7,7 +7,7 @@
 #   --inline     hosts a preview in a pane and a sheet, resizes them, and checks a normal Run still gets the cover. With
 #                --embedded it also taps and types into the guest with idb.
 #   --pane       the real ProjectView's preview pane: the guest fills it, survives pane -> sheet -> pane (the host's width class
-#                is forced), and follows dark mode afterwards. Needs --embedded; run it on an iPhone and an iPad simulator.
+#                is forced), follows dark mode afterwards, and never shows black during a relaunch (a recording of the pane). Needs --embedded; run it on an iPhone and an iPad simulator.
 #   --arbitration  Run, then a tests build, pressed while the pane's preview build compiles: each waits for it instead of
 #                failing, the pane closes at the tap, no preview launches over the app. Run it with --embedded.
 #   --session    typing, file switches, the pause toggle and two scripted agent turns on the real editor; then the host kills
@@ -58,10 +58,21 @@ hid() { idb --companion "localhost:$IDB_PORT" ui "$@" --udid "$UDID"; }
 # Answers the host's marker files while it runs: screenshots for shot-*, taps and typing for `touch`.
 react() {
   local marker
-  for marker in "$results"/shot-* "$results"/touch "$results"/appearance; do
+  for marker in "$results"/shot-* "$results"/touch "$results"/appearance "$results"/burst "$results"/burst-stop "$results"/burst-shrink "$results"/burst-shrink-stop; do
     [ -e "$marker" ] || continue
     case "$(basename "$marker")" in
       appearance) xcrun simctl ui "$UDID" appearance "$(cat "$marker")" ;;
+      # --pane records the screen across a relaunch; the marker holds the pane's frame in points (x y w h window-width).
+      burst)
+        cp "$marker" "$OUT/pane-burst.region"
+        xcrun simctl io "$UDID" recordVideo --codec h264 --force "$OUT/pane-burst.mp4" >/dev/null 2>&1 & burst_pid=$!
+        sleep 2 ;;
+      # The same, for a refresh with the pane shrunk (the keyboard): evidence to look at, not an assertion.
+      burst-shrink)
+        xcrun simctl io "$UDID" recordVideo --codec h264 --force "$OUT/pane-burst-shrunk.mp4" >/dev/null 2>&1 & shrink_pid=$!
+        sleep 2 ;;
+      burst-shrink-stop) kill -INT "${shrink_pid:-0}" 2>/dev/null || true; wait "${shrink_pid:-0}" 2>/dev/null || true ;;
+      burst-stop) kill -INT "${burst_pid:-0}" 2>/dev/null || true; wait "${burst_pid:-0}" 2>/dev/null || true ;;
       touch)
         read -r bx by fx fy < "$marker"
         hid tap "$bx" "$by" && sleep 1 && hid tap "$fx" "$fy" && sleep 2 && hid text hello || echo "idb failed, see $OUT/idb.log" >&2 ;;
@@ -119,6 +130,11 @@ if [ "$mode" != builds ]; then
   run_host "$mode" ${host_args[@]+"${host_args[@]}"}
   if [ -n "${recorder:-}" ]; then kill -INT "$recorder"; wait "$recorder" || true; trap - EXIT; fi
   python3 -I "$ROOT/scripts/spike/check-preview-e2e.py" "$mode" "$OUT/$mode$suffix.json" | tee "$OUT/$mode$suffix.txt"
+  if [ "$mode$suffix" = pane-embedded ]; then
+    # The pane's pixels across a relaunch: never blank.
+    python3 -I "$ROOT/scripts/spike/pane-blank.py" "$OUT/pane-burst.mp4" $(cat "$OUT/pane-burst.region") | tee -a "$OUT/$mode$suffix.txt" \
+      || fail "the pane went blank during a relaunch"
+  fi
   finish "$mode$suffix"; exit 0
 fi
 
