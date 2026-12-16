@@ -49,6 +49,8 @@ final class GuestLauncher {
     /// The project whose preview guest is launching or running, from the launch call itself. A preview is never the
     /// app: `runningProjectID`, `lastExit`, `lastReport` and `lastCrash` stay the app's.
     private(set) var previewProjectID: UUID?
+    /// Preview launches begun in this process, so a scenario can tell that none began.
+    @ObservationIgnored private(set) var previewLaunchCount = 0
     /// How the last preview guest ended; cleared by the next preview launch.
     private(set) var previewExit: GuestExit?
     private(set) var isShowingGuest = false
@@ -325,6 +327,7 @@ final class GuestLauncher {
                                     onLaunchID: { [self] id in
             launchID = id
             previewLaunches.insert(id)
+            previewLaunchCount += 1
             previewLaunchID = id
             previewProjectID = projectID
             onLaunchID(id)

@@ -80,9 +80,9 @@ final class ProjectBuildModel {
         self.nextBuildNumber = nextBuildNumber
     }
 
-    static func live(launcher: GuestLauncher) -> ProjectBuildModel {
+    static func live(launcher: GuestLauncher, trace: BuildTrace = .none) -> ProjectBuildModel {
         let paths = BuildPaths.live()
-        return ProjectBuildModel(service: BuildService(paths: paths), projectsRoot: paths.projectsRoot,
+        return ProjectBuildModel(service: BuildService(paths: paths, trace: trace), projectsRoot: paths.projectsRoot,
                                  launcher: launcher)
     }
 

@@ -32,7 +32,7 @@ struct PanePreviewScenario: ScriptedScenario {
     }
 
     static func fromLaunchArguments(_ args: [String]) -> PanePreviewScenario? {
-        PreviewE2E.fromLaunchArguments(args)?.mode == .pane ? PanePreviewScenario() : nil
+        [.pane, .arbitration].contains(PreviewE2E.fromLaunchArguments(args)?.mode) ? PanePreviewScenario() : nil
     }
 }
 
@@ -47,7 +47,7 @@ extension PreviewE2E {
     private static func text(_ frame: CGRect) -> String { "\(Int(frame.minX)),\(Int(frame.minY)) \(Int(frame.width))x\(Int(frame.height))" }
 
     /// The sample cut down to the one preview that reports its layout and scheme.
-    private static func layoutOnly(_ gallery: String) -> String {
+    static func layoutOnly(_ gallery: String) -> String {
         let lines = gallery.split(separator: "\n", omittingEmptySubsequences: false)
         guard let start = lines.firstIndex(where: { $0.hasPrefix("/// The whole scene's size") }) else { return gallery }
         return (lines.prefix(3) + lines[start...]).joined(separator: "\n")
@@ -275,7 +275,7 @@ extension PreviewE2E {
         _ = field.resignFirstResponder()
     }
 
-    private func write(_ checks: [Check]) {
+    func write(_ checks: [Check]) {
         struct Result: Encodable { let checks: [Check] }
         write(Result(checks: checks))
     }

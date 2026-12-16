@@ -94,6 +94,14 @@ struct BuildPaths: Sendable {
     }
 }
 
+/// Where a build is in its turn for the compiler, for scenarios that check the order builds ran in. Production passes
+/// `.none`.
+struct BuildTrace: Sendable {
+    enum Event: Sendable { case requested, started, ended }
+    let record: @Sendable (BuildMode, Event) -> Void
+    static let none = BuildTrace { _, _ in }
+}
+
 /// Edit → compile → link → package for one project. The toolchain calls block, so the pipeline runs on its own thread;
 /// the actor records the project's last result and puts each build in line for the compiler through a `BuildSlot`:
 /// Run, tests and the agent wait for a preview build, and two of those at once give `.busy`.
@@ -101,11 +109,14 @@ actor BuildService {
     private let paths: BuildPaths
     private let target: RunConfig.Target
     private let slot: BuildSlot
+    private let trace: BuildTrace
 
-    init(paths: BuildPaths = .live(), target: RunConfig.Target = BuildPaths.target, slot: BuildSlot = BuildSlot()) {
+    init(paths: BuildPaths = .live(), target: RunConfig.Target = BuildPaths.target, slot: BuildSlot = BuildSlot(),
+         trace: BuildTrace = .none) {
         self.paths = paths
         self.target = target
         self.slot = slot
+        self.trace = trace
     }
 
     /// Returns `.busy` at once when another build has the compiler, except for a Run, tests or agent build that finds a
@@ -115,6 +126,7 @@ actor BuildService {
                progress: @escaping @Sendable (BuildPhase) -> Void = { _ in },
                packageProgress: @escaping @Sendable (PackageBuildProgress) -> Void = { _ in },
                log: @escaping @Sendable (String) -> Void = { _ in }) async -> BuildOutcome {
+        trace.record(mode, .requested)
         let turn = await slot.withSlot(mode.slotKind) {
             await self.runBuild(projectID: projectID, buildNumber: buildNumber, mode: mode, progress: progress,
                                 packageProgress: packageProgress, log: log)
@@ -134,6 +146,8 @@ actor BuildService {
     private func runBuild(projectID: UUID, buildNumber: Int, mode: BuildMode, progress: @escaping @Sendable (BuildPhase) -> Void,
                           packageProgress: @escaping @Sendable (PackageBuildProgress) -> Void,
                           log: @escaping @Sendable (String) -> Void) async -> BuildOutcome {
+        trace.record(mode, .started)
+        defer { trace.record(mode, .ended) }
         let pipeline = BuildPipeline(paths: paths, target: target, deviceOS: ProcessInfo.processInfo.operatingSystemVersion)
         let outcome: BuildOutcome = await withCheckedContinuation { continuation in
             Thread.detachNewThread {

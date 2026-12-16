@@ -8,10 +8,12 @@
 #                --embedded it also taps and types into the guest with idb.
 #   --pane       the real ProjectView's preview pane: the guest fills it, survives pane -> sheet -> pane (the host's width class
 #                is forced), and follows dark mode afterwards. Needs --embedded; run it on an iPhone and an iPad simulator.
+#   --arbitration  Run, then a tests build, pressed while the pane's preview build compiles: each waits for it instead of
+#                failing, the pane closes at the tap, no preview launches over the app. Run it with --embedded.
 #   --relaunch   20 edit -> build -> relaunch cycles
 #   --stress     100 (STRESS_BUILDS) builds of half-typed sources in one host process
 #   --timing     a warm-up, then 5 timed edits
-#   --embedded   (with --inline, --relaunch or --timing) runs guests in LiveProcess, not the simulator's stub runtime
+#   --embedded   (with --inline, --arbitration, --relaunch or --timing) runs guests in LiveProcess, not the simulator's stub runtime
 #
 # Output: work/dist/sim-guests/previews/. Needs the sim app from docs/building.md 7b (APP overrides where it is).
 set -euo pipefail
@@ -26,7 +28,7 @@ GUEST_SECONDS=${GUEST_SECONDS:-6}
 mode=builds; host_args=(); suffix=""
 for arg in "$@"; do
   case "$arg" in
-    --inline|--pane|--relaunch|--stress|--timing) mode=${arg#--} ;;
+    --inline|--pane|--arbitration|--relaunch|--stress|--timing) mode=${arg#--} ;;
     --embedded) host_args+=(-embedded-runtime); suffix=-embedded ;;
     *) echo "unknown arg $arg" >&2; exit 2 ;;
   esac
