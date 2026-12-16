@@ -72,6 +72,16 @@ protocol ScriptedScenario {
     var importDemo: ImportDemo? { get }
     /// What's New screenshot scenes: the entries to show, and whether the launch sheet opens (screenshot scenes only).
     var whatsNewDemo: (entries: [WhatsNew.Entry], opensSheet: Bool)? { get }
+    /// Open the project's preview pane on launch (the preview pane e2e).
+    var opensPreview: Bool { get }
+    /// Shows or hides the preview pane while the editor is open (the preview pane e2e); nil leaves it alone.
+    var previewWanted: Bool? { get }
+    /// The editor made its preview driver (the preview pane e2e reads what the pane shows from it).
+    func previewDriverMade(_ driver: PreviewDriver<PreviewBuild>)
+    /// Shows or hides the agent sheet while the editor is open (the preview pane e2e); nil leaves it alone.
+    var agentSheetWanted: Bool? { get }
+    /// The same for the Notes sheet.
+    var notesSheetWanted: Bool? { get }
 }
 
 extension ScriptedScenario {
@@ -89,6 +99,10 @@ extension ScriptedScenario {
     var opensRunningProject: Bool { false }
     var opensCrashLog: Bool { false }
     var opensAssets: Bool { false }
+    var opensPreview: Bool { false }
+    var previewWanted: Bool? { nil }
+    var agentSheetWanted: Bool? { nil }
+    var notesSheetWanted: Bool? { nil }
     var minimumOSLabelOverride: String? { nil }
     var opensNetworkAccess: Bool { false }
     var opensNotes: Bool { false }
@@ -104,6 +118,7 @@ extension ScriptedScenario {
     var opensDeveloperTool: DeveloperTool? { nil }
     func driveHome(launcher: GuestLauncher, reload: @escaping @MainActor () -> Void) async {}
     func composerChanged(_ draft: AttachmentDraft) {}
+    func previewDriverMade(_ driver: PreviewDriver<PreviewBuild>) {}
     var welcomePath: [WelcomeDestination]? { nil }
     var opensAddAPIKey: Bool { false }
     var importDemo: ImportDemo? { nil }

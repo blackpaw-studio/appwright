@@ -14,6 +14,8 @@ final class SourceSharing {
     }
 
     fileprivate var archive: Archive?
+    /// The share sheet or the error alert is up.
+    var isPresenting: Bool { archive != nil || errorMessage != nil }
     var errorMessage: String?
     private(set) var isPreparing = false
 

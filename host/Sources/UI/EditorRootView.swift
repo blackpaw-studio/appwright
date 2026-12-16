@@ -71,7 +71,12 @@ extension EditorEnvironment {
         if arguments.contains(AssetsProbe.flag) { AssetsProbe.start(documents: documents) }
         if arguments.contains(PackageBuildCheck.flag) { PackageBuildCheck.start(documents: documents) }
         #endif
-        let model = ProjectBuildModel.live(launcher: launcher)
+        #if DEBUG
+        let buildTrace = PreviewE2E.current?.harness.trace.buildTrace ?? .none
+        #else
+        let buildTrace = BuildTrace.none
+        #endif
+        let model = ProjectBuildModel.live(launcher: launcher, trace: buildTrace)
         let store = ProjectStore(root: model.projectsRoot, didChangeProjects: AppShortcutsRefresh.update,
                                 defaultSDKVersion: AppCatalog.defaultSDKVersion)
         let agentSettings = AgentSettings.live()
@@ -157,6 +162,11 @@ extension EditorEnvironment {
         if let screenshotE2E = ScreenshotE2EScenario.fromLaunchArguments(arguments, store: store, documents: documents, model: model) {
             return EditorEnvironment(router: router, runLinks: runLinks, store: store, builder: model, session: session, documents: documents,
                                      scenario: screenshotE2E, agentSettings: AgentSettings.demo(key: "dummy"), agent: agent)
+        }
+        if let pane = PanePreviewScenario.fromLaunchArguments(arguments) {
+            return EditorEnvironment(router: router, runLinks: runLinks, store: store, builder: model, session: session, documents: documents,
+                                     scenario: pane, agentSettings: AgentSettings.demo(key: "dummy"),
+                                     agent: PreviewE2E.current?.mode == .session ? PreviewE2E.scriptedAgent(model: model, documents: documents) : agent)
         }
         if let templateE2E = TemplateE2EScenario.fromLaunchArguments(arguments, store: store, documents: documents, model: model) {
             return EditorEnvironment(router: router, runLinks: runLinks, store: store, builder: model, session: session, documents: documents,

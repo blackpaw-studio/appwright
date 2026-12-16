@@ -9,6 +9,11 @@ import SwiftUI
 ///
 ///   builds     an app build, then a preview build of every `#Preview` in Gallery.swift
 ///   inline     hosts a preview in a pane and in a sheet, resizes both, and checks a normal Run still gets the cover
+///   pane       the real ProjectView's preview pane: it fills, survives pane → sheet → pane, follows dark mode
+///   arbitration  Run and a tests build while a preview build runs: they wait for it, the pane gives way, no preview replaces the app
+///   session    the editor and a scripted agent drive the pane: typing, files, pause and two agent turns; then the host
+///              dies in the middle of a preview build, and `session-resume` is the next launch
+///   screens    every state of the pane, one screenshot each
 ///   relaunch   20 edit → build → relaunch cycles in the pane
 ///   stress     100 builds of half-typed sources in this process
 ///   timing     a warm-up, then 5 timed edits
@@ -20,7 +25,13 @@ struct PreviewE2E {
     static let projectName = "Previews E2E"
     static let file = "Gallery.swift"
 
-    enum Mode: String { case builds, inline, relaunch, stress, timing }
+    enum Mode: String {
+        case builds, inline, pane, arbitration, relaunch, stress, timing, session, screens
+        case sessionResume = "session-resume"
+
+        /// Runs on the app's own project screen rather than the harness's.
+        var showsEditor: Bool { [.pane, .arbitration, .session, .sessionResume, .screens].contains(self) }
+    }
 
     let mode: Mode
     let harness = PreviewE2EHarness()
@@ -30,6 +41,9 @@ struct PreviewE2E {
         return PreviewE2E(mode: mode)
     }
 
+    /// The process's one scenario (and so one harness), however often SwiftUI rebuilds the screen showing it.
+    static let current = fromLaunchArguments(DebugLaunch.arguments)
+
     var output: URL { Runner.live().documents.appendingPathComponent("preview-e2e") }
 
     func run(launcher: GuestLauncher) async {
@@ -38,9 +52,14 @@ struct PreviewE2E {
             switch mode {
             case .builds: try await runBuilds()
             case .inline: try await runInline(launcher)
+            case .pane: try await runPane(launcher)
+            case .arbitration: try await runArbitration(launcher)
             case .relaunch: try await runRelaunch(launcher)
             case .stress: try await runStress()
             case .timing: try await runTiming(launcher)
+            case .session: try await runSession(launcher)
+            case .screens: try await runScreens(launcher)
+            case .sessionResume: try await resumeSession(launcher)
             }
         } catch {
             write(["error": "\(error)"])
@@ -77,11 +96,26 @@ struct PreviewE2E {
         for block in PreviewScanner.scan(try workspace.text(of: Self.file)) {
             let outcome = await workspace.build(.preview(file: Self.file, index: block.index))
             records.append(BuildRecord(index: block.index, name: block.name, status: outcome.status.rawValue,
-                                       detail: PreviewE2EWorkspace.detail(outcome), appPath: outcome.guest?.appPath,
+                                       detail: PreviewE2EWorkspace.detail(outcome), appPath: keepCopy(of: outcome.guest?.appPath, index: block.index),
                                        bundleId: outcome.guest?.bundleId, phases: outcome.phases))
         }
         write(BuildsResult(appBuild: app.status.rawValue, lastBuildBefore: before, lastBuildAfter: workspace.lastBuildStamp,
                            sourcesUnchanged: try workspace.sources() == sources, builds: records))
+    }
+
+    /// Preview run folders are pruned to the newest few as builds go, so the script installs a copy kept here.
+    private func keepCopy(of appPath: String?, index: Int) -> String? {
+        guard let appPath else { return nil }
+        let source = URL(fileURLWithPath: appPath)
+        let folder = output.appendingPathComponent("apps/\(index)")
+        let copy = folder.appendingPathComponent(source.lastPathComponent)
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try FileManager.default.copyItem(at: source, to: copy)
+            return copy.path
+        } catch {
+            return nil
+        }
     }
 
     func write(_ value: some Encodable) {
@@ -140,16 +174,24 @@ final class PreviewE2EWorkspace {
 struct PreviewE2EView: View {
     @State var scenario: PreviewE2E
     @Environment(RuntimeServices.self) private var runtime
-    @State private var presenter: GuestCoverPresenter?
 
     var body: some View {
-        PreviewE2EHarnessView(harness: scenario.harness, launcher: runtime.launcher)
-            .task {
+        Group {
+            if scenario.mode.showsEditor {
+                PreviewE2EPaneHost(harness: scenario.harness)
+            } else {
+                PreviewE2EHarnessView(harness: scenario.harness, launcher: runtime.launcher)
+            }
+        }
+            // Not `.task`: the guest cover covers this screen, which cancels a task and starts it again when the cover
+            // goes, and two copies of the scenario would then run against one launcher.
+            .onAppear {
+                guard scenario.harness.claimStart() else { return }
                 // The app's own cover presenter, so "a normal Run still gets the cover" tests the shipping path.
                 let presenter = GuestCoverPresenter(launcher: runtime.launcher)
-                self.presenter = presenter
+                scenario.harness.presenter = presenter
                 presenter.startObserving()
-                await scenario.run(launcher: runtime.launcher)
+                Task { await scenario.run(launcher: runtime.launcher) }
             }
     }
 }

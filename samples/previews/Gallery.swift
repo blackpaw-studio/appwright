@@ -105,6 +105,5 @@ private func layoutText(_ proxy: GeometryProxy) -> String {
                 }
         }
     }
-    .border(.red)
     .onChange(of: scheme, initial: true) { _, new in print("PREVIEW-E2E scheme \(new == .dark ? "dark" : "light")") }
 }

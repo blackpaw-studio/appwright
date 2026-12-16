@@ -40,6 +40,8 @@ final class ProjectEditorModel: AgentEditorHooks {
     /// Files the user showed the agent in chat; never bundled into the app.
     private(set) var attachments: [AttachmentRef] = []
     var errorMessage: String?
+    /// Goes up with every change to what a build reads: files, assets, packages and build settings. The preview follows it.
+    private(set) var sourceRevision = 0
 
     private var dirty: Set<String> = []
     private var autosaveTask: Task<Void, Never>?
@@ -105,6 +107,7 @@ final class ProjectEditorModel: AgentEditorHooks {
             }
         }
         refreshAssets()
+        sourceChanged()
         return failures.isEmpty ? nil : failures.joined(separator: "\n")
     }
 
@@ -147,6 +150,7 @@ final class ProjectEditorModel: AgentEditorHooks {
         defer {
             if let saved = try? store.load(project.id) { project = saved }
             refreshAssets()
+            sourceChanged()
         }
         do { _ = try action(try store.assetOrganizer(for: project.id)); return nil } catch {
             return (error as? ToolInputError)?.message ?? error.localizedDescription
@@ -158,11 +162,15 @@ final class ProjectEditorModel: AgentEditorHooks {
             try store.assetStore(for: project.id).delete(name: name)
             project = try store.load(project.id)
             refreshAssets()
+            sourceChanged()
         }
     }
 
     var diagnostics: [Diagnostic] { lastReport?.diagnostics ?? [] }
     var selectedText: String { selectedFile.flatMap { texts[$0] } ?? "" }
+
+    /// Something a build reads has changed. Also for the sheets that write it themselves (Build Settings, Packages).
+    func sourceChanged() { sourceRevision += 1 }
 
     // MARK: Files
 
@@ -176,6 +184,7 @@ final class ProjectEditorModel: AgentEditorHooks {
         guard texts[file] != text else { return }
         texts[file] = text
         dirty.insert(file)
+        sourceChanged()
         scheduleAutosave()
     }
 
@@ -183,6 +192,7 @@ final class ProjectEditorModel: AgentEditorHooks {
         let name = Self.normalizedFileName(raw)
         perform {
             project = try store.addFile(project.id, name: name, contents: "import SwiftUI\n\n")
+            sourceChanged()
             select(name)
         }
     }
@@ -196,6 +206,7 @@ final class ProjectEditorModel: AgentEditorHooks {
             texts[new] = texts.removeValue(forKey: old)
             highlights[new] = highlights.removeValue(forKey: old)
             if selectedFile == old { selectedFile = new }
+            sourceChanged()
         }
     }
 
@@ -205,6 +216,7 @@ final class ProjectEditorModel: AgentEditorHooks {
             texts[file] = nil
             dirty.remove(file)
             highlights[file] = nil
+            sourceChanged()
             if selectedFile == file {
                 selectedFile = nil
                 if let first = project.fileOrder.first { select(first) }
@@ -216,7 +228,10 @@ final class ProjectEditorModel: AgentEditorHooks {
     func moveFile(_ file: String, onto target: String) {
         let order = FileOrder.moving(file, onto: target, in: project.fileOrder)
         guard order != project.fileOrder else { return }
-        perform { project = try store.reorderFiles(projectID: project.id, order: order) }
+        perform {
+            project = try store.reorderFiles(projectID: project.id, order: order)
+            sourceChanged()
+        }
     }
 
     /// Appends ".swift" when the user typed a bare name.
@@ -256,6 +271,7 @@ final class ProjectEditorModel: AgentEditorHooks {
             if !dirty.isEmpty { scheduleAutosave() }
             return
         }
+        sourceChanged()
         texts = texts.filter { dirty.contains($0.key) }
         highlights = [:]
         jump = nil
@@ -304,12 +320,21 @@ final class ProjectEditorModel: AgentEditorHooks {
         guard let file = diagnostic.file, project.fileOrder.contains(file) else { return }
         select(file)
         let range = SourcePosition.utf16Range(text: texts[file] ?? "", line: diagnostic.line, column: diagnostic.column)
-        let highlight = EditorHighlight(id: "\(diagnostic.line):\(diagnostic.column):\(diagnostic.message)",
-                                        range: range, severity: diagnostic.severity)
+        let highlight = EditorHighlight(id: Self.highlightID(diagnostic), range: range, severity: diagnostic.severity)
         var fileHighlights = highlights[file] ?? []
         if !fileHighlights.contains(where: { $0.id == highlight.id }) { fileHighlights.append(highlight) }
         highlights[file] = fileHighlights
         jump = EditorJump(file: file, lineIndex: max(diagnostic.line - 1, 0), range: range)
+    }
+
+    /// Takes away the highlights `open` painted for these, once a build no longer reports them.
+    func removeHighlights(of diagnostics: [Diagnostic]) {
+        let gone = Set(diagnostics.map(Self.highlightID))
+        highlights = highlights.mapValues { $0.filter { !gone.contains($0.id) } }
+    }
+
+    private static func highlightID(_ diagnostic: Diagnostic) -> String {
+        "\(diagnostic.line):\(diagnostic.column):\(diagnostic.message)"
     }
 
     // MARK: Helpers

@@ -78,22 +78,30 @@ private struct SeverityCount: View {
     }
 }
 
-private struct DiagnosticRow: View {
+/// One compiler error or warning with its place; tapping it goes there. Also the rows of the preview pane's error list.
+struct DiagnosticRow: View {
     let diagnostic: Diagnostic
     let action: () -> Void
 
+    static let iconWidth: CGFloat = 20
+    static let iconGap: CGFloat = 12
+    static let margin: CGFloat = 16
+
+    @ScaledMetric(relativeTo: .body) private var iconWidth = Self.iconWidth
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         Button(action: action) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: Self.iconGap) {
                 Image(systemName: diagnostic.severity.symbol)
                     .foregroundStyle(diagnostic.severity.color)
                     .font(.body)
-                    .frame(width: 20)
+                    .frame(width: iconWidth)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(diagnostic.message)
                         .font(.subheadline)
                         .foregroundStyle(.primary)
-                        .lineLimit(3)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 3)
                         .multilineTextAlignment(.leading)
                     Text(location)
                         .font(.caption.monospaced())
@@ -101,13 +109,17 @@ private struct DiagnosticRow: View {
                 }
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, Self.margin)
             .padding(.vertical, 10)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(diagnostic.file == nil)
+        .accessibilityLabel("\(diagnostic.severity == .error ? "Error" : "Warning"): \(diagnostic.message)\(spokenLocation)")
+        .accessibilityHint(diagnostic.file == nil ? "" : "Shows the line in the editor")
     }
+
+    private var spokenLocation: String { diagnostic.file.map { ", \($0), line \(diagnostic.line)" } ?? "" }
 
     private var location: String {
         guard let file = diagnostic.file else { return "line \(diagnostic.line)" }

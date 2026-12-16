@@ -48,7 +48,7 @@ Steps 1, 3 and 4 are proven on the simulator first. Step 2 is proven in the simu
 - **iPad (regular width):** a trailing preview pane beside the editor, toggled from the toolbar.
 - **iPhone (compact width):** the same toolbar toggle opens a sheet with `.medium`/`.large` detents and background interaction enabled, modelled on the agent sheet.
 - **Pane header:** the pause toggle (see Pause below), and a menu that picks the preview by name, or "Preview 1, 2…" if unnamed. The first preview is the default, and the choice is remembered per file for the session.
-- **States:** building (spinner over the stale preview), live, build failed (an error summary, with a tap to open the Issues panel; the last good preview stays visible underneath), crashed (the existing crash summary plus a Retry button), and "No previews in this file".
+- **States:** building (spinner over the stale preview), live, build failed (an error summary, with a tap to list the errors in the pane, on iPad as on iPhone; tapping one shows its line in the editor; the last good preview stays visible underneath), crashed (the existing crash summary plus a Retry button), and "No previews in this file".
 
 **Refresh.** An edit to any project file starts a 1.5 s debounce, then a preview build. A newer edit supersedes an in-flight preview build. The compiler can't be interrupted, so the superseded build finishes, is discarded unlaunched, and the newest edit builds next. Switching files picks that file's first preview and rebuilds. A Build & Run while the preview is open closes the preview.
 

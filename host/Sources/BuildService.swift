@@ -94,33 +94,65 @@ struct BuildPaths: Sendable {
     }
 }
 
-/// Edit → compile → link → package for one project, one build at a time. The toolchain calls
-/// block, so the pipeline runs on its own thread; the actor only guards "one build at a time"
-/// and records the project's last result.
+/// Where a build is in its turn for the compiler, for scenarios that check the order builds ran in. Production passes
+/// `.none`.
+struct BuildTrace: Sendable {
+    /// `compiling` comes from the build's own thread, the others from the service: only there may `record` block.
+    enum Event: Sendable { case requested, started, compiling, ended }
+    let record: @Sendable (BuildMode, Event) -> Void
+    static let none = BuildTrace { _, _ in }
+}
+
+/// Edit → compile → link → package for one project. The toolchain calls block, so the pipeline runs on its own thread;
+/// the actor records the project's last result and puts each build in line for the compiler through a `BuildSlot`:
+/// Run, tests and the agent wait for a preview build, and two of those at once give `.busy`.
 actor BuildService {
     private let paths: BuildPaths
     private let target: RunConfig.Target
-    private var isBuilding = false
+    private let slot: BuildSlot
+    private let trace: BuildTrace
 
-    init(paths: BuildPaths = .live(), target: RunConfig.Target = BuildPaths.target) {
+    init(paths: BuildPaths = .live(), target: RunConfig.Target = BuildPaths.target, slot: BuildSlot = BuildSlot(),
+         trace: BuildTrace = .none) {
         self.paths = paths
         self.target = target
+        self.slot = slot
+        self.trace = trace
     }
 
-    /// Never queues: a second call while a build runs returns `.busy` immediately.
-    /// `progress` fires when a phase begins (from the build thread); `log` gets each log line.
+    /// Returns `.busy` at once when another build has the compiler, except for a Run, tests or agent build that finds a
+    /// preview build running: that waits its turn, and goes first. `progress` fires when a phase begins (from the build
+    /// thread); `log` gets each log line.
     func build(projectID: UUID, buildNumber: Int, mode: BuildMode = .app,
                progress: @escaping @Sendable (BuildPhase) -> Void = { _ in },
                packageProgress: @escaping @Sendable (PackageBuildProgress) -> Void = { _ in },
                log: @escaping @Sendable (String) -> Void = { _ in }) async -> BuildOutcome {
-        guard !isBuilding else {
-            return BuildPipeline.early(.busy, "A build is already running.", projectID: projectID, buildNumber: buildNumber)
+        trace.record(mode, .requested)
+        let turn = await slot.withSlot(mode.slotKind) {
+            await self.runBuild(projectID: projectID, buildNumber: buildNumber, mode: mode, progress: progress,
+                                packageProgress: packageProgress, log: log)
         }
-        isBuilding = true
-        defer { isBuilding = false }
+        switch turn {
+        case .ran(let outcome):
+            return outcome
+        case .busy:
+            return BuildPipeline.early(.busy, "A build is already running.", projectID: projectID, buildNumber: buildNumber)
+        case .cancelled:
+            return BuildPipeline.early(.busy, "The build was cancelled before it started.", projectID: projectID,
+                                       buildNumber: buildNumber)
+        }
+    }
+
+    /// The build itself, run while the caller holds the slot.
+    private func runBuild(projectID: UUID, buildNumber: Int, mode: BuildMode, progress: @escaping @Sendable (BuildPhase) -> Void,
+                          packageProgress: @escaping @Sendable (PackageBuildProgress) -> Void,
+                          log: @escaping @Sendable (String) -> Void) async -> BuildOutcome {
+        trace.record(mode, .started)
+        defer { trace.record(mode, .ended) }
         let pipeline = BuildPipeline(paths: paths, target: target, deviceOS: ProcessInfo.processInfo.operatingSystemVersion)
         let outcome: BuildOutcome = await withCheckedContinuation { continuation in
-            Thread.detachNewThread {
+            Thread.detachNewThread { [trace] in
+                trace.record(mode, .compiling)
                 let outcome = ToolchainLock.withLock {
                     pipeline.run(projectID: projectID, buildNumber: buildNumber, mode: mode, progress: progress,
                                      packageProgress: packageProgress, log: log)
@@ -150,6 +182,20 @@ struct BuildPipeline: Sendable {
     /// Frameworks whose names a project module must never take (kept even if the SDK slice omits them).
     private static let alwaysReserved: Set<String> = ["Swift", "SwiftUI", "Foundation", "UIKit", "Combine", "Darwin",
                                                        "Dispatch", "Observation", "CoreGraphics", "Builtin", "main"]
+
+    /// Keeps the current folder and, per module, the newest one holding a packaged app: failed builds leave folders
+    /// without one, and the preview on screen (or a Retry) still needs the last that built.
+    static func pruneOldPreviewRuns(in runsRoot: URL, keep current: Set<String>) {
+        let fm = FileManager.default
+        let names = (try? fm.contentsOfDirectory(atPath: runsRoot.path)) ?? []
+        let packaged = PreviewRunFolders.newestPackaged(names) { name in
+            let contents = (try? fm.contentsOfDirectory(atPath: runsRoot.appendingPathComponent(name).path)) ?? []
+            return contents.contains { $0.hasSuffix(".app") }
+        }
+        for name in PreviewRunFolders.toDelete(names, keep: current.union(packaged)) {
+            try? fm.removeItem(at: runsRoot.appendingPathComponent(name))
+        }
+    }
 
     static func early(_ status: BuildStatus, _ message: String?, projectID: UUID, buildNumber: Int,
                       module: String = "", footprint: UInt64 = 0, diagnostics: [Diagnostic] = []) -> BuildOutcome {
@@ -191,7 +237,11 @@ struct BuildPipeline: Sendable {
         let runIndex = ProcessRunCounter.next()
         let module = ModuleName.derive(projectName: project.name, reserved: reservedModuleNames(sdkVersion: projectSDK).union(packages.moduleNames))
         let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "")
-        let runDir = paths.runsRoot.appendingPathComponent("\(stamp)-\(module)-b\(buildNumber)")
+        let isPreviewBuild: Bool = { if case .preview = mode { true } else { false } }()
+        let runDir = paths.runsRoot.appendingPathComponent(
+            PreviewRunFolders.name(stamp: stamp, module: module, buildNumber: buildNumber, isPreview: isPreviewBuild))
+        // Previews build on every edit: drop the oldest preview folders, keeping this one and the last that built.
+        if isPreviewBuild { Self.pruneOldPreviewRuns(in: paths.runsRoot, keep: [runDir.lastPathComponent]) }
         let logURL = runDir.appendingPathComponent("log.txt")
         // One resolved string is both the frontend's input prefix and DiagnosticsParser's snapshotDir:
         // the frontend echoes paths exactly as given, so any /var vs /private/var skew breaks mapping.

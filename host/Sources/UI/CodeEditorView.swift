@@ -12,6 +12,9 @@ struct CodeEditorView: UIViewRepresentable {
     let jump: EditorJump?
     /// False while the agent edits the project.
     var isEditable = true
+    /// What the keyboard and the iPhone's preview sheet leave of the editor, once known: the last lines scroll clear of them.
+    /// When it shrinks, the line being typed comes back into view.
+    var visibleHeight: CGFloat?
     let onTextChange: (String) -> Void
 
     @Environment(\.colorScheme) private var colorScheme
@@ -23,8 +26,8 @@ struct CodeEditorView: UIViewRepresentable {
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
-    func makeUIView(context: Context) -> TextView {
-        let view = TextView()
+    func makeUIView(context: Context) -> CoveredTextView {
+        let view = CoveredTextView()
         view.editorDelegate = context.coordinator
         view.showLineNumbers = true
         view.lineSelectionDisplayType = .line
@@ -46,13 +49,19 @@ struct CodeEditorView: UIViewRepresentable {
         return view
     }
 
-    func updateUIView(_ view: TextView, context: Context) {
+    func updateUIView(_ view: CoveredTextView, context: Context) {
         _ = dynamicTypeSize
         let coordinator = context.coordinator
         coordinator.onTextChange = onTextChange
         if view.isEditable != isEditable {
             view.isEditable = isEditable
             if !isEditable { view.resignFirstResponder() }
+        }
+        let isShrinking = if let visibleHeight, let before = view.visibleHeight { visibleHeight < before } else { false }
+        view.visibleHeight = visibleHeight
+        // The first responder is a view inside this one, so `isFirstResponder` is always false.
+        if isShrinking, view.isEditing {
+            DispatchQueue.main.async { view.scrollRangeToVisible(view.selectedRange) }
         }
         let isDark = colorScheme == .dark
         let sizeCategory = view.traitCollection.preferredContentSizeCategory

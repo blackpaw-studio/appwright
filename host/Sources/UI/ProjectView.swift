@@ -51,6 +51,11 @@ struct ProjectView: View {
     @State private var isShowingExport = false
     @State private var isShowingSigning = false
     @State private var isShowingNotifications = false
+    @State private var isShowingPreview = false
+    @State private var previewSheet = PreviewSheetModel()
+    @Environment(\.horizontalSizeClass) private var widthClass
+    /// This task runs again each time the screen returns from under a cover; the scenario's pane opens once.
+    @State private var didOpenScenarioPreview = false
 
     init(model: ProjectEditorModel, env: EditorEnvironment, chat: AgentChatSession, presentsAgent: Bool = false) {
         _model = State(initialValue: model)
@@ -84,6 +89,7 @@ struct ProjectView: View {
                 Text(model.errorMessage ?? "")
             }
             .onChange(of: scenePhase) { _, phase in if phase != .active { model.flush() } }
+            .modifier(ScenarioPresentations(scenario: env.scenario, preview: $isShowingPreview, agent: $isShowingAgent, notes: $isShowingNotes))
             .onChange(of: env.router.request) { _, request in showAgentIfRequested(request) }
             .onAppear {
                 env.builder.flushPendingEdits = { model.flush() }
@@ -112,6 +118,12 @@ struct ProjectView: View {
                 if env.scenario?.notificationsDemo != nil { isShowingNotifications = true }
                 if env.scenario?.packagesDemo != nil { packages = env.makePackagesModel(for: model) }
                 await env.scenario?.drive(model, showStatus: { isShowingStatus = true })
+                if env.scenario?.opensPreview == true, !didOpenScenarioPreview {
+                    didOpenScenarioPreview = true
+                    // A presentation that starts while the screen is still being pushed is dropped.
+                    try? await Task.sleep(for: .seconds(1))
+                    isShowingPreview = true
+                }
                 if env.scenario?.opensCrashLog == true, let report = env.builder.launchCrash {
                     crashLog = GuestCrashLogItem(report: report)
                 }
@@ -137,7 +149,7 @@ struct ProjectView: View {
             .sheet(isPresented: $isShowingStatus) {
                 BuildStatusView(store: env.store, session: env.session)
             }
-            .sheet(isPresented: $isShowingBuildSettings) {
+            .sheet(isPresented: $isShowingBuildSettings, onDismiss: model.sourceChanged) {
                 BuildSettingsView(store: env.store, projectID: model.project.id, minimumOSLabel: env.minimumOSLabel(projectSDK: currentSDKVersion),
                                   isLocked: isAgentRunning, initialFlagDraft: env.scenario?.buildSettingsFlagDraft ?? "")
             }
@@ -155,7 +167,7 @@ struct ProjectView: View {
                 TestsSheet(files: model.testFiles, contents: model.testFileContents)
                     .presentationDetents([.medium, .large])
             }
-            .modifier(PackagesPresentation(model: $packages, isLocked: isAgentRunning))
+            .modifier(PackagesPresentation(model: $packages, isLocked: isAgentRunning, onClose: model.sourceChanged))
             .modifier(NotificationsPresentation(isPresented: $isShowingNotifications, projectID: model.project.id,
                                                 scheduler: env.scenario?.notificationsDemo?.scheduler(projectID: model.project.id)
                                                     ?? runtime.notifications))
@@ -181,6 +193,25 @@ struct ProjectView: View {
                     .presentationBackgroundInteraction(.enabled(upThrough: .medium))
             }
             .modifier(ExpandsForQuestions(askID: chat.pendingAsk?.toolUseID, isSheetShown: isShowingAgent, detent: $agentDetent))
+            .modifier(PreviewPresentation(isPresented: $isShowingPreview, model: model, builder: env.builder,
+                                          launcher: runtime.launcher, crashMarker: runtime.previewCrashMarker,
+                                          isAgentWorking: env.agentChats.holdsPreview(of: model.project.id),
+                                          onDriverMade: { env.scenario?.previewDriverMade($0) },
+                                          isOtherSheetShown: isOtherSheetShown, sheet: previewSheet))
+    }
+
+    /// Anything else this screen presents, or the app over it: an iPhone's preview sheet makes way for it.
+    private var isOtherSheetShown: Bool { isProjectSheetShown || isToolSheetShown || isPrompting }
+    private var isProjectSheetShown: Bool {
+        isShowingAgent || isShowingStatus || isShowingBuildSettings || isShowingNotes || isShowingCheckpoints || isShowingAssets
+            || isShowingTests || packages != nil
+    }
+    private var isToolSheetShown: Bool {
+        isShowingNotifications || isShowingAddToHomeScreen || isShowingExport || isShowingSigning || isShowingNetworkAccess
+            || sourceSharing.isPresenting || model.missingSDK != nil || crashLog != nil || sdk.isPresentingSetup
+    }
+    private var isPrompting: Bool {
+        fileNamePrompt != nil || fileToDelete != nil || model.errorMessage != nil
     }
 
     /// A link, a notification tap, or a request waiting for the app to be open on the sheet asked for this project's agent.
@@ -195,8 +226,10 @@ struct ProjectView: View {
     @ViewBuilder private var editor: some View {
         if let file = model.selectedFile {
             CodeEditorView(file: file, text: model.selectedText, highlights: model.highlights[file] ?? [],
-                           jump: model.jump, isEditable: !isAgentRunning) { model.textChanged($0, in: file) }
+                           jump: model.jump, isEditable: !isAgentRunning,
+                           visibleHeight: previewSheet.visibleEditorHeight) { model.textChanged($0, in: file) }
                 .ignoresSafeArea(.container, edges: .bottom)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { previewSheet.editorFrame = $0 }
         } else {
             ContentUnavailableView {
                 Label("No Files", systemImage: "doc")
@@ -227,7 +260,8 @@ struct ProjectView: View {
     }
 
     @ViewBuilder private var issues: some View {
-        if let report = model.lastReport, !report.diagnostics.isEmpty || report.failureMessage != nil {
+        // Under an iPhone's preview sheet it can't be seen, and over the keyboard it would take the lines being typed.
+        if !previewSheet.isSheetShown, let report = model.lastReport, !report.diagnostics.isEmpty || report.failureMessage != nil {
             DiagnosticsView(diagnostics: report.diagnostics, failureMessage: report.failureMessage,
                             onSelect: model.open, isExpanded: $isIssuesExpanded)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -235,9 +269,19 @@ struct ProjectView: View {
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        // At regular width the title leads, over the code: centred in the bar it would sit across the edge of the
+        // preview's column.
         ToolbarItem(placement: .principal) {
-            BuildActivityView(title: model.project.name, isBuilding: model.isBuilding, phase: model.phase,
-                              report: model.lastReport, packageProgress: env.builder.packageProgress)
+            // Never left out: the bar would centre the name itself.
+            if isCompact { activity(alignment: .center) } else { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) }
+        }
+        if !isCompact {
+            if #available(iOS 26.0, *) {
+                // Text, not a button: no glass behind it.
+                ToolbarItem(placement: .topBarLeading) { leadingActivity }.sharedBackgroundVisibility(.hidden)
+            } else {
+                ToolbarItem(placement: .topBarLeading) { leadingActivity }
+            }
         }
         // Back · title · ⋯ and Agent · Run/Stop: the title never gets pushed out.
         ToolbarItem(placement: .topBarTrailing) {
@@ -264,6 +308,9 @@ struct ProjectView: View {
                 Button("Build Status", systemImage: "gauge.with.dots.needle.50percent") { isShowingStatus = true }
             }
         }
+        if env.builder.makePreviewBuilder(projectID: model.project.id) != nil {
+            ToolbarItem(placement: .topBarTrailing) { PreviewToggle(isOn: previewPresentation.isPresented, toggle: togglePreview) }
+        }
         ToolbarItem(placement: .topBarTrailing) {
             AgentToolbarButton(isRunning: chat.isRunning && chat.pendingAsk == nil, isAsking: chat.pendingAsk != nil) { isShowingAgent = true }
         }
@@ -271,6 +318,30 @@ struct ProjectView: View {
             RunStopButton(isBuilding: model.isBuilding, isAppRunning: isAppRunning, canRun: canRun,
                           run: run, stop: runtime.launcher.stop)
         }
+    }
+
+    /// As wide as it needs (the bar would give it less), but a long build result ends before the preview's column.
+    private var leadingActivity: some View {
+        activity(alignment: .leading).frame(maxWidth: 280, alignment: .leading).fixedSize(horizontal: true, vertical: false)
+    }
+
+    private func activity(alignment: HorizontalAlignment) -> some View {
+        BuildActivityView(title: model.project.name, isBuilding: model.isBuilding, phase: model.phase,
+                          report: model.lastReport, packageProgress: env.builder.packageProgress, alignment: alignment)
+    }
+
+    private var isCompact: Bool { widthClass == .compact }
+
+    /// The agent's sheet is the one the toolbar can be reached over.
+    private var previewPresentation: PreviewPanePresentation {
+        PreviewPanePresentation().wanting(isShowingPreview).hosted(inSheet: isCompact).besideOther(isShowingAgent)
+    }
+
+    private func togglePreview() {
+        let next = previewPresentation.toggled()
+        isShowingPreview = next.isWanted
+        // One sheet at a time: the agent's closes for the preview. Its request goes on.
+        if isCompact, next.isPresented { isShowingAgent = false }
     }
 
     private func showNetworkAccess() {
@@ -372,6 +443,22 @@ struct ProjectView: View {
     }
 }
 
+/// What a scripted scenario shows and hides while the editor is open. Its own modifier keeps the editor's `body` quick to
+/// type-check.
+private struct ScenarioPresentations: ViewModifier {
+    let scenario: (any ScriptedScenario)?
+    @Binding var preview: Bool
+    @Binding var agent: Bool
+    @Binding var notes: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: scenario?.previewWanted) { _, wanted in if let wanted { preview = wanted } }
+            .onChange(of: scenario?.agentSheetWanted) { _, wanted in if let wanted { agent = wanted } }
+            .onChange(of: scenario?.notesSheetWanted) { _, wanted in if let wanted { notes = wanted } }
+    }
+}
+
 /// The Assets sheet, and a refresh of the list when an agent request finishes (it writes `Assets/` behind the model's back).
 private struct AssetsPresentation: ViewModifier {
     @Binding var isPresented: Bool
@@ -442,10 +529,11 @@ private struct CheckpointsPresentation: ViewModifier {
 private struct PackagesPresentation: ViewModifier {
     @Binding var model: PackagesModel?
     let isLocked: Bool
+    let onClose: () -> Void
 
     func body(content: Content) -> some View {
         content
-            .sheet(isPresented: Binding(get: { model != nil }, set: { if !$0 { model = nil } })) {
+            .sheet(isPresented: Binding(get: { model != nil }, set: { if !$0 { model = nil } }), onDismiss: onClose) {
                 if let model {
                     PackagesSheet(model: model, isLocked: isLocked)
                         .presentationDetents([.medium, .large])
@@ -462,9 +550,10 @@ struct BuildActivityView: View {
     let phase: BuildPhase?
     let report: BuildReport?
     var packageProgress: PackageBuildProgress?
+    var alignment = HorizontalAlignment.center
 
     var body: some View {
-        VStack(spacing: 1) {
+        VStack(alignment: alignment, spacing: 1) {
             Text(title).font(.headline).lineLimit(1)
             HStack(spacing: 4) {
                 status

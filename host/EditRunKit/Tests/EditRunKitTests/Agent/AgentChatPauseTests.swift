@@ -157,6 +157,7 @@ private func killedWhileRunningApp(_ steps: [ScriptedBackend.Step])
         try await settle { chat.pausedFor != nil }
 
         #expect(chat.pausedFor == .run && chat.isRunning && !chat.canUndo)
+        #expect(chat.isParked)
         #expect(fx.handler.requests.isEmpty && fx.backend.requests.count == 1)
         let saved = try AgentThreadCodec.decode(Data(contentsOf: fx.threadURL))
         let pending = try #require(saved.pendingRequest)
@@ -169,6 +170,7 @@ private func killedWhileRunningApp(_ steps: [ScriptedBackend.Step])
         #expect(summary.outcome == "succeeded" && summary.runs?.count == 1)
         #expect(fx.handler.requests == [AgentAppRunRequest(seconds: 5, isFinal: false)])
         #expect(chat.pausedFor == nil && chat.thread?.pendingRequest == nil)
+        #expect(!chat.isParked)
     }
 
     @Test func aRunPausedThenKilledResumesInANewChatWithTheSameRequestAndCounters() async throws {
@@ -180,6 +182,7 @@ private func killedWhileRunningApp(_ steps: [ScriptedBackend.Step])
         guard case .run(let pausedCall, let partial)? = chat.pendingPause else { Issue.record("not paused for a run"); return }
         #expect(pausedCall == "r1" && partial.map(\.toolUseID) == ["w1", "b1"])
         #expect(chat.pausedFor == .run && chat.pendingAsk == nil)
+        #expect(chat.isParked)
         await #expect(throws: AgentChatError.paused) { try await chat.send("more", model: opus) }
         #expect(try chat.undo() == false)
 

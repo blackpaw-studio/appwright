@@ -19,7 +19,8 @@ public enum PreviewRewriter {
         let lexer = SwiftLexer(source)
         let fitting = blocks.filter { $0.macroRange.upperBound <= lexer.bytes.count }
         let lexemes = fitting.isEmpty ? [] : lexer.lexemes()
-        return PreviewRewrite(original: lexer.bytes, edits: fitting.flatMap { edits(for: $0, lexemes: lexemes, lexer: lexer) })
+        return PreviewRewrite(original: lexer.bytes, edits: fitting.flatMap { edits(for: $0, lexemes: lexemes, lexer: lexer) },
+                              previewRanges: fitting.map(\.macroRange))
     }
 
     // MARK: One block

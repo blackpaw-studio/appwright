@@ -146,7 +146,7 @@ struct OnDeviceSwiftApp: App {
 
     @ViewBuilder static var previewE2E: some View {
         #if DEBUG
-        if let scenario = PreviewE2E.fromLaunchArguments(DebugLaunch.arguments) { PreviewE2EView(scenario: scenario) }
+        if let scenario = PreviewE2E.current { PreviewE2EView(scenario: scenario) }
         #endif
     }
 

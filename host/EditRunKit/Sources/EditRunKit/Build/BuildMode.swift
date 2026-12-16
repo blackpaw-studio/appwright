@@ -20,6 +20,12 @@ public enum BuildMode: Equatable, Sendable {
     public static let eventsEnvironmentKey = "OSW_TEST_EVENTS"
     public static let filterEnvironmentKey = "OSW_TEST_FILTER"
 
+    /// Which place in line the build takes for the compiler: only a preview refresh yields to the others.
+    public var slotKind: BuildSlot.Kind {
+        if case .preview = self { return .preview }
+        return .foreground
+    }
+
     public var isTests: Bool { self == .tests }
     /// A generated `main` takes the app's place, so the app's own entry point is renamed out of its way.
     public var renamesEntryPoint: Bool { self != .app }
@@ -45,6 +51,16 @@ public enum BuildMode: Equatable, Sendable {
     public static let previewBundleSuffix = ".appwright-preview"
     public static func previewBundleID(for appID: String) -> String { appID + previewBundleSuffix }
     public static func isTestsBundleID(_ bundleID: String) -> Bool { bundleID.hasSuffix(testsBundleSuffix) }
+    public static func isPreviewBundleID(_ bundleID: String) -> Bool { bundleID.hasSuffix(previewBundleSuffix) }
+    private static let derivedSuffixes = [testsBundleSuffix, previewBundleSuffix]
+    /// Whether `bundleID` is a tests or preview slot. Both run the project's own (guest-writable) code, so neither is
+    /// ever trusted for container ownership, and both belong to the project whose app they derive from.
+    public static func isDerivedSlot(_ bundleID: String) -> Bool { derivedSuffixes.contains { bundleID.hasSuffix($0) } }
+    /// The app's bundle ID for a derived slot; any other ID is its own owner.
+    public static func ownerBundleID(of bundleID: String) -> String {
+        guard let suffix = derivedSuffixes.first(where: bundleID.hasSuffix) else { return bundleID }
+        return String(bundleID.dropLast(suffix.count))
+    }
 
     /// Whether `source` belongs only to a tests build: anything under `Tests/`, and the generated main.
     static func isTestOnly(_ source: URL) -> Bool {
@@ -57,7 +73,7 @@ public enum BuildMode: Equatable, Sendable {
         return isTests || !Self.isTestOnly(source)
     }
 
-    private var isPreview: Bool { if case .preview = self { true } else { false } }
+    var isPreview: Bool { if case .preview = self { true } else { false } }
 }
 
 /// The `main` a tests build adds. Spike: Swift Testing's ABI v0 entry point is SPI and changes between releases, so it is

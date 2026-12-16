@@ -80,18 +80,18 @@ final class ProjectBuildModel {
         self.nextBuildNumber = nextBuildNumber
     }
 
-    static func live(launcher: GuestLauncher) -> ProjectBuildModel {
+    static func live(launcher: GuestLauncher, trace: BuildTrace = .none) -> ProjectBuildModel {
         let paths = BuildPaths.live()
-        return ProjectBuildModel(service: BuildService(paths: paths), projectsRoot: paths.projectsRoot,
+        return ProjectBuildModel(service: BuildService(paths: paths, trace: trace), projectsRoot: paths.projectsRoot,
                                  launcher: launcher)
     }
 
     /// Same monotonic counter the Lab uses (`guestBuildNumber`), so CFBundleVersion never repeats.
-    nonisolated static func persistentBuildNumber() -> Int {
-        let defaults = UserDefaults.standard
-        let next = defaults.integer(forKey: "guestBuildNumber") + 1
-        defaults.set(next, forKey: "guestBuildNumber")
-        return next
+    nonisolated static func persistentBuildNumber() -> Int { BuildCounter.app.next() }
+
+    /// Builds previews with this model's own `BuildService`, so they share its one build slot with Run.
+    func makePreviewBuilder(projectID: UUID) -> (any PreviewBuilding<PreviewBuild>)? {
+        PreviewBuildAdapter(service: service, projectID: projectID)
     }
 
     // MARK: Intents
@@ -108,6 +108,9 @@ final class ProjectBuildModel {
             if needsRestart { notice = BuildPipeline.relinkMessage }
             return nil
         }
+        // A Run takes the screen once it has built: the preview pane gives way now, or a preview waiting behind this
+        // build would get the compiler the moment it ends and launch over the app.
+        if shouldLaunch && launchesAfterBuild { launcher.appTakeover.announce(by: .user) }
         let startedAt = ContinuousClock.now
         state = .building(.frontend)
         activeProjectID = projectID
@@ -131,11 +134,13 @@ final class ProjectBuildModel {
     /// A tests build (`BuildMode.tests`) for the agent's `test` tool. It holds the build slot like any build, but leaves
     /// the app's latest outcome, diagnostics and launch state alone: tests never change what Run would launch.
     /// Nil when refused up front (a build is running, or a restart is required).
-    func buildTests(projectID: UUID, onPhase: (@MainActor (BuildPhase) -> Void)? = nil) async -> BuildOutcome? {
+    func buildTests(projectID: UUID, initiator: LaunchInitiator = .user, onPhase: (@MainActor (BuildPhase) -> Void)? = nil) async -> BuildOutcome? {
         guard canBuild else {
             if needsRestart { notice = BuildPipeline.relinkMessage }
             return nil
         }
+        // The tests guest takes the one guest, like Run's app does.
+        launcher.appTakeover.announce(by: initiator)
         state = .building(.frontend)
         packageProgress = nil
         await flushPendingEdits?()
@@ -151,7 +156,7 @@ final class ProjectBuildModel {
     }
 
     /// Runs a tests build's guest in test mode; see `GuestLauncher.launchTests`.
-    func launchTests(build outcome: BuildOutcome, filter: String?,
+    func launchTests(build outcome: BuildOutcome, filter: String?, initiator: LaunchInitiator = .user,
                      onLaunchID: @escaping (Int) -> Void, onStarted: @escaping @Sendable () -> Void) async -> TestGuestEnd {
         guard let guest = outcome.guest, let runDirectory = outcome.runDirectory.map(URL.init(fileURLWithPath:)) else {
             return TestGuestEnd(kind: .launchFailed("the tests build has no app to run"), events: nil, phases: TestLaunchPhases())
@@ -159,7 +164,7 @@ final class ProjectBuildModel {
         launchesInFlight += 1
         defer { launchesInFlight -= 1 }
         let end = await launcher.launchTests(guest: guest, projectID: outcome.projectID, runDirectory: runDirectory,
-                                             filter: filter, onLaunchID: onLaunchID, onStarted: onStarted)
+                                             filter: filter, initiator: initiator, onLaunchID: onLaunchID, onStarted: onStarted)
         appendLog("tests launch: \(end.kind)")
         return end
     }
@@ -187,12 +192,13 @@ final class ProjectBuildModel {
     /// not gated by the one-launch ledger or `launchesAfterBuild`: a check is a watched trial, and the build stays
     /// launchable afterwards unless `markLaunched` says the check left the app open.
     func launchForCheck(build outcome: BuildOutcome, runDirectory: URL, shotAtMs: Int? = nil,
-                        agentCheck: GuestAgentCheck? = nil) async -> GuestLaunchRecord? {
+                        agentCheck: GuestAgentCheck? = nil, initiator: LaunchInitiator = .agent) async -> GuestLaunchRecord? {
         guard !isBuilding, let guest = outcome.guest else { return nil }
         launchesInFlight += 1
         defer { launchesInFlight -= 1 }
         let record = await launcher.launch(guest: guest, projectID: outcome.projectID, runDirectory: runDirectory,
-                                           editStartedAt: nil, shotAtMs: shotAtMs, agentCheck: agentCheck)
+                                           editStartedAt: nil, shotAtMs: shotAtMs, agentCheck: agentCheck,
+                                           initiator: initiator)
         appendLog("check launch: \(record.outcome.rawValue)\(record.detail.map { " (\($0))" } ?? "")")
         return record
     }
@@ -200,7 +206,7 @@ final class ProjectBuildModel {
     /// A one-off launch of a build nothing else owns (the framework probe): `launchForCheck`, then marks the build launched,
     /// so a later `launchLastBuild()` (an agent request that ends without building) can't launch it again.
     func launchOnce(build outcome: BuildOutcome, runDirectory: URL) async -> GuestLaunchRecord? {
-        let record = await launchForCheck(build: outcome, runDirectory: runDirectory)
+        let record = await launchForCheck(build: outcome, runDirectory: runDirectory, initiator: .user)
         markLaunched(build: outcome)
         return record
     }
