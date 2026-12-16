@@ -74,10 +74,10 @@ final class AttachmentComposer {
     @ObservationIgnored private let stager: AttachmentStager
     @ObservationIgnored private var photoCount = 0
 
-    init(store: ChatComposerDraft = ChatComposerDraft(),
+    init(store: ChatComposerDraft? = nil,
          notice: any AttachmentNoticeStoring = UserDefaultsAttachmentNotice(),
          stagingRoot: URL = FileManager.default.temporaryDirectory.appendingPathComponent("attachment-staging")) {
-        self.store = store
+        self.store = store ?? ChatComposerDraft()
         self.notice = notice
         stager = AttachmentStager(directory: stagingRoot.appendingPathComponent(UUID().uuidString))
     }
