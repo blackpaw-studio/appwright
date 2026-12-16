@@ -178,8 +178,16 @@ struct PreviewPresentation: ViewModifier {
 
     private func makeDriver() -> PreviewDriver<PreviewBuild>? {
         guard let preview = builder.makePreviewBuilder(projectID: model.project.id) else { return nil }
-        return PreviewDriver(builder: preview, launcher: GuestPreviewLauncher(launcher: launcher), crashMarker: crashMarker,
-                             save: { model.flush() })
+        let driver = PreviewDriver(builder: preview, launcher: GuestPreviewLauncher(launcher: launcher),
+                                   crashMarker: crashMarker, save: { model.flush() })
+        // Run, tests and the other full-screen launches announce before they build and before they launch. The pane
+        // goes too, so it doesn't sit there closed while the build runs.
+        let shown = $isPresented
+        launcher.appTakeover.register(driver) { driver in
+            driver.appTookOver()
+            shown.wrappedValue = false
+        }
+        return driver
     }
 }
 

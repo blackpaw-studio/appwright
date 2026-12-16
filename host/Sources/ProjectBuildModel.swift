@@ -108,6 +108,9 @@ final class ProjectBuildModel {
             if needsRestart { notice = BuildPipeline.relinkMessage }
             return nil
         }
+        // A Run takes the screen once it has built: the preview pane gives way now, or a preview waiting behind this
+        // build would get the compiler the moment it ends and launch over the app.
+        if shouldLaunch && launchesAfterBuild { launcher.appTakeover.announce() }
         let startedAt = ContinuousClock.now
         state = .building(.frontend)
         activeProjectID = projectID
@@ -136,6 +139,8 @@ final class ProjectBuildModel {
             if needsRestart { notice = BuildPipeline.relinkMessage }
             return nil
         }
+        // The tests guest takes the one guest, like Run's app does.
+        launcher.appTakeover.announce()
         state = .building(.frontend)
         packageProgress = nil
         await flushPendingEdits?()
