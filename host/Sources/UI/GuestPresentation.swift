@@ -204,7 +204,8 @@ struct GuestSceneCover: View {
     var body: some View {
         ZStack(alignment: .top) {
             Color.black.ignoresSafeArea()
-            if let controller = launcher.guestController {
+            // Only a cover's guest: a cover still animating out must not take a new preview from the pane.
+            if launcher.presentation == .cover, let controller = launcher.guestController {
                 GuestContainer(guest: controller).ignoresSafeArea()
                     .accessibilityHidden(blocksTouches)
             }
@@ -329,6 +330,18 @@ struct GuestContainer: UIViewControllerRepresentable {
 
 final class GuestContainerController: UIViewController {
     private weak var current: UIViewController?
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        // The guest's scene is composited out of process: nothing else keeps what it draws inside this view.
+        view.clipsToBounds = true
+    }
+
+    /// The guest is as big as this container, whatever resized it.
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        if let current, current.parent === self { current.view.frame = view.bounds }
+    }
 
     func show(_ guest: UIViewController?) {
         guard current !== guest else { return }

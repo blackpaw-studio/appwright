@@ -24,6 +24,8 @@ final class PreviewE2EHarness {
     var paneEnvironment: EditorEnvironment?
     var paneProjectID: UUID?
     var sizeClass: UserInterfaceSizeClass?
+    /// `--pane`: whether the editor's preview pane is wanted open; the scenario closes it.
+    var paneWanted: Bool?
     var paneSize = CGSize(width: 300, height: 380)
     var detent = PresentationDetent.medium
 }

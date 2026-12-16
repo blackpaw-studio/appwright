@@ -21,6 +21,7 @@ struct PreviewE2EPaneHost: View {
 struct PanePreviewScenario: ScriptedScenario {
     let openProjectID: UUID? = nil
     var opensPreview: Bool { true }
+    var previewWanted: Bool? { PreviewE2E.current?.harness.paneWanted }
 
     /// The sample's Gallery.swift is open, so its previews are the pane's.
     func drive(_ model: ProjectEditorModel, showStatus: @escaping () -> Void) async { model.select(PreviewE2E.file) }
@@ -35,6 +36,10 @@ struct PanePreviewScenario: ScriptedScenario {
 extension PreviewE2E {
     /// Smallest container that counts as a real pane: a guest squeezed to nothing would also "fill" it.
     private static let minimumPaneSide: CGFloat = 150
+    /// Layout rounds to the pixel: frames within this many points count as equal.
+    private static let frameTolerance: CGFloat = 1
+
+    private static func text(_ frame: CGRect) -> String { "\(Int(frame.minX)),\(Int(frame.minY)) \(Int(frame.width))x\(Int(frame.height))" }
 
     /// The sample cut down to the one preview that reports its layout and scheme.
     private static func layoutOnly(_ gallery: String) -> String {
@@ -119,7 +124,14 @@ extension PreviewE2E {
         await checkSize("\(name(startsInSheet)) again")
         await checkAppearance("\(name(startsInSheet)) again", "dark")
 
-        await checkAppearance("at the end, to restore the simulator", "light")
+        // Back to the simulator's light appearance for whatever runs next; the script answers the marker.
+        mark("appearance", "light\n")
+        _ = await Self.wait(30) { !FileManager.default.fileExists(atPath: output.appendingPathComponent("appearance").path) }
+        // Closing the pane stops the preview: nothing watches an off-screen guest, so one left running that died unnoticed.
+        harness.paneWanted = false
+        let closed = await Self.wait(15) { launcher.previewProjectID == nil && launcher.guestController == nil }
+        check("closing the pane stops its preview", closed, "preview \(String(describing: launcher.previewProjectID)), guest \(launcher.guestController == nil ? "gone" : "alive")")
+        check("nothing runs after the pane closes", await Self.wait(15) { !launcher.runtime.isRunning }, "isRunning \(launcher.runtime.isRunning)")
         write(checks)
     }
 
@@ -153,6 +165,22 @@ extension PreviewE2E {
         // The part of the sheet's preview above the keyboard.
         let visible = max(0, min(after.maxY, top) - after.minY)
         check("keyboard (note, not a pass/fail): focus outside the sheet", focused && keyboard != nil, "keyboard \(keyboard.map { "\(Int($0.minY))–\(Int($0.maxY))" } ?? "none")")
+        // The guest stays in its container, which is below the pane's header: it resized with the container.
+        let guestFrame = guestView().map { $0.convert($0.bounds, to: nil) }
+        let inside = guestFrame.map { after.insetBy(dx: -Self.frameTolerance, dy: -Self.frameTolerance).contains($0) } ?? false
+        check("with the keyboard up the guest stays inside its container, below the header", inside,
+              "guest \(guestFrame.map(Self.text) ?? "-"), container \(Self.text(after))")
+        // What the guest draws is composited out of process, so its frame says nothing about its pixels: the container
+        // has to clip them, and the guest has to lay itself out to the smaller container, or it draws over the header.
+        let clips = launcher.guestController?.parent?.view.clipsToBounds == true
+        check("with the keyboard up the container clips what the guest draws", clips, "clipsToBounds \(clips)")
+        // The guest's own layout isn't compared with the container: the sample's content is taller than the shrunk
+        // sheet, so it overflows by itself, and the clip above is what keeps that off the header.
+        if launcher.runtime.kind == .embedded {
+            let layouts = Self.guestLog(launcher).split(separator: "\n").filter { $0.contains("PREVIEW-E2E layout") }.suffix(3)
+                .map { $0.replacingOccurrences(of: "PREVIEW-E2E layout ", with: "") }
+            check("keyboard (note, not a pass/fail): the guest's layouts", true, layouts.joined(separator: " | "))
+        }
         check("keyboard (note, not a pass/fail): medium sheet vs keyboard", true,
               "preview \(Int(before.minY))–\(Int(before.maxY)) before, \(Int(after.minY))–\(Int(after.maxY)) with the keyboard up; "
               + "\(Int(visible)) of \(Int(after.height)) pt stay above it")

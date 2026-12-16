@@ -71,6 +71,8 @@ react() {
 run_host() {
   local mode=$1; shift
   rm -rf "$results"
+  # A host that died mid-build leaves the crash marker, which pauses previews at the next launch: start each run clean.
+  rm -f "$data/Library/Application Support/Previews/build-in-progress"
   xcrun simctl terminate "$UDID" "$HOST_BUNDLE" >/dev/null 2>&1 || true
   local pid
   pid=$(xcrun simctl launch "$UDID" "$HOST_BUNDLE" -preview-e2e "$mode" "$@" | awk '{print $NF}')

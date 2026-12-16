@@ -85,6 +85,7 @@ struct ProjectView: View {
                 Text(model.errorMessage ?? "")
             }
             .onChange(of: scenePhase) { _, phase in if phase != .active { model.flush() } }
+            .onChange(of: env.scenario?.previewWanted) { _, wanted in if let wanted { isShowingPreview = wanted } }
             .onChange(of: env.router.request) { _, request in showAgentIfRequested(request) }
             .onAppear {
                 env.builder.flushPendingEdits = { model.flush() }

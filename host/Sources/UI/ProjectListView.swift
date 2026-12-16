@@ -74,6 +74,8 @@ protocol ScriptedScenario {
     var whatsNewDemo: (entries: [WhatsNew.Entry], opensSheet: Bool)? { get }
     /// Open the project's preview pane on launch (the preview pane e2e).
     var opensPreview: Bool { get }
+    /// Shows or hides the preview pane while the editor is open (the preview pane e2e); nil leaves it alone.
+    var previewWanted: Bool? { get }
 }
 
 extension ScriptedScenario {
@@ -92,6 +94,7 @@ extension ScriptedScenario {
     var opensCrashLog: Bool { false }
     var opensAssets: Bool { false }
     var opensPreview: Bool { false }
+    var previewWanted: Bool? { nil }
     var minimumOSLabelOverride: String? { nil }
     var opensNetworkAccess: Bool { false }
     var opensNotes: Bool { false }

@@ -265,6 +265,9 @@ final class GuestLauncher {
     /// to the run folder as `tests-events.jsonl`) and install, sign and launch times. The guest installs in its own slot
     /// (`BuildMode.testsBundleID`). The time budget is the caller's (`TestRun`), which stops this launch alone: `onLaunchID` hands it the ID for
     /// `stopLaunch`. A launch that replaced it mid-run makes the end `.interrupted`.
+    /// Whether a tests launch now would stop the user's app. The runtime also runs a preview, which isn't the app.
+    var testsLaunchStopsRunningApp: Bool { runningProjectID != nil }
+
     /// A guest that was running when this launch began is stopped for it, and the end says so (`stoppedRunningApp`).
     func launchTests(guest: GuestPackage, projectID: UUID, runDirectory: URL, filter: String?,
                      onLaunchID: @escaping (Int) -> Void, onStarted: @escaping @Sendable () -> Void) async -> TestGuestEnd {
@@ -272,7 +275,7 @@ final class GuestLauncher {
                                     runDirectory: runDirectory, editStartedAt: nil, tapStartedAt: nil,
                                     testRun: GuestTestRun(filter: filter), kind: .tests, onStarted: onStarted, onLaunchID: onLaunchID)
         // One guest runs at a time: a running app (the user's) is stopped to make room for the tests guest.
-        let stoppedRunningApp = runtime.isRunning
+        let stoppedRunningApp = testsLaunchStopsRunningApp
         let root = installRoot
         let record = await run(request) {
             do {
@@ -553,7 +556,7 @@ final class GuestLauncher {
         // `fail` needs the context, so this is the first point it can run. Before any install or sign.
         if claims.isRemoving(request.projectID) { return fail(launchID, .launchFailed, Self.beingDeletedMessage) }
         if waited == .timedOut { return abandon(launchID, "The previous app did not exit. Try again in a moment.") }
-        if cancelledLaunches.contains(launchID) { return fail(launchID, .stopped, "stopped before it started") }
+        if cancelledLaunches.contains(launchID) { return endCancelled(launchID) }
 
         let preflight = LaunchPreflight.check(requiresCertificate: runtime.requiresCertificate,
                                               hasCertificate: certificate() != nil,
@@ -583,7 +586,7 @@ final class GuestLauncher {
         let force = SignPolicy.forcesSign(bundleId: request.bundleId, alreadySigned: signedBundles.contains(request.bundleId))
         let signed = await runtime.sign(installed, force: force)
         guard isPreparing(launchID) else { return currentRecord(launchID) }
-        if cancelledLaunches.contains(launchID) { return fail(launchID, .stopped, "stopped before it started") }
+        if cancelledLaunches.contains(launchID) { return endCancelled(launchID) }
         update {
             $0.signMs = signed.signMilliseconds
             $0.verifyMs = signed.verifyMilliseconds
@@ -722,6 +725,15 @@ final class GuestLauncher {
             recordSink?(context.record)
         }
         self.context = context
+    }
+
+    /// Ends a launch that was stopped before its guest started, as a stop and not a failed launch: its caller, and a
+    /// preview's exit, say `.stopped`.
+    private func endCancelled(_ launchID: Int) -> GuestLaunchRecord {
+        guard isPreparing(launchID) else { return fail(launchID, .stopped, "stopped before it started") }
+        context?.log.line("stopped before it started")
+        apply(.stopRequested)
+        return currentRecord(launchID)
     }
 
     private func fail(_ launchID: Int, _ outcome: GuestLaunchRecord.Outcome, _ message: String) -> GuestLaunchRecord {

@@ -106,6 +106,10 @@ extension PreviewE2E {
         check("a preview launch stamps no last launch", stamps.ids.isEmpty, "\(stamps.ids.count) stamps")
         check("the project isn't reported as running while its preview is", launcher.runningProjectID == nil, "\(String(describing: launcher.runningProjectID))")
         check("the preview has its own state", launcher.previewProjectID == workspace.projectID, "\(String(describing: launcher.previewProjectID))")
+        // The tests launch says it stopped a running app only when the user's app ran, not for a preview.
+        check("the runtime does run the preview", !isEmbedded || launcher.runtime.isRunning, "isRunning \(launcher.runtime.isRunning)")
+        check("a tests launch wouldn't claim to stop an app while only a preview runs", !launcher.testsLaunchStopsRunningApp,
+              "runtime running \(launcher.runtime.isRunning), app \(String(describing: launcher.runningProjectID))")
         check("a preview launch leaves the app's launch report alone", launcher.lastReport == nil && launcher.lastCrash == nil, "\(String(describing: launcher.lastReport?.record.outcome))")
         check("the preview slot is installed", installer.installedBundleIDs().contains(previewSlot), "\(installer.installedBundleIDs())")
         let coverCame = await Self.wait(1) { launcher.isCoverOnScreen || GuestCoverPresenter.topViewController() is GuestCoverController }
@@ -177,6 +181,7 @@ extension PreviewE2E {
         launcher.stopPreview()
         let fourthEnd = await fourthPreview.value
         check("stopping a running preview ends it as stopped", fourthEnd == .stopped, "\(fourthEnd)")
+        await checkQueuedStop(app: (app, appRun), preview: (preview, previewRun), projectID: workspace.projectID, check: check)
         _ = try await launcher.removeInstalled(bundleId: app.bundleId, projectID: workspace.projectID)
         check("deleting the project removes the preview slot", !installer.installedBundleIDs().contains(previewSlot), "\(installer.installedBundleIDs())")
         check("deleting the project removes the app slot", !installer.installedBundleIDs().contains(app.bundleId))
