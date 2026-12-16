@@ -1,6 +1,15 @@
 [
   {
     "version": "1.0",
+    "buildVersion": "54",
+    "date": "2026-12-16T12:40:29Z",
+    "localizedDescription": "Live previews: preview pane (first build)",
+    "downloadURL": "ipa/Appwright-1.0-54.ipa",
+    "size": 63251355,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "1.0",
     "buildVersion": "53",
     "date": "2026-12-15T02:57:53Z",
     "localizedDescription": "Several iOS SDKs, iOS 27.3, What's New, and Swift Testing tests on device (checkpoint)",
@@ -33,15 +42,6 @@
     "localizedDescription": "Per-app Build Settings (Swift 6, concurrency checking, Release builds, custom flags). Apps can now use APIs up to your iPhone's iOS without availability checks.",
     "downloadURL": "ipa/Appwright-0.43-43.ipa",
     "size": 62140539,
-    "minOSVersion": "17.0"
-  },
-  {
-    "version": "0.42",
-    "buildVersion": "42",
-    "date": "2026-12-10T12:28:16Z",
-    "localizedDescription": "Get the iOS SDK from Apple in the app (Settings → Signing & Runtime → iOS SDK) or import it from a Mac. The app is about 12 MB smaller.",
-    "downloadURL": "ipa/Appwright-0.42-42.ipa",
-    "size": 62096886,
     "minOSVersion": "17.0"
   }
 ]
