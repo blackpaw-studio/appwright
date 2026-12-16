@@ -128,6 +128,10 @@ cd host/EditRunKit && swift test                            # app logic
 
 More notes are in `docs/`: [specs](docs/specs/), [sideload source](docs/sideload.md), [entitlements and usage strings](docs/release/entitlements.md).
 
+## Show me what you built
+
+I'd love to see what you make with Appwright: a tiny utility, a game, something weird. Post a screenshot or a video and tag me on [Mastodon](https://coleman.social/@evan) (@evan@coleman.social) or [Bluesky](https://bsky.app/profile/edc.me) (@edc.me).
+
 ## License
 
 Appwright is licensed under the [GNU Affero General Public License v3.0](LICENSE). It embeds the [LiveContainer](https://github.com/LiveContainer/LiveContainer) runtime, which is AGPL-3.0, so the combined app is AGPL-3.0-only. The corresponding source for every release is this repository.
