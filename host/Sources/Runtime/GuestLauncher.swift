@@ -46,6 +46,11 @@ final class GuestLauncher {
 
     private(set) var runningProjectID: UUID?
     private(set) var lastExit: GuestExit?
+    /// The project whose preview guest is launching or running, from the launch call itself. A preview is never the
+    /// app: `runningProjectID`, `lastExit`, `lastReport` and `lastCrash` stay the app's.
+    private(set) var previewProjectID: UUID?
+    /// How the last preview guest ended; cleared by the next preview launch.
+    private(set) var previewExit: GuestExit?
     private(set) var isShowingGuest = false
     /// Where the latest launch's guest belongs. The cover presenter acts only on `.cover`.
     private(set) var presentation = GuestPresentationTarget.cover
@@ -99,6 +104,12 @@ final class GuestLauncher {
     /// The caller waiting in `watch(for:)`, and the timer that ends its window.
     @ObservationIgnored private var watcher: CheckedContinuation<GuestWatchEnd, Never>?
     @ObservationIgnored private var watchTimer: Task<Void, Never>?
+    /// Preview launches whose end a `launchPreview` call is still to report: the exit reason once it is known, and the
+    /// caller waiting for it. `previewLaunchID` is the latest one (its project is `previewProjectID`).
+    @ObservationIgnored private var previewLaunches: Set<Int> = []
+    @ObservationIgnored private var previewEnds: [Int: GuestSession.ExitReason] = [:]
+    @ObservationIgnored private var previewEndWaiters: [Int: CheckedContinuation<GuestSession.ExitReason, Never>] = [:]
+    @ObservationIgnored private var previewLaunchID: Int?
     /// Bundles signed this run: their first install is force-signed with the current certificate.
     @ObservationIgnored private var signedBundles: Set<String> = []
     /// Tags session events. Build numbers repeat across projects, so they can't tell a late exit from a new guest's.
@@ -120,6 +131,7 @@ final class GuestLauncher {
         var record: GuestLaunchRecord
         let log: GuestLaunchLog
         let projectID: UUID
+        let kind: GuestLaunchKind
         let runDirectory: URL
         /// Where this launch's guest writes `output.log` and `crash.txt`; nil until the guest is launched.
         var captureDirectory: URL?
@@ -130,6 +142,8 @@ final class GuestLauncher {
         var isResolved = false
         /// A tests launch: told once when the guest process is up (its time budget starts then).
         var onStarted: (@Sendable () -> Void)?
+        /// A preview launch: told once when the guest shows its first scene.
+        var onFirstScene: (@MainActor () -> Void)?
         /// Launch request to guest process start, in ms.
         var launchToStartMs: Double?
     }
@@ -234,7 +248,8 @@ final class GuestLauncher {
         let root = installRoot
         let request = LaunchRequest(source: .build, projectID: projectID, bundleId: guest.bundleId, build: guest.buildNumber,
                                     runDirectory: runDirectory, editStartedAt: editStartedAt, tapStartedAt: nil, shotAtMs: shotAtMs,
-                                    agentCheck: agentCheck, testRun: testRun, presentation: presentation, onStarted: onStarted)
+                                    agentCheck: agentCheck, testRun: testRun, presentation: presentation,
+                                    kind: testRun == nil ? .app : .tests, onStarted: onStarted)
         return await run(request) {
             do {
                 let installed = try GuestInstaller(root: root)
@@ -255,7 +270,7 @@ final class GuestLauncher {
                      onLaunchID: @escaping (Int) -> Void, onStarted: @escaping @Sendable () -> Void) async -> TestGuestEnd {
         let request = LaunchRequest(source: .build, projectID: projectID, bundleId: guest.bundleId, build: guest.buildNumber,
                                     runDirectory: runDirectory, editStartedAt: nil, tapStartedAt: nil,
-                                    testRun: GuestTestRun(filter: filter), onStarted: onStarted, onLaunchID: onLaunchID)
+                                    testRun: GuestTestRun(filter: filter), kind: .tests, onStarted: onStarted, onLaunchID: onLaunchID)
         // One guest runs at a time: a running app (the user's) is stopped to make room for the tests guest.
         let stoppedRunningApp = runtime.isRunning
         let root = installRoot
@@ -284,6 +299,76 @@ final class GuestLauncher {
             kind = .launchFailed(final.detail ?? final.outcome.rawValue)
         }
         return TestGuestEnd(kind: kind, events: events, phases: phases, stoppedRunningApp: stoppedRunningApp)
+    }
+
+    /// Launches a built preview guest inline, in place of whatever guest is running (one guest at a time), and returns
+    /// once its own guest has ended, with why. A preview is not the app: it stamps no last launch, never counts as the
+    /// running app, serves no notifications and leaves `lastReport`, `lastCrash` and `lastExit` to the app. Its state is
+    /// `previewProjectID`, which is set before the first suspension (so `stop()` can always end the launch), and
+    /// `previewExit`. `onLaunchID` hands over the launch's ID for `stopLaunch`; `onFirstScene` fires once the guest has
+    /// shown a scene (the first frame can still be a moment away).
+    func launchPreview(guest: GuestPackage, projectID: UUID, runDirectory: URL,
+                       onLaunchID: @escaping (Int) -> Void = { _ in },
+                       onFirstScene: @escaping @MainActor () -> Void = {}) async -> GuestSession.ExitReason {
+        var launchID = 0
+        let request = LaunchRequest(source: .build, projectID: projectID, bundleId: guest.bundleId, build: guest.buildNumber,
+                                    runDirectory: runDirectory, editStartedAt: nil, tapStartedAt: nil,
+                                    presentation: .inline, kind: .preview, onFirstScene: onFirstScene,
+                                    onLaunchID: { [self] id in
+            launchID = id
+            previewLaunches.insert(id)
+            previewLaunchID = id
+            previewProjectID = projectID
+            onLaunchID(id)
+        })
+        let root = installRoot
+        let record = await run(request) {
+            do {
+                let installed = try GuestInstaller(root: root)
+                    .install(app: URL(fileURLWithPath: guest.appPath), bundleId: guest.bundleId)
+                return Resolved(guest: installed, build: guest.buildNumber, logLine: "installed \(installed.folderName)")
+            } catch {
+                throw ResolveFailure(message: "install failed: \(error)")
+            }
+        }
+        return await endOfPreview(launchID, firstResult: record)
+    }
+
+    /// Ends the latest preview launch at whatever stage it is at, and returns at once (its `launchPreview` call reports
+    /// `.stopped`). Unlike `stop()` it also reaches a launch still queued behind the guest it replaces, which would
+    /// otherwise start anyway. Does nothing when no preview is launching or running, so it never stops the app.
+    func stopPreview() {
+        guard let launchID = previewLaunchID else { return }
+        if launchID == generation || isLive(launchID) { cancelledLaunches.insert(launchID) }
+        if isLive(launchID) { apply(.stopRequested) }
+    }
+
+    /// The reason preview launch `launchID` ended. Every launch the session ran reports its exit (`perform`); one that
+    /// was superseded or abandoned before it had a guest never does, so it is read off its record.
+    private func endOfPreview(_ launchID: Int, firstResult record: GuestLaunchRecord) async -> GuestSession.ExitReason {
+        if let reason = previewEnds.removeValue(forKey: launchID) {
+            previewLaunches.remove(launchID)
+            return reason
+        }
+        guard isLive(launchID) else {
+            previewLaunches.remove(launchID)
+            if previewLaunchID == launchID { previewLaunchID = nil; previewProjectID = nil }
+            return record.outcome == .replaced ? .replaced : .launchFailed(record.detail ?? record.outcome.rawValue)
+        }
+        return await withCheckedContinuation { previewEndWaiters[launchID] = $0 }
+    }
+
+    /// Hands a preview launch's exit to the call waiting on it (or keeps it for `endOfPreview`), and drops the preview's
+    /// state if this was the latest preview launch.
+    private func noteLaunchEnded(_ launchID: Int, _ reason: GuestSession.ExitReason) {
+        guard previewLaunches.contains(launchID) else { return }
+        if previewLaunchID == launchID { previewLaunchID = nil; previewProjectID = nil }
+        if let waiter = previewEndWaiters.removeValue(forKey: launchID) {
+            previewLaunches.remove(launchID)
+            waiter.resume(returning: reason)
+        } else {
+            previewEnds[launchID] = reason
+        }
     }
 
     /// Launches an app that is already installed (the Apps home screen): no build, no reinstall. Same preflight, sign
@@ -342,9 +427,12 @@ final class GuestLauncher {
         signedBundles.remove(bundleId)
         // The project's tests slot goes with it (absent unless the agent ran tests). First, so a missing app slot
         // can't leave it behind.
-        let testsSlot = BuildMode.testsBundleID(for: bundleId)
-        signedBundles.remove(testsSlot)
-        _ = try? GuestInstaller(root: installRoot).uninstall(bundleId: testsSlot)
+        // So does its preview slot (absent unless a preview ran).
+        for slot in [BuildMode.testsBundleID(for: bundleId), BuildMode.previewBundleID(for: bundleId)] {
+            signedBundles.remove(slot)
+            _ = try? GuestInstaller(root: installRoot).uninstall(bundleId: slot)
+        }
+        if previewExit?.projectID == projectID { previewExit = nil }
         return try GuestInstaller(root: installRoot).uninstall(bundleId: bundleId)
     }
 
@@ -408,8 +496,11 @@ final class GuestLauncher {
         /// See `GuestLaunchSpec.testRun`.
         var testRun: GuestTestRun? = nil
         var presentation = GuestPresentationTarget.cover
+        var kind = GuestLaunchKind.app
         /// See `Context.onStarted`.
         var onStarted: (@Sendable () -> Void)? = nil
+        /// See `Context.onFirstScene`.
+        var onFirstScene: (@MainActor () -> Void)? = nil
         /// Told the launch's ID as soon as it has one, so its owner can stop exactly this launch (`stopLaunch`).
         var onLaunchID: ((Int) -> Void)? = nil
     }
@@ -433,7 +524,7 @@ final class GuestLauncher {
     /// The shared path: generation bump → wait for the previous guest → preflight → resolve (install, or read the
     /// installed app) → sign → sign verdict → launch.
     private func run(_ request: LaunchRequest, resolve: () throws -> Resolved) async -> GuestLaunchRecord {
-        agentChecks.launchStarted()
+        if request.kind.reportsToEditor { agentChecks.launchStarted() }
         generation += 1
         let launchID = generation
         claims.request(generation: launchID, projectID: request.projectID)
@@ -445,15 +536,19 @@ final class GuestLauncher {
         guard launchID == generation else { return currentRecord(launchID) }
 
         let redactor = CertificateRedactor(certificate: certificate())
-        lastExit = nil
-        lastCrash = nil
-        shotError = nil
+        if request.kind.reportsToEditor {
+            lastExit = nil
+            lastCrash = nil
+            shotError = nil
+        } else {
+            previewExit = nil
+        }
         let record = GuestLaunchRecord(runtime: runtime.kind, build: request.build, outcome: .launchFailed,
                                        source: request.source, redactor: redactor)
         let log = GuestLaunchLog(runDirectory: request.runDirectory, redactor: redactor)
-        context = Context(generation: launchID, record: record, log: log, projectID: request.projectID,
+        context = Context(generation: launchID, record: record, log: log, projectID: request.projectID, kind: request.kind,
                           runDirectory: request.runDirectory, editStartedAt: request.editStartedAt, tapStartedAt: request.tapStartedAt,
-                          onStarted: request.onStarted)
+                          onStarted: request.onStarted, onFirstScene: request.onFirstScene)
         presentation = request.presentation
         // `fail` needs the context, so this is the first point it can run. Before any install or sign.
         if claims.isRemoving(request.projectID) { return fail(launchID, .launchFailed, Self.beingDeletedMessage) }
@@ -506,13 +601,17 @@ final class GuestLauncher {
         let spec = captureSpec(for: installed, shotAtMs: request.shotAtMs, agentCheck: request.agentCheck, testRun: request.testRun)
         context?.captureDirectory = spec.captureDirectory
         pruneCaptureFolders(of: installed)
-        startNotifyWatch(directory: spec.captureDirectory, projectID: request.projectID)
+        if request.kind.servesNotifications {
+            startNotifyWatch(directory: spec.captureDirectory, projectID: request.projectID)
+        } else {
+            stopNotifyWatch()
+        }
         let controller = runtime.launch(spec) { [weak self] event in self?.handle(event, launchID: launchID) }
         controllers[launchID] = controller
         controllers = controllers.filter { $0.key > launchID - Self.keptControllers }
         // Present at once: the extension request only starts when the controller's view loads.
         guestController = controller
-        runningProjectID = request.projectID
+        if request.kind.countsAsRunningApp { runningProjectID = request.projectID }
         startHiddenPoll(launchID: launchID)
         apply(.controllerReady(build: launchID, resolvesOnExit: request.testRun != nil))
         // A tests run resolves only when its guest ends (`TestRun` owns the time budget once it starts); it may show no
@@ -561,10 +660,15 @@ final class GuestLauncher {
         case .present: isShowingGuest = true
         case .dismiss:
             isShowingGuest = false
-            agentChecks.guestDismissed()
-            finishWatch(.hidden)
+            // The app check and its watcher are about the app: a preview going away is not their dismissal.
+            if context?.kind.reportsToEditor ?? true {
+                agentChecks.guestDismissed()
+                finishWatch(.hidden)
+            }
         case .recordLaunched(let launchID): recordLaunched(launchID)
-        case .recordExit(let launchID, let reason): recordExit(launchID, reason, override: override)
+        case .recordExit(let launchID, let reason):
+            noteLaunchEnded(launchID, reason)
+            recordExit(launchID, reason, override: override)
         }
     }
 
@@ -577,7 +681,9 @@ final class GuestLauncher {
         context.record.tapToFirstSceneMs = context.tapStartedAt.map { $0.duration(to: now).milliseconds }
         context.log.line("first scene")
         resolve(&context)
-        onLaunched?(context.projectID)
+        if context.kind.stampsLastLaunch { onLaunched?(context.projectID) }
+        context.onFirstScene?()
+        self.context?.onFirstScene = nil
     }
 
     private func recordExit(_ launchID: Int, _ reason: GuestSession.ExitReason, override: GuestLaunchRecord.Outcome?) {
@@ -588,13 +694,14 @@ final class GuestLauncher {
         context.record.setDetail(reason.detail, redactor: context.log.redactor)
         context.log.line("guest ended: \(context.record.outcome.rawValue)\(reason.detail.map { " (\($0))" } ?? "")")
         if reason != .replaced {
-            lastExit = GuestExit(projectID: context.projectID, build: context.record.build, reason: reason, ranForMs: ranFor)
+            let exit = GuestExit(projectID: context.projectID, build: context.record.build, reason: reason, ranForMs: ranFor)
+            if context.kind.reportsToEditor { lastExit = exit } else { previewExit = exit }
         }
         guestController = nil
-        runningProjectID = nil
-        stopNotifyWatch()
+        if context.kind.countsAsRunningApp { runningProjectID = nil }
+        if context.kind.servesNotifications { stopNotifyWatch() }
         resolve(&context)
-        finishWatch(.exited)
+        if context.kind.reportsToEditor { finishWatch(.exited) }
         startCapture(of: context)
     }
 
@@ -609,9 +716,11 @@ final class GuestLauncher {
     /// Saves the record and tells the observers and the sink, without waking anyone.
     private func publish(_ context: Context) {
         context.log.write(context.record)
-        lastRecord = context.record
-        lastReport = GuestLaunchReport(projectID: context.projectID, record: context.record)
-        recordSink?(context.record)
+        if context.kind.reportsToEditor {
+            lastRecord = context.record
+            lastReport = GuestLaunchReport(projectID: context.projectID, record: context.record)
+            recordSink?(context.record)
+        }
         self.context = context
     }
 
@@ -701,7 +810,9 @@ final class GuestLauncher {
         if var current = context, current.generation == job.launchID {
             current.record = record
             publish(current)
-            lastCrash = GuestCrashDetail(projectID: current.projectID, build: record.build, report: report)
+            if current.kind.reportsToEditor {
+                lastCrash = GuestCrashDetail(projectID: current.projectID, build: record.build, report: report)
+            }
         } else {
             job.log.write(record)
         }

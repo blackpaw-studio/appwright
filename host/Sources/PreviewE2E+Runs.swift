@@ -53,6 +53,9 @@ extension PreviewE2E {
 
     // MARK: inline
 
+    @MainActor private final class LastLaunchStamps { var ids: [UUID] = [] }
+    @MainActor private final class SceneSeen { var value = false }
+
     private struct InlineResult: Encodable { let runtime: String; let checks: [Check]; let guestLog: String }
 
     func runInline(_ launcher: GuestLauncher) async throws {
@@ -80,13 +83,31 @@ extension PreviewE2E {
             check("\(name): the guest follows the host to \(scheme)", await Self.wait { lastScheme()?.hasSuffix(scheme) == true }, lastScheme() ?? "nothing printed")
         }
 
+        /// Previews launch through `launchPreview`; what the editor would see of them is read off the launcher.
+        let stamps = LastLaunchStamps()
+        launcher.onLaunched = { stamps.ids.append($0) }
+        let installer = GuestInstaller(root: FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0])
+        let sceneSeen = SceneSeen()
+        func launchPreview(_ guest: GuestPackage, _ run: URL) -> Task<GuestSession.ExitReason, Never> {
+            sceneSeen.value = false
+            return Task {
+                await launcher.launchPreview(guest: guest, projectID: workspace.projectID, runDirectory: run,
+                                             onFirstScene: { sceneSeen.value = true })
+            }
+        }
+
         let (preview, previewRun) = try Self.built(await workspace.build(.preview(file: Self.file, index: Self.index(named: "Layout", in: workspace))))
         let (app, appRun) = try Self.built(await workspace.build(.app))
 
+        let previewSlot = preview.bundleId
         harness.host = .pane
-        let record = await launcher.launch(guest: preview, projectID: workspace.projectID, runDirectory: previewRun,
-                                           editStartedAt: nil, presentation: .inline)
-        check("inline launch shows its first scene", record.outcome == .launched, "\(record.outcome.rawValue) \(record.detail ?? "")")
+        let firstPreview = launchPreview(preview, previewRun)
+        check("inline launch shows its first scene", await Self.wait(30) { sceneSeen.value })
+        check("a preview launch stamps no last launch", stamps.ids.isEmpty, "\(stamps.ids.count) stamps")
+        check("the project isn't reported as running while its preview is", launcher.runningProjectID == nil, "\(String(describing: launcher.runningProjectID))")
+        check("the preview has its own state", launcher.previewProjectID == workspace.projectID, "\(String(describing: launcher.previewProjectID))")
+        check("a preview launch leaves the app's launch report alone", launcher.lastReport == nil && launcher.lastCrash == nil, "\(String(describing: launcher.lastReport?.record.outcome))")
+        check("the preview slot is installed", installer.installedBundleIDs().contains(previewSlot), "\(installer.installedBundleIDs())")
         let coverCame = await Self.wait(1) { launcher.isCoverOnScreen || GuestCoverPresenter.topViewController() is GuestCoverController }
         check("no cover for an inline launch", !coverCame)
         await checkSize("pane") { harness.paneSize }
@@ -119,6 +140,9 @@ extension PreviewE2E {
         let previewLog = Self.guestLog(launcher)
 
         await launcher.launch(guest: app, projectID: workspace.projectID, runDirectory: appRun, editStartedAt: nil)
+        check("the replaced preview ends as replaced", await firstPreview.value == .replaced)
+        check("the replaced preview's state is gone", launcher.previewProjectID == nil && launcher.previewExit == nil, "\(String(describing: launcher.previewExit))")
+        check("a normal Run is the running app and stamps its launch", launcher.runningProjectID == workspace.projectID && stamps.ids == [workspace.projectID], "\(stamps.ids.count) stamps")
         check("a normal Run gets the cover", await Self.wait { launcher.isCoverOnScreen && GuestCoverPresenter.topViewController() is GuestCoverController })
         let window = GuestCoverPresenter.topViewController()?.view.window?.bounds.size
         check("the cover's guest is full screen", await Self.wait { hostedSize() == window }, hostedSize().map(Self.text) ?? "-")
@@ -127,10 +151,35 @@ extension PreviewE2E {
         try? await Task.sleep(for: .seconds(4))
         await shoot("shot-cover-later")
 
-        await launcher.launch(guest: preview, projectID: workspace.projectID, runDirectory: previewRun, editStartedAt: nil, presentation: .inline)
+        let appBuild = launcher.lastReport?.record.build
+        let secondPreview = launchPreview(preview, previewRun)
         check("an inline launch takes the cover down", await Self.wait { !launcher.isCoverOnScreen && !(GuestCoverPresenter.topViewController() is GuestCoverController) })
         await checkSize("pane after the cover") { harness.paneSize }
+        check("a second preview launch still stamps nothing", stamps.ids.count == 1, "\(stamps.ids.count) stamps")
+        check("the app's report is still the app's", launcher.lastReport?.record.build == appBuild && appBuild == app.buildNumber,
+              "report \(String(describing: launcher.lastReport?.record.build)), app \(app.buildNumber)")
+        check("the second preview shows its first scene", await Self.wait(30) { sceneSeen.value })
+        launcher.stop()
+        let secondEnd = await secondPreview.value
+        check("stopping a preview ends it as stopped", secondEnd == .stopped, "\(secondEnd)")
+        check("a stopped preview is recorded as the preview's exit", launcher.previewExit?.reason == .stopped && launcher.previewExit?.projectID == workspace.projectID,
+              "\(String(describing: launcher.previewExit))")
+        check("the app's exit notice is untouched by a preview", launcher.lastExit == nil, "\(String(describing: launcher.lastExit))")
         check("the guest stops", await launcher.stopLatestAndWait())
+        let thirdPreview = launchPreview(preview, previewRun)
+        await Task.yield()
+        check("a preview launch counts as running from the call", launcher.previewProjectID == workspace.projectID, "\(String(describing: launcher.previewProjectID))")
+        launcher.stopPreview()
+        check("stopping a preview before its guest starts ends it as stopped", await thirdPreview.value == .stopped)
+        check("nothing is left running after it", launcher.previewProjectID == nil && launcher.guestController == nil, "\(String(describing: launcher.previewProjectID))")
+        let fourthPreview = launchPreview(preview, previewRun)
+        _ = await Self.wait(30) { sceneSeen.value }
+        launcher.stopPreview()
+        let fourthEnd = await fourthPreview.value
+        check("stopping a running preview ends it as stopped", fourthEnd == .stopped, "\(fourthEnd)")
+        _ = try await launcher.removeInstalled(bundleId: app.bundleId, projectID: workspace.projectID)
+        check("deleting the project removes the preview slot", !installer.installedBundleIDs().contains(previewSlot), "\(installer.installedBundleIDs())")
+        check("deleting the project removes the app slot", !installer.installedBundleIDs().contains(app.bundleId))
         write(InlineResult(runtime: launcher.runtime.kind.rawValue, checks: checks, guestLog: previewLog))
     }
 
