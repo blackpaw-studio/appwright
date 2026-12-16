@@ -1,6 +1,15 @@
 [
   {
     "version": "1.0",
+    "buildVersion": "55",
+    "date": "2026-12-16T18:54:49Z",
+    "localizedDescription": "Live previews: editor-driven refresh, agent pause, iPhone sheet, error list",
+    "downloadURL": "ipa/Appwright-1.0-55.ipa",
+    "size": 63343388,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "1.0",
     "buildVersion": "54",
     "date": "2026-12-16T12:40:29Z",
     "localizedDescription": "Live previews: preview pane (first build)",
@@ -33,15 +42,6 @@
     "localizedDescription": "First-run welcome, clearer API key setup, and a note when background runs aren't available.",
     "downloadURL": "ipa/Appwright-0.44-44.ipa",
     "size": 62182833,
-    "minOSVersion": "17.0"
-  },
-  {
-    "version": "0.43",
-    "buildVersion": "43",
-    "date": "2026-12-10T18:10:46Z",
-    "localizedDescription": "Per-app Build Settings (Swift 6, concurrency checking, Release builds, custom flags). Apps can now use APIs up to your iPhone's iOS without availability checks.",
-    "downloadURL": "ipa/Appwright-0.43-43.ipa",
-    "size": 62140539,
     "minOSVersion": "17.0"
   }
 ]
