@@ -71,4 +71,22 @@ struct ChatDraftStoreTests {
         store.switchChat(from: b, to: a)
         #expect(store.live.isEmpty)
     }
+
+    @Test func aSwitchIsRefusedWhileFilesAreStagingAndAllowedAfter() {
+        let store = ChatDraftStore()
+        write("for A", into: store)
+        store.live.attachments.beginStaging(1)
+        #expect(!store.canSwitch)
+
+        let switched = store.switchChat(from: a, to: b)
+
+        #expect(!switched)
+        #expect(store.live.text == "for A")
+        #expect(store.live.attachments.isStaging)
+
+        store.live.attachments.finishStaging(1)
+        #expect(store.canSwitch)
+        #expect(store.switchChat(from: a, to: b))
+        #expect(store.live.isEmpty)
+    }
 }

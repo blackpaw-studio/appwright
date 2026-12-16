@@ -86,6 +86,7 @@ struct AgentChatSheet: View {
         .confirmationDialog(confirmation?.title ?? "", isPresented: isConfirming, titleVisibility: .visible,
                             presenting: confirmation) { kind in
             Button(kind.actionTitle, role: .destructive) { perform(kind) }
+                .disabled(kind == .newChat && !session.canStartNewChat)
         } message: { kind in
             Text(kind.message)
         }
@@ -367,6 +368,7 @@ struct AgentChatSheet: View {
             Menu("More", systemImage: "ellipsis") {
                 Button("Chats", systemImage: "bubble.left.and.text.bubble.right") { isShowingChats = true }
                 Button("New Chat", systemImage: "square.and.pencil") { confirmation = .newChat }
+                    .disabled(!session.canStartNewChat)
                 Button("Undo Agent Changes", systemImage: "arrow.uturn.backward") { confirmation = .undo }
                     .disabled(!chat.canUndo)
             }

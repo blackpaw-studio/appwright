@@ -119,7 +119,11 @@ final class AgentChatSession {
     }
 
     /// Chats can be swapped, deleted from the list and renamed only while nothing is running or waiting.
-    var canSwitchChats: Bool { !isBusy && pendingAsk == nil && pendingPause == nil }
+    var canSwitchChats: Bool { !isBusy && pendingAsk == nil && pendingPause == nil && drafts.canSwitch }
+
+    /// A New Chat the user asks for wipes the draft, so it waits for files still being copied into it. (One the app
+    /// starts itself carries the draft, copies included, so it never waits.)
+    var canStartNewChat: Bool { !isBusy && drafts.canSwitch }
 
     struct PendingRequest: Equatable {
         let index: Int
@@ -505,7 +509,7 @@ final class AgentChatSession {
     /// `keepingDraft` is for a new chat the app starts itself (the screenshot): the typed text and valid chips move
     /// to the new chat instead of being wiped. A New Chat the user asks for clears the draft.
     func startNewChat(keepingDraft: Bool) {
-        guard !isBusy else { return }
+        guard !isBusy, keepingDraft || drafts.canSwitch else { return }
         guard let model = deps.selectedModel() else { needsKey = true; return }
         do { try chat.newChat(model: model.id, provider: model.provider) } catch {
             lastError = error.localizedDescription
@@ -537,7 +541,7 @@ final class AgentChatSession {
         let leaving = chat.chatID
         if leaving == nil { composer.discard() }
         do { try chat.reopen(id: id); lastError = nil } catch { handle(error) }
-        drafts.switchChat(from: leaving, to: chat.chatID)
+        drafts.switchChat(from: leaving, to: chat.chatID) // can't be refused: canSwitchChats said no staging
         syncAnswerDraft()
         refreshChats()
         titleActiveChatIfNeeded()
