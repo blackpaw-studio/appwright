@@ -2,17 +2,25 @@
 import EditRunKit
 import Foundation
 
-/// What `BuildService` reported for each build, with the time it did, for `--arbitration`.
+/// What `BuildService` reported for each build, with the time it did, for `--arbitration`. It can also hold preview builds
+/// at their start, so a screenshot of one doesn't race the compiler (`--screens`).
 final class ArbitrationTrace: @unchecked Sendable {
     struct Entry { let mode: BuildMode; let event: BuildTrace.Event; let at: ContinuousClock.Instant }
 
     private let lock = NSLock()
     private var entries: [Entry] = []
+    private var isHolding = false
+
+    var holdsPreviewBuilds: Bool {
+        get { lock.withLock { isHolding } }
+        set { lock.withLock { isHolding = newValue } }
+    }
 
     var buildTrace: BuildTrace {
         BuildTrace { [self] mode, event in
             let entry = Entry(mode: mode, event: event, at: .now)
             lock.withLock { entries.append(entry) }
+            while event == .started, mode.slotKind == .preview, holdsPreviewBuilds { Thread.sleep(forTimeInterval: 0.05) }
         }
     }
 

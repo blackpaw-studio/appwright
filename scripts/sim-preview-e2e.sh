@@ -7,11 +7,15 @@
 #   --inline     hosts a preview in a pane and a sheet, resizes them, and checks a normal Run still gets the cover. With
 #                --embedded it also taps and types into the guest with idb.
 #   --pane       the real ProjectView's preview pane: the guest fills it, survives pane -> sheet -> pane (the host's width class
-#                is forced), follows dark mode afterwards, and never shows black during a relaunch (a recording of the pane). Needs --embedded; run it on an iPhone and an iPad simulator.
+#                is forced), follows dark mode afterwards, and never shows black during a relaunch (a recording of the pane). With idb
+#                it taps a listed error (the editor jumps to its line), types with the keyboard up (cursor and preview stay in
+#                view) and opens other sheets (the preview's makes way and returns as it was). Needs --embedded; run it on an
+#                iPhone and an iPad simulator.
 #   --arbitration  Run, then a tests build, pressed while the pane's preview build compiles: each waits for it instead of
 #                failing, the pane closes at the tap, no preview launches over the app. Run it with --embedded.
 #   --session    typing, file switches, the pause toggle and two scripted agent turns on the real editor; then the host kills
 #                itself in the middle of a preview build and is launched again, which must keep the text and start paused. Run it with --embedded.
+#   --screens    one screenshot of every state of the pane (sim-preview-screens.sh runs it per appearance and text size).
 #   --relaunch   20 edit -> build -> relaunch cycles
 #   --stress     100 (STRESS_BUILDS) builds of half-typed sources in one host process
 #   --timing     a warm-up, then 5 timed edits
@@ -30,7 +34,7 @@ GUEST_SECONDS=${GUEST_SECONDS:-6}
 mode=builds; host_args=(); suffix=""
 for arg in "$@"; do
   case "$arg" in
-    --inline|--pane|--arbitration|--session|--relaunch|--stress|--timing) mode=${arg#--} ;;
+    --inline|--pane|--arbitration|--session|--screens|--relaunch|--stress|--timing) mode=${arg#--} ;;
     --embedded) host_args+=(-embedded-runtime); suffix=-embedded ;;
     *) echo "unknown arg $arg" >&2; exit 2 ;;
   esac
@@ -54,11 +58,28 @@ start_idb() {
   trap 'kill "$idb_pid" 2>/dev/null || true' EXIT
 }
 hid() { idb --companion "localhost:$IDB_PORT" ui "$@" --udid "$UDID"; }
+# One idb command per line, or `tap-label <text>`: a tap on the element whose accessibility label has that text.
+hid_commands() {
+  local verb rest center
+  while read -r verb rest; do
+    if [ "$verb" = tap-label ]; then
+      if center=$(hid describe-all < /dev/null | python3 -I "$ROOT/scripts/spike/idb-label-center.py" "$rest"); then hid tap $center < /dev/null; fi
+    else
+      hid "$verb" $rest < /dev/null
+    fi || echo "idb failed on '$verb $rest', see $OUT/idb.log" >&2
+  done
+}
+# The simulator counts as having a hardware keyboard, which keeps the software one away; this brings it up all the same.
+software_keyboard() {
+  xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences AutomaticMinimizationEnabled -bool "$1"
+  # A new simulator's first keyboard is a tip about sliding over the letters.
+  xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
+}
 
 # Answers the host's marker files while it runs: screenshots for shot-*, taps and typing for `touch`.
 react() {
   local marker
-  for marker in "$results"/shot-* "$results"/touch "$results"/appearance "$results"/burst "$results"/burst-stop "$results"/burst-shrink "$results"/burst-shrink-stop; do
+  for marker in "$results"/shot-* "$results"/touch "$results"/appearance "$results"/burst "$results"/burst-stop "$results"/burst-shrink "$results"/burst-shrink-stop "$results"/hid; do
     [ -e "$marker" ] || continue
     case "$(basename "$marker")" in
       appearance) xcrun simctl ui "$UDID" appearance "$(cat "$marker")" ;;
@@ -76,6 +97,7 @@ react() {
       touch)
         read -r bx by fx fy < "$marker"
         hid tap "$bx" "$by" && sleep 1 && hid tap "$fx" "$fy" && sleep 2 && hid text hello || echo "idb failed, see $OUT/idb.log" >&2 ;;
+      hid) hid_commands < "$marker" ;;
       *) sleep 0.5; xcrun simctl io "$UDID" screenshot "$OUT/$mode$suffix-$(basename "$marker").png" >/dev/null 2>&1 ;;
     esac
     rm -f "$marker"
@@ -87,7 +109,10 @@ run_host() {
   local mode=$1; shift
   rm -rf "$results"
   # A host that died mid-build leaves the crash marker, which pauses previews at the next launch: start each run clean.
-  rm -f "$data/Library/Application Support/Previews/build-in-progress"
+  local crashed="$data/Library/Application Support/Previews/build-in-progress"
+  rm -f "$crashed"
+  # The first state it takes is the one after a crash.
+  if [ "$mode" = screens ]; then mkdir -p "$(dirname "$crashed")"; : > "$crashed"; fi
   xcrun simctl terminate "$UDID" "$HOST_BUNDLE" >/dev/null 2>&1 || true
   local pid
   pid=$(xcrun simctl launch "$UDID" "$HOST_BUNDLE" -preview-e2e "$mode" "$@" | awk '{print $NF}')
@@ -120,7 +145,10 @@ finish() {
 }
 
 if [ "$mode" != builds ]; then
-  [ "$mode$suffix" != inline-embedded ] || start_idb
+  case "$mode$suffix" in
+    inline-embedded) start_idb ;;
+    pane-embedded|screens-embedded) start_idb; software_keyboard false; trap 'kill "$idb_pid" 2>/dev/null || true; software_keyboard true || true' EXIT ;;
+  esac
   if [ "$mode$suffix" = relaunch-embedded ]; then
     # The blank gap as pixels show it; scripts/spike/preview-gap.py measures it.
     xcrun simctl io "$UDID" recordVideo --codec h264 --force "$OUT/relaunch.mp4" >/dev/null 2>&1 & recorder=$!

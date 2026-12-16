@@ -29,6 +29,7 @@ final class PreviewE2EHarness {
     /// `--pane`: whether the editor's preview pane is wanted open; the scenario closes it.
     var paneWanted: Bool?
     var agentSheetWanted: Bool?
+    var notesSheetWanted: Bool?
     /// The editor's model, so the scenario can type into it.
     var paneModel: ProjectEditorModel?
     /// The editor's preview driver, so the scenario can read what the pane shows and use its controls.

@@ -13,6 +13,7 @@ import SwiftUI
 ///   arbitration  Run and a tests build while a preview build runs: they wait for it, the pane gives way, no preview replaces the app
 ///   session    the editor and a scripted agent drive the pane: typing, files, pause and two agent turns; then the host
 ///              dies in the middle of a preview build, and `session-resume` is the next launch
+///   screens    every state of the pane, one screenshot each
 ///   relaunch   20 edit → build → relaunch cycles in the pane
 ///   stress     100 builds of half-typed sources in this process
 ///   timing     a warm-up, then 5 timed edits
@@ -25,11 +26,11 @@ struct PreviewE2E {
     static let file = "Gallery.swift"
 
     enum Mode: String {
-        case builds, inline, pane, arbitration, relaunch, stress, timing, session
+        case builds, inline, pane, arbitration, relaunch, stress, timing, session, screens
         case sessionResume = "session-resume"
 
         /// Runs on the app's own project screen rather than the harness's.
-        var showsEditor: Bool { [.pane, .arbitration, .session, .sessionResume].contains(self) }
+        var showsEditor: Bool { [.pane, .arbitration, .session, .sessionResume, .screens].contains(self) }
     }
 
     let mode: Mode
@@ -57,6 +58,7 @@ struct PreviewE2E {
             case .stress: try await runStress()
             case .timing: try await runTiming(launcher)
             case .session: try await runSession(launcher)
+            case .screens: try await runScreens(launcher)
             case .sessionResume: try await resumeSession(launcher)
             }
         } catch {

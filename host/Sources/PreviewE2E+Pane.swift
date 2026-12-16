@@ -23,10 +23,11 @@ struct PanePreviewScenario: ScriptedScenario {
     var opensPreview: Bool { true }
     var previewWanted: Bool? { PreviewE2E.current?.harness.paneWanted }
     var agentSheetWanted: Bool? { PreviewE2E.current?.harness.agentSheetWanted }
+    var notesSheetWanted: Bool? { PreviewE2E.current?.harness.notesSheetWanted }
 
     /// The sample's Gallery.swift is open, so its previews are the pane's.
     func drive(_ model: ProjectEditorModel, showStatus: @escaping () -> Void) async {
-        model.select(PreviewE2E.file)
+        model.select(model.project.fileOrder.contains(PreviewE2E.file) ? PreviewE2E.file : model.project.fileOrder.last ?? "")
         PreviewE2E.current?.harness.paneModel = model
     }
 
@@ -111,6 +112,7 @@ extension PreviewE2E {
         await checkAppearance(name(startsInSheet), "dark")
         await shoot("shot-\(name(startsInSheet))-\(isPad ? "ipad" : "iphone")")
 
+        let sizeAtStart = containerSize()
         if startsInSheet { await probeKeyboard(launcher, frame: frameInWindow, guestView: guestView, check: check) }
 
         // There and back: the guest is the same one, and still fills and follows the host.
@@ -126,7 +128,10 @@ extension PreviewE2E {
         let back = await Self.wait(20) { guestView() != nil && isInSheet() == startsInSheet }
         check("it comes back to the \(name(startsInSheet))", back, "in a sheet: \(isInSheet())")
         check("coming back keeps the same running guest", launcher.guestController === guest && launcher.previewProjectID == workspace.projectID, "")
-        check("note: the sheet's height after the round trip", true, containerSize().map(Self.text) ?? "-")
+        // A sheet is laid out at its full height first, then comes up at its own.
+        let isSameSize = await Self.wait(10) { containerSize().map(Self.text) == sizeAtStart.map(Self.text) }
+        check("it comes back at the size it had", isSameSize,
+              "\(containerSize().map(Self.text) ?? "-"), was \(sizeAtStart.map(Self.text) ?? "-")")
         await checkSize("\(name(startsInSheet)) again")
         await checkAppearance("\(name(startsInSheet)) again", "dark")
 
@@ -207,6 +212,10 @@ extension PreviewE2E {
             model.textChanged(good, in: Self.file)
             await settled()
             check("a good refresh brings the preview back", await Self.wait(60) { guestView() != nil && launcher.previewProjectID == workspace.projectID }, "")
+        }
+
+        if let model = harness.paneModel, let driver = harness.paneDriver {
+            await checkPaneUI(PaneScreen(launcher: launcher, model: model, driver: driver), inSheet: startsInSheet, check: check)
         }
 
         // Run with the pane open: the app takes the screen and the pane gives way. Back to the editor must leave the app
