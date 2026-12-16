@@ -82,7 +82,10 @@ react() {
   for marker in "$results"/shot-* "$results"/touch "$results"/appearance "$results"/burst "$results"/burst-stop "$results"/burst-shrink "$results"/burst-shrink-stop "$results"/hid; do
     [ -e "$marker" ] || continue
     case "$(basename "$marker")" in
-      appearance) xcrun simctl ui "$UDID" appearance "$(cat "$marker")" ;;
+      # Taken first: the host can ask for the next one as soon as it sees this one.
+      appearance)
+        local style; style=$(cat "$marker"); rm -f "$marker"
+        xcrun simctl ui "$UDID" appearance "$style" ;;
       # --pane records the screen across a relaunch; the marker holds the pane's frame in points (x y w h window-width).
       burst)
         cp "$marker" "$OUT/pane-burst.region"

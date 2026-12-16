@@ -42,10 +42,31 @@ extension PreviewE2E {
             return editor.convert(editor.caretRect(for: range.end), to: nil)
         }
 
-        private static func find<V: UIView>(_ type: V.Type, in view: UIView) -> V? {
+        var presentedCount: Int {
+            sequence(first: window?.rootViewController, next: { $0?.presentedViewController }).prefix { $0 != nil }.count - 1
+        }
+        var presented: UIView? { window?.rootViewController?.presentedViewController?.viewIfLoaded }
+
+        static func firstResponder(in view: UIView) -> UIView? {
+            view.isFirstResponder ? view : view.subviews.lazy.compactMap(firstResponder).first
+        }
+
+        // idb lists neither a bar's buttons nor a field's placeholder, so these are found from inside.
+        private var barItems: [UIBarButtonItem] {
+            window.flatMap { Self.find(UINavigationBar.self, in: $0) }?.topItem?.trailingItemGroups.flatMap(\.barButtonItems) ?? []
+        }
+        var toolbarLabels: [String] { barItems.map { $0.accessibilityLabel ?? $0.title ?? "?" } }
+        func toolbarButton(_ label: String) -> CGRect? {
+            guard let window else { return nil }
+            return barItems.first { $0.accessibilityLabel == label || $0.title == label }?.frame(in: window)
+        }
+
+        static func find<V: UIView>(_ type: V.Type, in view: UIView) -> V? {
             (view as? V) ?? view.subviews.lazy.compactMap { find(type, in: $0) }.first
         }
     }
+
+    private static func tap(_ frame: CGRect) -> String { "tap \(Int(frame.midX)) \(Int(frame.midY))" }
 
     /// Has the script run these idb commands, or `tap-label <text>`: a tap on the first element whose label has the text.
     private func hid(_ commands: String...) async {
@@ -58,6 +79,7 @@ extension PreviewE2E {
     func checkPaneUI(_ screen: PaneScreen, inSheet: Bool, check: Checker) async {
         guard screen.launcher.runtime.kind == .embedded else { return }
         await checkErrorNavigation(screen, inSheet: inSheet, check: check)
+        await checkResizedUnderAgent(screen, check: check)
         guard inSheet else { return }
         await checkTyping(screen, check: check)
         await checkMakesWay(screen, check: check)
@@ -114,8 +136,8 @@ extension PreviewE2E {
         defer { NotificationCenter.default.removeObserver(token) }
         await hid("tap \(Int(window.bounds.midX)) \(Int(sheetTop - 40))")
         check("typing: a tap in the editor above the sheet brings up the keyboard", keyboardTop != nil && editor.isEditing,
-              "keyboard from \(keyboardTop.map { "\(Int($0))" } ?? "nowhere")")
-        guard let keyboardTop else { return }
+              "keyboard from \(keyboardTop.map { "\(Int($0))" } ?? "nowhere"), editing \(editor.isEditing), same editor \(screen.editor === editor), sheet \(Int(sheetTop)) → \(screen.sheetTop.map { "\(Int($0))" } ?? "-"), hit \(window.hitTest(CGPoint(x: window.bounds.midX, y: sheetTop - 40), with: nil).map { "\(type(of: $0))" } ?? "-")")
+        guard let keyboardTop else { return await shoot("shot-typing-failed") }
         func look(_ label: String) {
             let top = screen.sheetTop ?? 0, editorTop = editor.convert(editor.bounds, to: nil).minY
             let visible = screen.preview.map { max(0, min($0.maxY, keyboardTop) - $0.minY) } ?? 0
@@ -164,7 +186,7 @@ extension PreviewE2E {
         let large = screen.sheetTop ?? 0
         check("another sheet: the preview's sheet is at its large size first", large < medium - 100, "top \(Int(large)), medium \(Int(medium))")
 
-        for (name, setWanted) in [("the agent's", { harness.agentSheetWanted = $0 }), ("the Notes", { harness.notesSheetWanted = $0 })] as [(String, (Bool) -> Void)] {
+        for (name, setsAgent, setWanted) in [("the agent's", true, { harness.agentSheetWanted = $0 }), ("the Notes", false, { harness.notesSheetWanted = $0 })] as [(String, Bool, (Bool) -> Void)] {
             let guest = screen.launcher.guestController, launches = screen.launcher.previewLaunchCount
             setWanted(true)
             check("\(name) sheet: the preview's sheet makes way", await Self.wait(10) { screen.container == nil }, "")
@@ -172,6 +194,7 @@ extension PreviewE2E {
             await shoot("shot-over-\(name == "the Notes" ? "notes" : "agent")")
             let presented = screen.window?.rootViewController.map { root in sequence(first: root, next: \.presentedViewController).contains { $0 !== root } } ?? false
             check("\(name) sheet: it is up, and the preview is kept", presented && screen.driver.isOpen, "a sheet \(presented), open \(screen.driver.isOpen)")
+            if setsAgent { await checkTypingInChat(screen, check: check) }
             setWanted(false)
             check("\(name) sheet: the preview's sheet comes back", await Self.wait(15) { screen.container != nil }, "open \(screen.driver.isOpen)")
             try? await Task.sleep(for: Self.transition)
@@ -184,12 +207,69 @@ extension PreviewE2E {
                   && screen.launcher.previewLaunchCount == launches, "\(screen.launcher.previewLaunchCount - launches) launches")
         }
         await shoot("shot-returned")
+        await checkToggleOverAgent(screen, check: check)
 
         // As the checks that follow expect it: medium, unpaused, on the first preview.
         if let top = screen.sheetTop { await hid("swipe \(Int(window.bounds.midX)) \(Int(top + 8)) \(Int(window.bounds.midX)) \(Int(medium)) --duration 0.6") }
         screen.driver.resume()
         screen.model.textChanged(before, in: Self.file)
         _ = await settle(screen)
+    }
+
+    /// The keyboard is the chat's: a large preview that made way for the chat must not put it away.
+    private func checkTypingInChat(_ screen: PaneScreen, check: Checker) async {
+        guard let composer = screen.presented.flatMap({ PaneScreen.find(UITextView.self, in: $0) }) else {
+            return check("the agent's sheet: its chat field is there", false, "")
+        }
+        await hid(Self.tap(composer.convert(composer.bounds, to: nil)))
+        await hid("text hello")
+        func typed() -> String? {
+            (screen.presented.flatMap(PaneScreen.firstResponder) as? UITextInput).flatMap { input in
+                input.textRange(from: input.beginningOfDocument, to: input.endOfDocument).flatMap(input.text(in:))
+            }
+        }
+        // The last keys can land after idb returns.
+        let isTyped = await Self.wait(5) { typed()?.lowercased().contains("hello") == true }
+        check("the agent's sheet: its chat takes typing over a large preview", isTyped, "typed \(typed() ?? "nothing, no field has the keyboard")")
+        await shoot("shot-agent-typing")
+        screen.presented.flatMap(PaneScreen.firstResponder)?.resignFirstResponder()
+    }
+
+    /// The toolbar can be tapped over the agent's medium sheet.
+    private func checkToggleOverAgent(_ screen: PaneScreen, check: Checker) async {
+        harness.agentSheetWanted = true
+        _ = await Self.wait(10) { screen.container == nil }
+        try? await Task.sleep(for: Self.transition)
+        guard let button = screen.toolbarButton("Show Preview") else {
+            return check("the agent's sheet: Show Preview is in the toolbar", false, "\(screen.toolbarLabels)")
+        }
+        await hid(Self.tap(button))
+        check("the agent's sheet: Show Preview brings the preview up in its place", await Self.wait(10) { screen.container != nil }, "open \(screen.driver.isOpen)")
+        harness.agentSheetWanted = false
+        try? await Task.sleep(for: Self.transition)
+        check("the agent's sheet: and it stays", screen.container != nil, "")
+    }
+
+    /// The window narrows and widens again while the agent's sheet is up, all inside the wait for that sheet.
+    private func checkResizedUnderAgent(_ screen: PaneScreen, check: Checker) async {
+        let own = harness.sizeClass
+        harness.sizeClass = .regular
+        try? await Task.sleep(for: Self.transition)
+        harness.agentSheetWanted = true
+        try? await Task.sleep(for: Self.transition)
+        harness.sizeClass = .compact
+        try? await Task.sleep(for: .seconds(1))
+        harness.sizeClass = .regular
+        // Past the end of any wait that the narrow window started.
+        try? await Task.sleep(for: PreviewPlacement.pauseLength * 250)
+        check("resized under the agent's sheet: the preview is in its column", screen.container != nil, "open \(screen.driver.isOpen)")
+        harness.agentSheetWanted = false
+        try? await Task.sleep(for: Self.transition)
+        harness.sizeClass = own
+        check("resized back: the preview is there", await Self.wait(3) { screen.container != nil }, "")
+        try? await Task.sleep(for: Self.transition)
+        let sheets = screen.presentedCount, wanted = own == .compact ? 1 : 0
+        check("resized back: nothing else is up", sheets == wanted, "\(sheets) presented, wanted \(wanted)")
     }
 }
 #endif
