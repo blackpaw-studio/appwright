@@ -46,6 +46,13 @@ final class AgentChatSession {
     let chat: AgentChat
     /// Files handed to this chat from outside it (the run bar's screenshot), waiting for the composer to take them.
     let incoming = IncomingAttachments()
+    /// The unsent message (text and chips). It lives here, not in the sheet, so closing the sheet or opening the
+    /// preview keeps it. `newChat()` and a send clear it; it isn't saved across a relaunch.
+    let composer = AttachmentComposer.initial()
+    var draftText: String {
+        get { composer.store.text }
+        set { composer.store.text = newValue }
+    }
     private(set) var stream = AgentStreamText()
     /// A request is in flight, from the moment `send` accepts it until its run files are written.
     private(set) var isRunning = false
@@ -501,7 +508,14 @@ final class AgentChatSession {
         }
         lastError = nil
         resetTransientState()
+        clearDraft()
         refreshChats()
+    }
+
+    /// Drops the unsent text and chips, and deletes the staged files.
+    func clearDraft() {
+        composer.discard()
+        composer.store.text = ""
     }
 
     /// Makes an archived chat the current one, keeping the current chat in the list. Ignored while a request runs or

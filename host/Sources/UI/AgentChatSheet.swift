@@ -22,8 +22,8 @@ struct AgentChatSheet: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(RuntimeServices.self) private var runtime
-    @State private var draft = ""
-    @State private var attachments = AttachmentComposer.initial()
+    private var draft: String { session.draftText }
+    private var attachments: AttachmentComposer { session.composer }
     @FocusState private var isFieldFocused: Bool
     /// `-ui-demo agent-newchat-confirm` opens with the New Chat confirmation showing.
     @State private var confirmation: Confirmation? = DebugLaunch.contains("agent-newchat-confirm") ? .newChat : nil
@@ -113,7 +113,6 @@ struct AgentChatSheet: View {
         .onChange(of: attachments.draft) { _, draft in env.scenario?.composerChanged(draft) }
         .onDisappear {
             session.sheetVisibilityChanged(false)
-            attachments.discard()
         }
         .onChange(of: session.pendingAsk?.toolUseID) { session.syncAnswerDraft() }
         .onChange(of: session.returnedDraft, initial: true) { takeReturnedDraft() }
@@ -288,7 +287,7 @@ struct AgentChatSheet: View {
                 AttachmentPaperclip(composer: attachments)
                     .disabled(session.isRunning || session.unusableReason != nil)
             }
-            TextField(placeholder, text: $draft, axis: .vertical)
+            TextField(placeholder, text: $session.draftText, axis: .vertical)
                 .focused($isFieldFocused)
                 .lineLimit(1...5)
                 .padding(.vertical, 11)
@@ -338,19 +337,19 @@ struct AgentChatSheet: View {
         // A refused send (full project, no key) keeps the text and the chips so nothing the user wrote is lost.
         guard session.send(trimmedDraft, staged: attachments.readyFiles) else { return }
         attachments.sent()
-        draft = ""
+        session.draftText = ""
     }
 
     /// Queues the text for the running request. A refused one stays in the field.
     private func steer() {
         guard session.steer(trimmedDraft) else { return }
-        draft = ""
+        session.draftText = ""
     }
 
     /// Steering text a cancelled or failed request handed back lands in the field, ahead of anything typed since.
     private func takeReturnedDraft() {
         guard let text = session.takeReturnedDraft() else { return }
-        draft = [text, trimmedDraft].filter { !$0.isEmpty }.joined(separator: "\n\n")
+        session.draftText = [text, trimmedDraft].filter { !$0.isEmpty }.joined(separator: "\n\n")
         isFieldFocused = true
     }
 

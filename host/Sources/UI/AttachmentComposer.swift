@@ -64,13 +64,20 @@ struct AttachmentStager {
 /// The files being attached to the message in the composer: their chips, their staged copies, and the one-time caption.
 @MainActor @Observable
 final class AttachmentComposer {
-    private(set) var draft = AttachmentDraft()
+    /// The unsent message this composer edits. The chat session owns it, so it outlives the sheet.
+    @ObservationIgnored let store: ChatComposerDraft
+    private(set) var draft: AttachmentDraft {
+        get { store.attachments }
+        set { store.attachments = newValue }
+    }
     @ObservationIgnored let notice: any AttachmentNoticeStoring
     @ObservationIgnored private let stager: AttachmentStager
     @ObservationIgnored private var photoCount = 0
 
-    init(notice: any AttachmentNoticeStoring = UserDefaultsAttachmentNotice(),
+    init(store: ChatComposerDraft = ChatComposerDraft(),
+         notice: any AttachmentNoticeStoring = UserDefaultsAttachmentNotice(),
          stagingRoot: URL = FileManager.default.temporaryDirectory.appendingPathComponent("attachment-staging")) {
+        self.store = store
         self.notice = notice
         stager = AttachmentStager(directory: stagingRoot.appendingPathComponent(UUID().uuidString))
     }
@@ -128,7 +135,8 @@ final class AttachmentComposer {
         discard()
     }
 
-    /// The composer is closing, or a send finished: drops every chip and deletes the staging folder.
+    /// A send finished or the chat was cleared: drops every chip and deletes the staging folder. Closing the sheet
+    /// doesn't call this; the draft stays on the session.
     func discard() {
         draft = AttachmentDraft()
         try? FileManager.default.removeItem(at: stager.directory)
