@@ -23,7 +23,7 @@ extension PreviewE2E {
     }
 
     /// Polls until `condition` holds; false after `seconds`.
-    private static func wait(_ seconds: Double = 10, every interval: Duration = .milliseconds(50), until condition: @MainActor () -> Bool) async -> Bool {
+    static func wait(_ seconds: Double = 10, every interval: Duration = .milliseconds(50), until condition: @MainActor () -> Bool) async -> Bool {
         let deadline = ContinuousClock.now + .seconds(seconds)
         while ContinuousClock.now < deadline {
             if condition() { return true }
@@ -33,23 +33,23 @@ extension PreviewE2E {
     }
 
     /// What the guest printed so far (embedded runtime only: the stub runs no guest code).
-    private static func guestLog(_ launcher: GuestLauncher) -> String {
+    static func guestLog(_ launcher: GuestLauncher) -> String {
         guard let directory = launcher.captureDirectory else { return "" }
         return (try? String(contentsOf: directory.appendingPathComponent(GuestCaptureLocation.logFileName), encoding: .utf8)) ?? ""
     }
 
-    private func mark(_ name: String, _ text: String = "") {
+    func mark(_ name: String, _ text: String = "") {
         try? text.write(to: output.appendingPathComponent(name), atomically: true, encoding: .utf8)
     }
 
     /// Has the script screenshot the screen as it is now: it removes the marker once it has.
-    private func shoot(_ name: String) async {
+    func shoot(_ name: String) async {
         mark(name)
         let marker = output.appendingPathComponent(name).path
         _ = await Self.wait(15) { !FileManager.default.fileExists(atPath: marker) }
     }
 
-    private static func text(_ size: CGSize) -> String { "\(Int(size.width.rounded()))x\(Int(size.height.rounded()))" }
+    static func text(_ size: CGSize) -> String { "\(Int(size.width.rounded()))x\(Int(size.height.rounded()))" }
 
     // MARK: inline
 

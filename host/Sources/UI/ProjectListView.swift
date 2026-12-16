@@ -72,6 +72,8 @@ protocol ScriptedScenario {
     var importDemo: ImportDemo? { get }
     /// What's New screenshot scenes: the entries to show, and whether the launch sheet opens (screenshot scenes only).
     var whatsNewDemo: (entries: [WhatsNew.Entry], opensSheet: Bool)? { get }
+    /// Open the project's preview pane on launch (the preview pane e2e).
+    var opensPreview: Bool { get }
 }
 
 extension ScriptedScenario {
@@ -89,6 +91,7 @@ extension ScriptedScenario {
     var opensRunningProject: Bool { false }
     var opensCrashLog: Bool { false }
     var opensAssets: Bool { false }
+    var opensPreview: Bool { false }
     var minimumOSLabelOverride: String? { nil }
     var opensNetworkAccess: Bool { false }
     var opensNotes: Bool { false }

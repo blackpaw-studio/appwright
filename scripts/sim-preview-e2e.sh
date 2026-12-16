@@ -6,6 +6,8 @@
 #             and screenshots it.
 #   --inline     hosts a preview in a pane and a sheet, resizes them, and checks a normal Run still gets the cover. With
 #                --embedded it also taps and types into the guest with idb.
+#   --pane       the real ProjectView's preview pane: the guest fills it, survives pane -> sheet -> pane (the host's width class
+#                is forced), and follows dark mode afterwards. Needs --embedded; run it on an iPhone and an iPad simulator.
 #   --relaunch   20 edit -> build -> relaunch cycles
 #   --stress     100 (STRESS_BUILDS) builds of half-typed sources in one host process
 #   --timing     a warm-up, then 5 timed edits
@@ -24,7 +26,7 @@ GUEST_SECONDS=${GUEST_SECONDS:-6}
 mode=builds; host_args=(); suffix=""
 for arg in "$@"; do
   case "$arg" in
-    --inline|--relaunch|--stress|--timing) mode=${arg#--} ;;
+    --inline|--pane|--relaunch|--stress|--timing) mode=${arg#--} ;;
     --embedded) host_args+=(-embedded-runtime); suffix=-embedded ;;
     *) echo "unknown arg $arg" >&2; exit 2 ;;
   esac

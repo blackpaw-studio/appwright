@@ -9,6 +9,7 @@ import SwiftUI
 ///
 ///   builds     an app build, then a preview build of every `#Preview` in Gallery.swift
 ///   inline     hosts a preview in a pane and in a sheet, resizes both, and checks a normal Run still gets the cover
+///   pane       the real ProjectView's preview pane: it fills, survives pane → sheet → pane, follows dark mode
 ///   relaunch   20 edit → build → relaunch cycles in the pane
 ///   stress     100 builds of half-typed sources in this process
 ///   timing     a warm-up, then 5 timed edits
@@ -20,7 +21,7 @@ struct PreviewE2E {
     static let projectName = "Previews E2E"
     static let file = "Gallery.swift"
 
-    enum Mode: String { case builds, inline, relaunch, stress, timing }
+    enum Mode: String { case builds, inline, pane, relaunch, stress, timing }
 
     let mode: Mode
     let harness = PreviewE2EHarness()
@@ -41,6 +42,7 @@ struct PreviewE2E {
             switch mode {
             case .builds: try await runBuilds()
             case .inline: try await runInline(launcher)
+            case .pane: try await runPane(launcher)
             case .relaunch: try await runRelaunch(launcher)
             case .stress: try await runStress()
             case .timing: try await runTiming(launcher)
@@ -145,7 +147,13 @@ struct PreviewE2EView: View {
     @Environment(RuntimeServices.self) private var runtime
 
     var body: some View {
-        PreviewE2EHarnessView(harness: scenario.harness, launcher: runtime.launcher)
+        Group {
+            if scenario.mode == .pane {
+                PreviewE2EPaneHost(harness: scenario.harness)
+            } else {
+                PreviewE2EHarnessView(harness: scenario.harness, launcher: runtime.launcher)
+            }
+        }
             // Not `.task`: the guest cover covers this screen, which cancels a task and starts it again when the cover
             // goes, and two copies of the scenario would then run against one launcher.
             .onAppear {

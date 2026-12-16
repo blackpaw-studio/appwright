@@ -19,6 +19,11 @@ final class PreviewE2EHarness {
     }
 
     var host = Host.none
+    /// `--pane`: the real editor, and the width class its screen is forced to (nil: the device's own), which moves the
+    /// preview between the inspector column and the sheet.
+    var paneEnvironment: EditorEnvironment?
+    var paneProjectID: UUID?
+    var sizeClass: UserInterfaceSizeClass?
     var paneSize = CGSize(width: 300, height: 380)
     var detent = PresentationDetent.medium
 }

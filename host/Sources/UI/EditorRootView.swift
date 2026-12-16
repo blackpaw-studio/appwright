@@ -158,6 +158,10 @@ extension EditorEnvironment {
             return EditorEnvironment(router: router, runLinks: runLinks, store: store, builder: model, session: session, documents: documents,
                                      scenario: screenshotE2E, agentSettings: AgentSettings.demo(key: "dummy"), agent: agent)
         }
+        if let pane = PanePreviewScenario.fromLaunchArguments(arguments) {
+            return EditorEnvironment(router: router, runLinks: runLinks, store: store, builder: model, session: session, documents: documents,
+                                     scenario: pane, agentSettings: AgentSettings.demo(key: "dummy"), agent: agent)
+        }
         if let templateE2E = TemplateE2EScenario.fromLaunchArguments(arguments, store: store, documents: documents, model: model) {
             return EditorEnvironment(router: router, runLinks: runLinks, store: store, builder: model, session: session, documents: documents,
                                      scenario: templateE2E, agentSettings: agentSettings, agent: agent)
