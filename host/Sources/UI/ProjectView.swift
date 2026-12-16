@@ -27,7 +27,15 @@ struct ProjectView: View {
     let env: EditorEnvironment
     let chat: AgentChatSession
 
-    @State private var isShowingAgent: Bool
+    /// Open with the agent chat sheet (New with Agent): it comes up once UIKit has let go of the sheet the push began under.
+    private let presentsAgent: Bool
+    @State private var isShowingAgent = false
+    /// Whether the agent sheet is presented. `isShowingAgent` alone can't say: iOS drops a sheet that starts while another
+    /// is still going down and leaves the flag `true`, which the toolbar button must not take for an open sheet.
+    @State private var agentSheet = SheetPresence()
+    /// A presentation of the agent sheet is waiting for UIKit; asking again joins it instead of starting the wait over.
+    @State private var isAgentPresentationPending = false
+    @State private var didPresentInitialAgent = false
     @State private var agentDetent: PresentationDetent = .medium
 
     @Environment(\.scenePhase) private var scenePhase
@@ -61,7 +69,7 @@ struct ProjectView: View {
         _model = State(initialValue: model)
         self.env = env
         self.chat = chat
-        _isShowingAgent = State(initialValue: presentsAgent)
+        self.presentsAgent = presentsAgent
     }
 
     /// A request runs or the agent waits for answers: the editor and file changes stay locked.
@@ -91,6 +99,11 @@ struct ProjectView: View {
             .onChange(of: scenePhase) { _, phase in if phase != .active { model.flush() } }
             .modifier(ScenarioPresentations(scenario: env.scenario, preview: $isShowingPreview, agent: $isShowingAgent, notes: $isShowingNotes))
             .onChange(of: env.router.request) { _, request in showAgentIfRequested(request) }
+            .task {
+                guard presentsAgent, !didPresentInitialAgent else { return }
+                didPresentInitialAgent = true
+                presentAgent()
+            }
             .onAppear {
                 env.builder.flushPendingEdits = { model.flush() }
                 chat.editor = model
@@ -189,6 +202,7 @@ struct ProjectView: View {
             }
             .sheet(isPresented: $isShowingAgent) {
                 AgentChatSheet(session: chat, env: env)
+                    .background(SheetPresenceReader(presence: agentSheet))
                     .presentationDetents([.medium, .large], selection: $agentDetent)
                     .presentationBackgroundInteraction(.enabled(upThrough: .medium))
             }
@@ -217,8 +231,25 @@ struct ProjectView: View {
     /// A link, a notification tap, or a request waiting for the app to be open on the sheet asked for this project's agent.
     private func showAgentIfRequested(_ request: AgentDeepLinkRouter.Request?) {
         guard let request, request.projectID == model.project.id else { return }
-        isShowingAgent = true
+        presentAgent()
         env.router.consume(request)
+    }
+
+    /// Brings the agent sheet up once UIKit has nothing presented, and again if it holds a `true` whose sheet iOS dropped.
+    /// The preview's own sheet is no reason to wait: it makes way for the agent's by design.
+    private func presentAgent() {
+        guard !isAgentPresentationPending, !(isShowingAgent && agentSheet.isPresented) else { return }
+        isAgentPresentationPending = true
+        Task {
+            defer { isAgentPresentationPending = false }
+            if isShowingAgent {
+                isShowingAgent = false
+                // A flag set false and true in one go changes nothing: the sheet needs the false to be seen.
+                await PresentationIdle.pause()
+            }
+            if !(isCompact && previewPresentation.isPresented) { await UIKitPresentations.waitUntilIdle() }
+            isShowingAgent = true
+        }
     }
 
     // MARK: Pieces
@@ -312,7 +343,7 @@ struct ProjectView: View {
             ToolbarItem(placement: .topBarTrailing) { PreviewToggle(isOn: previewPresentation.isPresented, toggle: togglePreview) }
         }
         ToolbarItem(placement: .topBarTrailing) {
-            AgentToolbarButton(isRunning: chat.isRunning && chat.pendingAsk == nil, isAsking: chat.pendingAsk != nil) { isShowingAgent = true }
+            AgentToolbarButton(isRunning: chat.isRunning && chat.pendingAsk == nil, isAsking: chat.pendingAsk != nil) { presentAgent() }
         }
         ToolbarItem(placement: .topBarTrailing) {
             RunStopButton(isBuilding: model.isBuilding, isAppRunning: isAppRunning, canRun: canRun,

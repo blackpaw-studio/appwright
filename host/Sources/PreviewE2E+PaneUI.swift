@@ -214,6 +214,7 @@ extension PreviewE2E {
         screen.driver.resume()
         screen.model.textChanged(before, in: Self.file)
         _ = await settle(screen)
+        await checkAgentButtonOverPreview(screen, check: check)
     }
 
     /// The keyboard is the chat's: a large preview that made way for the chat must not put it away.
@@ -250,6 +251,28 @@ extension PreviewE2E {
         check("the agent's sheet: and it stays", screen.container != nil, "")
     }
 
+    /// The toolbar's own Agent button, tapped twice in a row over the preview's medium sheet (a compact window hosts the pane
+    /// as a sheet): the agent's sheet is up at once, not after the wait for what is presented. Unlike `agentSheetWanted`,
+    /// this goes through the button's own path.
+    private func checkAgentButtonOverPreview(_ screen: PaneScreen, check: Checker) async {
+        guard screen.container != nil, let label = screen.toolbarLabels.first(where: { $0.hasPrefix("Agent") }),
+              let button = screen.toolbarButton(label) else {
+            return check("the Agent button over the preview: it is in the toolbar", false, "\(screen.toolbarLabels), pane \(screen.container != nil)")
+        }
+        await hid(Self.tap(button), Self.tap(button))
+        // `hid` has waited `transition` (two seconds); the sheet of the pane must be gone by then, not five seconds on.
+        check("the Agent button over the preview: the preview's sheet makes way", screen.container == nil, "")
+        await shoot("shot-agent-button")
+        check("the Agent button over the preview: the agent's sheet is up", screen.presentedCount >= 1 && screen.container == nil,
+              "\(screen.presentedCount) presented")
+        // Closes the agent's sheet the way the other checks do; the flag has to be seen true before it is false.
+        harness.agentSheetWanted = true
+        try? await Task.sleep(for: .milliseconds(300))
+        harness.agentSheetWanted = false
+        check("the Agent button over the preview: the preview comes back", await Self.wait(15) { screen.container != nil }, "")
+        try? await Task.sleep(for: Self.transition)
+    }
+
     /// The window narrows and widens again while the agent's sheet is up, all inside the wait for that sheet.
     private func checkResizedUnderAgent(_ screen: PaneScreen, check: Checker) async {
         let own = harness.sizeClass
@@ -261,7 +284,7 @@ extension PreviewE2E {
         try? await Task.sleep(for: .seconds(1))
         harness.sizeClass = .regular
         // Past the end of any wait that the narrow window started.
-        try? await Task.sleep(for: PreviewPlacement.pauseLength * 250)
+        try? await Task.sleep(for: PresentationIdle.pauseLength * 250)
         check("resized under the agent's sheet: the preview is in its column", screen.container != nil, "open \(screen.driver.isOpen)")
         harness.agentSheetWanted = false
         try? await Task.sleep(for: Self.transition)
