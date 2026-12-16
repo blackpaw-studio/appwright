@@ -74,6 +74,15 @@ import Foundation
         #expect(builds(flow(build: 55)) == [55])
     }
 
+    @Test func aPersonWhoSawBuild53GetsTheLivePreviewsEntryOnBuild56() {
+        let defaults = UserDefaults(suiteName: "whatsnew-56-\(UUID().uuidString)")!
+        defaults.set(true, forKey: WelcomeFlow.completedKey)
+        defaults.set(53, forKey: WhatsNewFlow.lastSeenKey)
+        let pending = WhatsNewFlow(entries: WhatsNew.entries, currentBuild: 56, storage: defaults).pending()
+        #expect(pending.map(\.build) == [56])
+        #expect(pending.first?.features.map(\.title) == ["Live Previews"])
+    }
+
     @Test func theShippedEntriesFollowTheRules() {
         let all = WhatsNew.entries
         #expect(all.allSatisfy { (1...4).contains($0.features.count) })

@@ -37,6 +37,10 @@ public enum WhatsNew {
 
     /// Hand-written entries, newest first, 1–4 features each. A build with no entry shows nothing.
     public static let entries: [Entry] = [
+        Entry(build: 56, title: "Version 1.0 (56)", features: [
+            Feature(symbol: "eye", title: "Live Previews",
+                    detail: "See your #Preview blocks update as you type. Errors list in the preview; tap one to jump to the line. Previews pause while the agent works and refresh when it's done."),
+        ]),
         Entry(build: 53, title: "Version 1.0 (53)", features: [
             Feature(symbol: "square.stack.3d.up", title: "Several iOS SDKs",
                     detail: "Install more than one iOS SDK and choose which one new projects use."),
