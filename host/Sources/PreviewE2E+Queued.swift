@@ -37,6 +37,23 @@ extension PreviewE2E {
         check("that stop is the preview's exit", launcher.previewExit?.reason == .stopped, "\(String(describing: launcher.previewExit))")
         check("nothing of that preview is left", launcher.previewProjectID == nil && launcher.guestController == nil,
               "\(String(describing: launcher.previewProjectID))")
+
+        // What a tests launch reports about the guest it replaced: the user's app, never a preview.
+        func testsLaunch() async -> TestGuestEnd {
+            let ended = Task { await launcher.launchTests(guest: app.guest, projectID: projectID, runDirectory: app.run, filter: nil, onLaunchID: { _ in }, onStarted: {}) }
+            _ = await Self.wait(10) { launcher.runningProjectID == nil && launcher.previewProjectID == nil && stub.isRunning }
+            launcher.stop()
+            return await ended.value
+        }
+        let previewing = Task { await launcher.launchPreview(guest: preview.guest, projectID: projectID, runDirectory: preview.run) }
+        check("tests: a preview runs on the stub", await Self.wait(10) { launcher.previewProjectID == projectID && stub.isRunning }, "")
+        let overPreview = await testsLaunch()
+        check("a tests launch over a preview doesn't say it stopped the app", !overPreview.stoppedRunningApp, "\(overPreview.kind)")
+        _ = await previewing.value
+
+        await launcher.launch(guest: app.guest, projectID: projectID, runDirectory: app.run, editStartedAt: nil)
+        let overApp = await testsLaunch()
+        check("a tests launch over the user's app says it stopped it", overApp.stoppedRunningApp, "\(overApp.kind)")
     }
 }
 #endif

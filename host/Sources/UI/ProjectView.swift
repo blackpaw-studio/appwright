@@ -52,6 +52,8 @@ struct ProjectView: View {
     @State private var isShowingSigning = false
     @State private var isShowingNotifications = false
     @State private var isShowingPreview = false
+    /// This task runs again each time the screen returns from under a cover; the scenario's pane opens once.
+    @State private var didOpenScenarioPreview = false
 
     init(model: ProjectEditorModel, env: EditorEnvironment, chat: AgentChatSession, presentsAgent: Bool = false) {
         _model = State(initialValue: model)
@@ -86,6 +88,7 @@ struct ProjectView: View {
             }
             .onChange(of: scenePhase) { _, phase in if phase != .active { model.flush() } }
             .onChange(of: env.scenario?.previewWanted) { _, wanted in if let wanted { isShowingPreview = wanted } }
+            .onChange(of: env.scenario?.agentSheetWanted) { _, wanted in if let wanted { isShowingAgent = wanted } }
             .onChange(of: env.router.request) { _, request in showAgentIfRequested(request) }
             .onAppear {
                 env.builder.flushPendingEdits = { model.flush() }
@@ -114,7 +117,8 @@ struct ProjectView: View {
                 if env.scenario?.notificationsDemo != nil { isShowingNotifications = true }
                 if env.scenario?.packagesDemo != nil { packages = env.makePackagesModel(for: model) }
                 await env.scenario?.drive(model, showStatus: { isShowingStatus = true })
-                if env.scenario?.opensPreview == true {
+                if env.scenario?.opensPreview == true, !didOpenScenarioPreview {
+                    didOpenScenarioPreview = true
                     // A presentation that starts while the screen is still being pushed is dropped.
                     try? await Task.sleep(for: .seconds(1))
                     isShowingPreview = true
@@ -189,7 +193,8 @@ struct ProjectView: View {
             }
             .modifier(ExpandsForQuestions(askID: chat.pendingAsk?.toolUseID, isSheetShown: isShowingAgent, detent: $agentDetent))
             .modifier(PreviewPresentation(isPresented: $isShowingPreview, model: model, builder: env.builder,
-                                          launcher: runtime.launcher, crashMarker: runtime.previewCrashMarker))
+                                          launcher: runtime.launcher, crashMarker: runtime.previewCrashMarker,
+                                          refreshTick: env.scenario?.previewRefreshTick, isOtherSheetShown: isShowingAgent))
     }
 
     /// A link, a notification tap, or a request waiting for the app to be open on the sheet asked for this project's agent.

@@ -15,7 +15,7 @@ extension PreviewE2E {
 
     struct E2EError: Error, CustomStringConvertible { let description: String; init(_ text: String) { description = text } }
 
-    private static func built(_ outcome: BuildOutcome) throws -> (GuestPackage, URL) {
+    static func built(_ outcome: BuildOutcome) throws -> (GuestPackage, URL) {
         guard outcome.succeeded, let guest = outcome.guest, let run = outcome.runDirectoryURL else {
             throw E2EError("build \(outcome.status.rawValue): \(PreviewE2EWorkspace.detail(outcome) ?? "")")
         }
@@ -106,10 +106,7 @@ extension PreviewE2E {
         check("a preview launch stamps no last launch", stamps.ids.isEmpty, "\(stamps.ids.count) stamps")
         check("the project isn't reported as running while its preview is", launcher.runningProjectID == nil, "\(String(describing: launcher.runningProjectID))")
         check("the preview has its own state", launcher.previewProjectID == workspace.projectID, "\(String(describing: launcher.previewProjectID))")
-        // The tests launch says it stopped a running app only when the user's app ran, not for a preview.
         check("the runtime does run the preview", !isEmbedded || launcher.runtime.isRunning, "isRunning \(launcher.runtime.isRunning)")
-        check("a tests launch wouldn't claim to stop an app while only a preview runs", !launcher.testsLaunchStopsRunningApp,
-              "runtime running \(launcher.runtime.isRunning), app \(String(describing: launcher.runningProjectID))")
         check("a preview launch leaves the app's launch report alone", launcher.lastReport == nil && launcher.lastCrash == nil, "\(String(describing: launcher.lastReport?.record.outcome))")
         check("the preview slot is installed", installer.installedBundleIDs().contains(previewSlot), "\(installer.installedBundleIDs())")
         let coverCame = await Self.wait(1) { launcher.isCoverOnScreen || GuestCoverPresenter.topViewController() is GuestCoverController }

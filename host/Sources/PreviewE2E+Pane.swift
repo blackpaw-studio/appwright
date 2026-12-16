@@ -22,9 +22,14 @@ struct PanePreviewScenario: ScriptedScenario {
     let openProjectID: UUID? = nil
     var opensPreview: Bool { true }
     var previewWanted: Bool? { PreviewE2E.current?.harness.paneWanted }
+    var previewRefreshTick: Int? { PreviewE2E.current?.harness.paneRefreshTick }
+    var agentSheetWanted: Bool? { PreviewE2E.current?.harness.agentSheetWanted }
 
     /// The sample's Gallery.swift is open, so its previews are the pane's.
-    func drive(_ model: ProjectEditorModel, showStatus: @escaping () -> Void) async { model.select(PreviewE2E.file) }
+    func drive(_ model: ProjectEditorModel, showStatus: @escaping () -> Void) async {
+        model.select(PreviewE2E.file)
+        PreviewE2E.current?.harness.paneModel = model
+    }
 
     static func fromLaunchArguments(_ args: [String]) -> PanePreviewScenario? {
         PreviewE2E.fromLaunchArguments(args)?.mode == .pane ? PanePreviewScenario() : nil
@@ -132,6 +137,68 @@ extension PreviewE2E {
         let closed = await Self.wait(15) { launcher.previewProjectID == nil && launcher.guestController == nil }
         check("closing the pane stops its preview", closed, "preview \(String(describing: launcher.previewProjectID)), guest \(launcher.guestController == nil ? "gone" : "alive")")
         check("nothing runs after the pane closes", await Self.wait(15) { !launcher.runtime.isRunning }, "isRunning \(launcher.runtime.isRunning)")
+
+        // A presentation that starts while the sheet is still going down is dropped.
+        try? await Task.sleep(for: .seconds(2))
+        harness.paneWanted = true
+        let reopened = await Self.wait(90) { guestView() != nil && launcher.previewProjectID == workspace.projectID }
+        check("the pane opens again", reopened, "preview project \(String(describing: launcher.previewProjectID))")
+        guard reopened else {
+            await shoot("shot-pane-reopen-missing")
+            return write(checks)
+        }
+        // A refresh that fails leaves the last good preview running, and the pane says so in its header.
+        if let model = harness.paneModel, let builder = harness.paneEnvironment?.builder {
+            func settled() async {
+                _ = await Self.wait(5) { !builder.canBuild }
+                _ = await Self.wait(90) { builder.canBuild }
+            }
+            let running = launcher.guestController
+            let good = model.selectedText
+            model.textChanged(good + "\nlet brokenOnPurpose: Int = \"not an int\"\n", in: Self.file)
+            harness.paneRefreshTick += 1
+            await settled()
+            try? await Task.sleep(for: .seconds(1))
+            check("a failed refresh keeps the last good preview running", launcher.guestController === running && launcher.previewProjectID == workspace.projectID, "preview \(String(describing: launcher.previewProjectID))")
+            await shoot("shot-build-failed")
+            model.textChanged(good, in: Self.file)
+            harness.paneRefreshTick += 1
+            await settled()
+            check("a good refresh brings the preview back", await Self.wait(60) { guestView() != nil && launcher.previewProjectID == workspace.projectID }, "")
+        }
+
+        // Run with the pane open: the app takes the screen and the pane gives way. Back to the editor must leave the app
+        // running, not reopen the pane over it (which would stop it).
+        let (app, appRun) = try Self.built(await workspace.build(.app))
+        await launcher.launch(guest: app, projectID: workspace.projectID, runDirectory: appRun, editStartedAt: nil)
+        check("a Run with the pane open is the running app", launcher.runningProjectID == workspace.projectID, "\(String(describing: launcher.runningProjectID))")
+        check("it gets the cover", await Self.wait(30) { launcher.isCoverOnScreen })
+        check("the preview is gone", await Self.wait(15) { launcher.previewProjectID == nil }, "\(String(describing: launcher.previewProjectID))")
+        launcher.back()
+        check("Back to the editor takes the cover down", await Self.wait(30) { !launcher.isCoverOnScreen })
+        // A reopened pane would replace the app a moment later: give it the time to.
+        try? await Task.sleep(for: .seconds(3))
+        check("Back to the editor leaves the app running", launcher.runningProjectID == workspace.projectID && launcher.runtime.isRunning,
+              "running \(String(describing: launcher.runningProjectID)), runtime \(launcher.runtime.isRunning)")
+        check("and the pane stays closed", launcher.previewProjectID == nil, "\(String(describing: launcher.previewProjectID))")
+
+        // The pane asked for while the agent's sheet is up: either it shows, and the app gives way to its preview, or
+        // nothing happened and the app is still running. An app stopped for a pane nobody sees is the bug.
+        harness.paneWanted = false
+        harness.agentSheetWanted = true
+        try? await Task.sleep(for: .seconds(3))
+        harness.paneWanted = true
+        try? await Task.sleep(for: .seconds(5))
+        check("the pane over the agent's sheet doesn't stop the app for nothing", launcher.runningProjectID != nil || guestView() != nil,
+              "app \(String(describing: launcher.runningProjectID)), preview \(String(describing: launcher.previewProjectID)), shown \(guestView() != nil)")
+        check("note: the pane over the agent's sheet", true, guestView() != nil ? "shown" : "not shown")
+        await shoot("shot-pane-over-agent")
+        harness.agentSheetWanted = false
+        check("with the agent's sheet gone the pane shows its preview", await Self.wait(90) { guestView() != nil && launcher.previewProjectID == workspace.projectID },
+              "app \(String(describing: launcher.runningProjectID)), preview \(String(describing: launcher.previewProjectID))")
+        harness.paneWanted = false
+        launcher.stop()
+        _ = try? await launcher.removeInstalled(bundleId: app.bundleId, projectID: workspace.projectID)
         write(checks)
     }
 

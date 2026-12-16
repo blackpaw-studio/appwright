@@ -63,6 +63,34 @@ public final class PreviewCrashMarker {
         }
     }
 
+    /// The notifications that tell the host it is leaving the foreground, coming back, or about to be terminated. The
+    /// host passes UIKit's, which this package doesn't import.
+    public struct HostLifecycle: Sendable {
+        public let background: Notification.Name
+        public let foreground: Notification.Name
+        public let terminate: Notification.Name
+
+        public init(background: Notification.Name, foreground: Notification.Name, terminate: Notification.Name) {
+            self.background = background
+            self.foreground = foreground
+            self.terminate = terminate
+        }
+    }
+
+    /// Follows the host's lifecycle (see `hostDidEnterBackground`). The handlers run on the posting thread, which UIKit
+    /// makes the main one, so iOS can't suspend the app between the notification and the marker changing. The caller
+    /// keeps the tokens for as long as the marker should follow.
+    public func observe(_ lifecycle: HostLifecycle, center: NotificationCenter = .default) -> [any NSObjectProtocol] {
+        func follow(_ name: Notification.Name, _ handler: @escaping @MainActor (PreviewCrashMarker) -> Void) -> any NSObjectProtocol {
+            center.addObserver(forName: name, object: nil, queue: nil) { [weak self] _ in
+                MainActor.assumeIsolated { if let self { handler(self) } }
+            }
+        }
+        return [follow(lifecycle.background) { $0.hostDidEnterBackground() },
+                follow(lifecycle.foreground) { $0.hostWillEnterForeground() },
+                follow(lifecycle.terminate) { $0.hostDidEnterBackground() }]
+    }
+
     private var isNeeded: Bool { needsResume || (unfinishedBuilds > 0 && !isInBackground) }
 
     private func write() throws {

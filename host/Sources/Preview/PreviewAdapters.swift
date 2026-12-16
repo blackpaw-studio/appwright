@@ -61,8 +61,7 @@ final class GuestPreviewLauncher: PreviewLaunching {
                                      onFirstScene: onDrawn)
     }
 
-    /// Ends the preview when there is one; otherwise the app: opening the pane replaces whatever guest runs.
-    func stopGuest() {
-        if launcher.previewProjectID != nil { launcher.stopPreview() } else { launcher.stop() }
-    }
+    /// Ends the preview, and only the preview: with none left, the guest that runs is the app that replaced it, and
+    /// closing the pane must not take that down.
+    func stopGuest() { launcher.stopPreview() }
 }

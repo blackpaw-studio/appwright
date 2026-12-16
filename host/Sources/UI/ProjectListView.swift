@@ -76,6 +76,10 @@ protocol ScriptedScenario {
     var opensPreview: Bool { get }
     /// Shows or hides the preview pane while the editor is open (the preview pane e2e); nil leaves it alone.
     var previewWanted: Bool? { get }
+    /// Goes up each time the pane should refresh as its button would (the preview pane e2e); nil leaves it alone.
+    var previewRefreshTick: Int? { get }
+    /// Shows or hides the agent sheet while the editor is open (the preview pane e2e); nil leaves it alone.
+    var agentSheetWanted: Bool? { get }
 }
 
 extension ScriptedScenario {
@@ -95,6 +99,8 @@ extension ScriptedScenario {
     var opensAssets: Bool { false }
     var opensPreview: Bool { false }
     var previewWanted: Bool? { nil }
+    var previewRefreshTick: Int? { nil }
+    var agentSheetWanted: Bool? { nil }
     var minimumOSLabelOverride: String? { nil }
     var opensNetworkAccess: Bool { false }
     var opensNotes: Bool { false }

@@ -66,6 +66,13 @@ public enum PreviewSession {
         public var answeredRevision: Int?
         public var guest: Guest?
         public var problem: Problem?
+
+        /// One line for the pane's header when a build failed while the last good preview still runs, so the failure
+        /// isn't invisible. With no preview running the failure is the pane's body instead.
+        public var failureNotice: String? {
+            guard guest != nil, case .buildFailed(let summary)? = problem else { return nil }
+            return "Build failed — \(summary)"
+        }
     }
 
     public struct State: Equatable, Sendable {

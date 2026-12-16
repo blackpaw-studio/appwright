@@ -20,13 +20,23 @@ struct PreviewPane: View {
     }
 
     private var header: some View {
-        HStack(spacing: 12) {
-            previewMenu
-            Spacer()
-            if driver.state.build != nil { ProgressView().controlSize(.small) }
-            Button("Refresh", systemImage: "arrow.clockwise") { driver.edited(currentFile()) }
-                .labelStyle(.iconOnly)
-                .disabled(driver.file == nil)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 12) {
+                previewMenu
+                Spacer()
+                if driver.state.build != nil { ProgressView().controlSize(.small) }
+                Button("Refresh", systemImage: "arrow.clockwise") { driver.edited(currentFile()) }
+                    .labelStyle(.iconOnly)
+                    .disabled(driver.file == nil)
+            }
+            // A failed refresh leaves the last good preview running: say so until a build succeeds.
+            if let notice = driver.state.pane?.failureNotice {
+                Label(notice, systemImage: "exclamationmark.triangle.fill")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .symbolRenderingMode(.multicolor)
+                    .lineLimit(1)
+            }
         }
         .padding(.horizontal)
         .padding(.vertical, 8)
@@ -89,43 +99,78 @@ struct PreviewPane: View {
 
 /// Owns one project's preview driver and shows its pane in an inspector. Its own modifier keeps the editor's `body` quick
 /// to type-check.
+///
+/// The driver opens when the pane's content appears, not when the toggle flips: a presentation that never comes up (an
+/// iPhone's inspector is a sheet, and iOS shows none over the agent's) must not stop the app or build for nothing.
 struct PreviewPresentation: ViewModifier {
     @Binding var isPresented: Bool
     let model: ProjectEditorModel
     let builder: any ProjectBuilding
     let launcher: GuestLauncher
     let crashMarker: PreviewCrashMarker
+    /// Goes up each time a scenario wants the pane refreshed as its button would.
+    var refreshTick: Int?
+    /// Another sheet is up. An iPhone's pane is a sheet too, and iOS won't show it over that one.
+    var isOtherSheetShown = false
 
     @State private var driver: PreviewDriver<PreviewBuild>?
     @State private var detent: PresentationDetent = .medium
+    /// The pane's content is on screen. It leaves and returns when the pane moves between the column and the sheet.
+    @State private var isPaneOnScreen = false
+    /// The driver has the pane open: set when the content first appears, until the pane is dismissed.
+    @State private var isOpen = false
 
     func body(content: Content) -> some View {
         content
             .inspector(isPresented: $isPresented) {
                 if let driver {
                     PreviewPane(driver: driver, launcher: launcher, projectID: model.project.id, currentFile: currentFile)
+                        .onAppear { isPaneOnScreen = true }
+                        .onDisappear { isPaneOnScreen = false }
                         .inspectorColumnWidth(min: 280, ideal: 380, max: 560)
                         .presentationDetents([.medium, .large], selection: $detent)
                         .presentationBackgroundInteraction(.enabled)
                 }
             }
-            .onChange(of: isPresented) { _, shown in shown ? open() : driver?.close() }
+            // Read here, not in the content's closure: that one can still hold the toggle's old value as the pane appears.
+            .onChange(of: isPresented) { _, shown in if shown { openIfShown() } else { close() } }
+            .onChange(of: isPaneOnScreen) { openIfShown() }
+            // The pane was asked for while another sheet was up and never came: present it again once that sheet is gone.
+            .onChange(of: isOtherSheetShown) { _, shown in
+                guard !shown, isPresented, !isPaneOnScreen else { return }
+                Task {
+                    isPresented = false
+                    try? await Task.sleep(for: .milliseconds(600))
+                    isPresented = true
+                }
+            }
+            // An app launch takes the screen (the cover on an iPad, the run bar on a phone): the pane gives way, and
+            // coming back to the editor mustn't reopen it over the app.
+            .onChange(of: launcher.runningProjectID) { _, running in if running != nil { isPresented = false } }
+            .onChange(of: refreshTick) { driver?.edited(currentFile()) }
             // Before the pane can be shown: the sheet reads its detents from the content it has when it comes up.
             .onAppear {
                 driver = driver ?? makeDriver()
-                if isPresented { open() }
+                openIfShown()
             }
-            .onDisappear { driver?.close() }
+            .onDisappear { close() }
     }
 
     private func currentFile() -> PreviewFile? {
         model.selectedFile.map { PreviewFile(path: $0, source: model.selectedText) }
     }
 
-    private func open() {
-        guard let preview = driver ?? makeDriver() else { return }
+    /// Opens the driver once the pane is both wanted and on screen.
+    private func openIfShown() {
+        guard isPresented, isPaneOnScreen, !isOpen, let preview = driver ?? makeDriver() else { return }
         driver = preview
+        isOpen = true
         preview.open(currentFile())
+    }
+
+    private func close() {
+        isOpen = false
+        driver?.close()
     }
 
     private func makeDriver() -> PreviewDriver<PreviewBuild>? {

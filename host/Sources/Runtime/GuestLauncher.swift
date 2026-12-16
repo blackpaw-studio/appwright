@@ -261,14 +261,14 @@ final class GuestLauncher {
         }
     }
 
-    /// Runs a tests build's guest in test mode (P-13) and returns once it has ended, with its event stream (also copied
-    /// to the run folder as `tests-events.jsonl`) and install, sign and launch times. The guest installs in its own slot
-    /// (`BuildMode.testsBundleID`). The time budget is the caller's (`TestRun`), which stops this launch alone: `onLaunchID` hands it the ID for
-    /// `stopLaunch`. A launch that replaced it mid-run makes the end `.interrupted`.
     /// Whether a tests launch now would stop the user's app. The runtime also runs a preview, which isn't the app.
     var testsLaunchStopsRunningApp: Bool { runningProjectID != nil }
 
-    /// A guest that was running when this launch began is stopped for it, and the end says so (`stoppedRunningApp`).
+    /// Runs a tests build's guest in test mode (P-13) and returns once it has ended, with its event stream (also copied
+    /// to the run folder as `tests-events.jsonl`) and install, sign and launch times. The guest installs in its own slot
+    /// (`BuildMode.testsBundleID`). The time budget is the caller's (`TestRun`), which stops this launch alone: `onLaunchID` hands it the ID for
+    /// `stopLaunch`. A launch that replaced it mid-run makes the end `.interrupted`. A guest that was running when this
+    /// launch began is stopped for it, and the end says so (`stoppedRunningApp`).
     func launchTests(guest: GuestPackage, projectID: UUID, runDirectory: URL, filter: String?,
                      onLaunchID: @escaping (Int) -> Void, onStarted: @escaping @Sendable () -> Void) async -> TestGuestEnd {
         let request = LaunchRequest(source: .build, projectID: projectID, bundleId: guest.bundleId, build: guest.buildNumber,

@@ -49,6 +49,24 @@ import Testing
 
     // MARK: Leaving the app
 
+    @Test func theHostsLifecycleNotificationsDriveTheMarker() throws {
+        defer { cleanUp() }
+        let center = NotificationCenter()
+        let lifecycle = PreviewCrashMarker.HostLifecycle(background: .init("test.background"), foreground: .init("test.foreground"),
+                                                         terminate: .init("test.terminate"))
+        let marker = relaunched()
+        let tokens = marker.observe(lifecycle, center: center)
+        defer { tokens.forEach(center.removeObserver) }
+        try marker.buildStarted()
+
+        center.post(name: lifecycle.background, object: nil)
+        #expect(!relaunched().needsResume, "in the background a build in flight leaves no marker")
+        center.post(name: lifecycle.foreground, object: nil)
+        #expect(relaunched().needsResume, "back in the foreground the build still running is marked again")
+        center.post(name: lifecycle.terminate, object: nil)
+        #expect(!relaunched().needsResume, "swiped away mid-build isn't a crash")
+    }
+
     @Test func anAppKilledInTheBackgroundMidBuildHasntCrashed() throws {
         defer { cleanUp() }
         let marker = relaunched()

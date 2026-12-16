@@ -69,6 +69,21 @@ import Testing
 
     // MARK: Problems
 
+    @Test func aFailedRefreshIsNoticedWhileTheLastGoodPreviewStillRunsUntilTheNextGoodBuild() {
+        let failed = run(from: live, [.edited(first), .debounceElapsed(revision: 1),
+                                      .buildFinished(ticket: 2, .failed(summary: "cannot find 'x' in scope"))]).state
+        #expect(failed.pane?.failureNotice == "Build failed — cannot find 'x' in scope")
+        #expect(live.pane?.failureNotice == nil)
+        let fixed = run(from: failed, [.edited(first), .debounceElapsed(revision: 2), .buildFinished(ticket: 3, .succeeded)]).state
+        #expect(fixed.pane?.failureNotice == nil)
+    }
+
+    @Test func withNoPreviewRunningTheFailureIsTheBodyNotTheNotice() {
+        let failed = run([.opened(first, afterCrash: false), .buildFinished(ticket: 1, .failed(summary: "1 error"))]).state
+        #expect(failed.pane?.problem == .buildFailed(summary: "1 error"))
+        #expect(failed.pane?.failureNotice == nil)
+    }
+
     @Test func aFailedBuildKeepsTheLastGoodPreviewAndTheNextEditBuilds() {
         let (state, effects) = run(from: live, [.edited(first), .debounceElapsed(revision: 1),
                                                 .buildFinished(ticket: 2, .failed(summary: "1 error"))])
