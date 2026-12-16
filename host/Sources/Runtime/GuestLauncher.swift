@@ -74,6 +74,8 @@ final class GuestLauncher {
     private(set) var lastReport: GuestLaunchReport?
     /// Set shortly after a guest crashes or fails to launch, once its capture files are read; cleared by the next launch.
     private(set) var lastCrash: GuestCrashDetail?
+    /// The same for a preview, for its pane.
+    private(set) var previewCrash: GuestCrashDetail?
 
     /// The agent's app check, while it runs and through its Done hand-over: the cover shows a banner and blocks
     /// touches. Only `AgentAppCheckRunner` (through `agentChecks.perform`) sets it, so a user's Run never shows one.
@@ -584,6 +586,7 @@ final class GuestLauncher {
             shotError = nil
         } else {
             previewExit = nil
+            previewCrash = nil
         }
         let record = GuestLaunchRecord(runtime: runtime.kind, build: request.build, outcome: .launchFailed,
                                        source: request.source, redactor: redactor)
@@ -898,9 +901,9 @@ final class GuestLauncher {
         if var current = context, current.generation == job.launchID {
             current.record = record
             publish(current)
-            if current.kind.reportsToEditor {
-                lastCrash = GuestCrashDetail(projectID: current.projectID, build: record.build, report: report)
-            }
+            let detail = GuestCrashDetail(projectID: current.projectID, build: record.build, report: report)
+            if current.kind.reportsToEditor { lastCrash = detail }
+            if current.kind == .preview { previewCrash = detail }
         } else {
             job.log.write(record)
         }

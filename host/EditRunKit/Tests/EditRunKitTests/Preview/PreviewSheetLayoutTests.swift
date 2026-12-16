@@ -49,10 +49,13 @@ import Testing
         #expect(L.typingHeight(editorTop: 100, keyboardTop: 180, screenBottom: 400) == nil)
     }
 
-    @Test("the editor is inset by what the sheet covers", arguments: [
-        (538.0, 313.0, 225.0), (874.0, 437.0, 437.0), (400.0, 437.0, 0.0),
-    ])
-    func editorInset(editorBottom: Double, sheetTop: Double, inset: Double) {
-        #expect(L.editorInset(editorBottom: editorBottom, sheetTop: sheetTop) == inset)
+    @Test("the editor's last line clears the sheet with a gap", arguments: [(538.0, 313.0), (874.0, 437.0)])
+    func editorInset(editorBottom: Double, sheetTop: Double) {
+        #expect(L.editorInset(editorBottom: editorBottom, sheetTop: sheetTop) > editorBottom - sheetTop)
+    }
+
+    @Test("a sheet below the editor doesn't inset it")
+    func noInset() {
+        #expect(L.editorInset(editorBottom: 400, sheetTop: 437) == 0)
     }
 }

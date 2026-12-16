@@ -52,12 +52,12 @@ struct PreviewStillCover: View {
     var body: some View {
         if model.state.isCovering {
             // The picture overflows when the pane is shorter than it was: it is an overlay, clipped to the pane's own size.
-            Color(.secondarySystemBackground)
+            Color.previewCanvas
                 .overlay(alignment: .top) {
                     if let image = model.image {
                         Image(uiImage: image).resizable().scaledToFill()
                     } else {
-                        ProgressView("Starting preview…").foregroundStyle(.secondary).frame(maxHeight: .infinity)
+                        PreviewProgress(title: "Starting preview…").frame(maxHeight: .infinity)
                     }
                 }
                 .clipped()

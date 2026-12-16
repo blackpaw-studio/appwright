@@ -34,7 +34,7 @@ final class PreviewBuildAdapter: PreviewBuilding {
             }
             return .built(PreviewBuild(guest: guest, runDirectory: run, projectID: projectID))
         default:
-            return .failed(summary: Self.summary(of: outcome))
+            return .failed(summary: Self.summary(of: outcome), errors: outcome.diagnostics.filter { $0.severity == .error })
         }
     }
 

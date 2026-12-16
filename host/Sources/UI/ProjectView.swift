@@ -52,6 +52,7 @@ struct ProjectView: View {
     @State private var isShowingSigning = false
     @State private var isShowingNotifications = false
     @State private var isShowingPreview = false
+    @State private var previewSheet = PreviewSheetModel()
     /// This task runs again each time the screen returns from under a cover; the scenario's pane opens once.
     @State private var didOpenScenarioPreview = false
 
@@ -87,8 +88,7 @@ struct ProjectView: View {
                 Text(model.errorMessage ?? "")
             }
             .onChange(of: scenePhase) { _, phase in if phase != .active { model.flush() } }
-            .onChange(of: env.scenario?.previewWanted) { _, wanted in if let wanted { isShowingPreview = wanted } }
-            .onChange(of: env.scenario?.agentSheetWanted) { _, wanted in if let wanted { isShowingAgent = wanted } }
+            .modifier(ScenarioPresentations(scenario: env.scenario, preview: $isShowingPreview, agent: $isShowingAgent, notes: $isShowingNotes))
             .onChange(of: env.router.request) { _, request in showAgentIfRequested(request) }
             .onAppear {
                 env.builder.flushPendingEdits = { model.flush() }
@@ -196,7 +196,21 @@ struct ProjectView: View {
                                           launcher: runtime.launcher, crashMarker: runtime.previewCrashMarker,
                                           isAgentWorking: env.agentChats.holdsPreview(of: model.project.id),
                                           onDriverMade: { env.scenario?.previewDriverMade($0) },
-                                          isOtherSheetShown: isShowingAgent))
+                                          isOtherSheetShown: isOtherSheetShown, sheet: previewSheet))
+    }
+
+    /// Anything else this screen presents, or the app over it: an iPhone's preview sheet makes way for it.
+    private var isOtherSheetShown: Bool { isProjectSheetShown || isToolSheetShown || isPrompting }
+    private var isProjectSheetShown: Bool {
+        isShowingAgent || isShowingStatus || isShowingBuildSettings || isShowingNotes || isShowingCheckpoints || isShowingAssets
+            || isShowingTests || packages != nil
+    }
+    private var isToolSheetShown: Bool {
+        isShowingNotifications || isShowingAddToHomeScreen || isShowingExport || isShowingSigning || isShowingNetworkAccess
+            || sourceSharing.isPresenting || model.missingSDK != nil || crashLog != nil || sdk.isPresentingSetup
+    }
+    private var isPrompting: Bool {
+        fileNamePrompt != nil || fileToDelete != nil || model.errorMessage != nil
     }
 
     /// A link, a notification tap, or a request waiting for the app to be open on the sheet asked for this project's agent.
@@ -211,8 +225,9 @@ struct ProjectView: View {
     @ViewBuilder private var editor: some View {
         if let file = model.selectedFile {
             CodeEditorView(file: file, text: model.selectedText, highlights: model.highlights[file] ?? [],
-                           jump: model.jump, isEditable: !isAgentRunning) { model.textChanged($0, in: file) }
+                           jump: model.jump, isEditable: !isAgentRunning, bottomInset: previewSheet.editorInset) { model.textChanged($0, in: file) }
                 .ignoresSafeArea(.container, edges: .bottom)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { previewSheet.editorFrame = $0 }
         } else {
             ContentUnavailableView {
                 Label("No Files", systemImage: "doc")
@@ -243,7 +258,8 @@ struct ProjectView: View {
     }
 
     @ViewBuilder private var issues: some View {
-        if let report = model.lastReport, !report.diagnostics.isEmpty || report.failureMessage != nil {
+        // Under an iPhone's preview sheet it can't be seen, and over the keyboard it would take the lines being typed.
+        if !previewSheet.isSheetShown, let report = model.lastReport, !report.diagnostics.isEmpty || report.failureMessage != nil {
             DiagnosticsView(diagnostics: report.diagnostics, failureMessage: report.failureMessage,
                             onSelect: model.open, isExpanded: $isIssuesExpanded)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -388,6 +404,22 @@ struct ProjectView: View {
             guard let file = d.file else { return }
             if result[file] != .error { result[file] = d.severity }
         }
+    }
+}
+
+/// What a scripted scenario shows and hides while the editor is open. Its own modifier keeps the editor's `body` quick to
+/// type-check.
+private struct ScenarioPresentations: ViewModifier {
+    let scenario: (any ScriptedScenario)?
+    @Binding var preview: Bool
+    @Binding var agent: Bool
+    @Binding var notes: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: scenario?.previewWanted) { _, wanted in if let wanted { preview = wanted } }
+            .onChange(of: scenario?.agentSheetWanted) { _, wanted in if let wanted { agent = wanted } }
+            .onChange(of: scenario?.notesSheetWanted) { _, wanted in if let wanted { notes = wanted } }
     }
 }
 

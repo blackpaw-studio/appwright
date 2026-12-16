@@ -12,6 +12,8 @@ struct CodeEditorView: UIViewRepresentable {
     let jump: EditorJump?
     /// False while the agent edits the project.
     var isEditable = true
+    /// How much of the bottom something else covers (the iPhone's preview sheet): the last lines scroll clear of it.
+    var bottomInset: CGFloat = 0
     let onTextChange: (String) -> Void
 
     @Environment(\.colorScheme) private var colorScheme
@@ -53,6 +55,13 @@ struct CodeEditorView: UIViewRepresentable {
         if view.isEditable != isEditable {
             view.isEditable = isEditable
             if !isEditable { view.resignFirstResponder() }
+        }
+        if view.contentInset.bottom != bottomInset {
+            view.contentInset.bottom = bottomInset
+            view.verticalScrollIndicatorInsets.bottom = bottomInset
+            // Covered just now, the line being typed has to come back into view. (The first responder is a view inside this
+            // one, so `isFirstResponder` is always false.)
+            if view.isEditing { DispatchQueue.main.async { view.scrollRangeToVisible(view.selectedRange) } }
         }
         let isDark = colorScheme == .dark
         let sizeCategory = view.traitCollection.preferredContentSizeCategory

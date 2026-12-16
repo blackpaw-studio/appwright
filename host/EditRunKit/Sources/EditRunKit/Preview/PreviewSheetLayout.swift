@@ -12,6 +12,7 @@ public struct PreviewSheetLayout: Equatable, Sendable {
     public static let minimumCode = 88.0
     /// The sheet's part of what the keyboard leaves. Over half, because the pane's header is in it.
     private static let previewShare = 0.58
+    private static let lineGap = 8.0
 
     private var chosen = Size.medium
     private var isTyping = false
@@ -36,8 +37,12 @@ public struct PreviewSheetLayout: Equatable, Sendable {
         return screenBottom - (editorTop + code)
     }
 
-    /// How much of the editor's bottom the sheet covers, for the editor to scroll its last lines clear of it.
-    public static func editorInset(editorBottom: Double, sheetTop: Double) -> Double { max(0, editorBottom - sheetTop) }
+    /// How much of the editor's bottom to keep lines out of: what the sheet covers and a gap, so the cursor's line doesn't
+    /// touch the sheet.
+    public static func editorInset(editorBottom: Double, sheetTop: Double) -> Double {
+        let covered = editorBottom - sheetTop
+        return covered > 0 ? covered + lineGap : 0
+    }
 
     private func with(_ change: (inout Self) -> Void) -> Self {
         var next = self
