@@ -31,12 +31,13 @@ public enum PreviewSession {
 
     public enum BuildResult: Equatable, Sendable {
         case succeeded
-        case failed(summary: String)
+        /// `errors` are the compiler's, where there are any: a save that failed has only a summary.
+        case failed(summary: String, errors: [Diagnostic] = [])
     }
 
     public enum Problem: Equatable, Sendable {
         /// The last good preview, if any, is still running.
-        case buildFailed(summary: String)
+        case buildFailed(summary: String, errors: [Diagnostic] = [])
         /// The preview ended without being asked to.
         case ended(GuestSession.ExitReason)
     }
@@ -62,6 +63,9 @@ public enum PreviewSession {
         /// The preview itself was asked for (open, pick, Retry) and no build has answered yet. Outlasts a pause.
         public var isRequested: Bool
         public var isDebouncing = false
+        /// Out of the way of another sheet. The preview keeps running, and nothing builds or launches until it returns:
+        /// a guest starts only once its view is on screen.
+        public var isHidden = false
         /// The revision the last accepted build answered, whether it succeeded or failed. Nil: a build is due.
         public var answeredRevision: Int?
         public var guest: Guest?
@@ -70,7 +74,7 @@ public enum PreviewSession {
         /// One line for the pane's header when a build failed while the last good preview still runs, so the failure
         /// isn't invisible. With no preview running the failure is the pane's body instead.
         public var failureNotice: String? {
-            guard guest != nil, case .buildFailed(let summary)? = problem else { return nil }
+            guard guest != nil, case .buildFailed(let summary, _)? = problem else { return nil }
             return "Build failed — \(summary)"
         }
     }
@@ -112,6 +116,9 @@ public enum PreviewSession {
         /// The guest's first frame is on screen.
         case drawn(ticket: Int)
         case guestEnded(ticket: Int, GuestSession.ExitReason)
+        /// The pane made way for another sheet (an iPhone shows one at a time), and came back after it.
+        case hidden
+        case returned
         /// A full-screen launch (Run, tests, a link) needs the one guest: the preview closes.
         case appTookOver
     }
@@ -141,7 +148,7 @@ public enum PreviewSession {
         case .agentStarted: return agentStarted(state)
         case .agentEnded: return agentEnded(state)
         case .buildFinished(let ticket, let result): return buildFinished(state, ticket, result)
-        case .edited, .debounceElapsed, .picked, .pauseTapped, .resumeTapped, .retryTapped, .drawn, .guestEnded:
+        case .edited, .debounceElapsed, .picked, .pauseTapped, .resumeTapped, .retryTapped, .drawn, .guestEnded, .hidden, .returned:
             guard let pane = state.pane else { return (state, []) }
             return applyToPane(state, pane, event)
         }
@@ -169,6 +176,13 @@ public enum PreviewSession {
         case .retryTapped:
             pane.isRequested = true
             return endingDebounce(state, pane)
+        case .hidden where !pane.isHidden:
+            pane.isHidden = true
+            return endingDebounce(discardingBuild(state), pane)
+        case .returned where pane.isHidden:
+            pane.isHidden = false
+            // It died where nobody saw it: start it again. One the agent's check replaced has the turn's own refresh.
+            if case .ended(let reason)? = pane.problem, reason != .replaced { pane.isRequested = true }
         case .drawn(let ticket) where pane.guest?.ticket == ticket:
             pane.guest?.hasDrawn = true
         case .guestEnded(let ticket, let reason) where pane.guest?.ticket == ticket:
@@ -196,7 +210,7 @@ public enum PreviewSession {
         next.revision += 1
         pane.target = target
         // While paused, only an asked-for build can be under way, and it still launches.
-        guard pane.pause == nil, !state.isAgentWorking else { return (with(next, pane), []) }
+        guard pane.pause == nil, !state.isAgentWorking, !pane.isHidden else { return (with(next, pane), []) }
         pane.isDebouncing = true
         return (with(discardingBuild(next), pane), [.startDebounce(revision: next.revision)])
     }
@@ -229,8 +243,8 @@ public enum PreviewSession {
             pane.guest = Guest(ticket: ticket, revision: build.revision)
             pane.problem = nil
             return (with(next, pane), [.launch(ticket: ticket)])
-        case .failed(let summary):
-            pane.problem = .buildFailed(summary: summary)
+        case .failed(let summary, let errors):
+            pane.problem = .buildFailed(summary: summary, errors: errors)
             return (with(next, pane), [])
         }
     }
@@ -238,7 +252,7 @@ public enum PreviewSession {
     /// Starts the build that is due, once the typing, the agent and the compiler allow it. With no preview to build,
     /// the old one stops instead.
     private static func buildIfDue(_ state: State) -> (State, [Effect]) {
-        guard var pane = state.pane, !pane.isDebouncing, !state.isAgentWorking, isDue(pane, state.revision) else {
+        guard var pane = state.pane, !pane.isDebouncing, !pane.isHidden, !state.isAgentWorking, isDue(pane, state.revision) else {
             return (state, [])
         }
         guard let target = pane.target else {

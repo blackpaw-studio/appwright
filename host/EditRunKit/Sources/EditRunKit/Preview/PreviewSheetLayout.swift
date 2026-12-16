@@ -1,0 +1,47 @@
+/// The iPhone's preview sheet and the code above it, in points from the top of the screen. At the medium size the keyboard
+/// would cover all but a strip of the preview, and the sheet the lines being typed, so typing gives the sheet a size of
+/// its own that shares what the keyboard leaves.
+public struct PreviewSheetLayout: Equatable, Sendable {
+    public enum Size: Equatable, Sendable {
+        case medium, large
+        /// While the keyboard is up for the editor.
+        case typing
+    }
+
+    /// Less code than this above the sheet isn't worth shrinking the preview for: about four lines.
+    public static let minimumCode = 88.0
+    /// The sheet's part of what the keyboard leaves. Over half, because the pane's header is in it.
+    private static let previewShare = 0.58
+
+    private var chosen = Size.medium
+    private var isTyping = false
+
+    public init() {}
+
+    public var size: Size { isTyping && chosen == .medium ? .typing : chosen }
+    /// The sheet was made large over the editor while typing in it: the keyboard has nothing left to type into.
+    public var endsTyping: Bool { isTyping && chosen == .large }
+
+    public func typing(_ isTyping: Bool) -> Self { with { $0.isTyping = isTyping } }
+    /// The user dragged the sheet. The typing size comes and goes by itself and is never a choice.
+    public func chose(_ size: Size) -> Self { size == .typing ? self : with { $0.chosen = size } }
+    /// Small enough to see the line the editor is about to show.
+    public func revealingEditor() -> Self { chose(.medium) }
+
+    /// How tall the sheet is while typing; nil when the keyboard leaves no room for both.
+    public static func typingHeight(editorTop: Double, keyboardTop: Double, screenBottom: Double) -> Double? {
+        let room = keyboardTop - editorTop
+        let code = room * (1 - previewShare)
+        guard code >= minimumCode else { return nil }
+        return screenBottom - (editorTop + code)
+    }
+
+    /// How much of the editor's bottom the sheet covers, for the editor to scroll its last lines clear of it.
+    public static func editorInset(editorBottom: Double, sheetTop: Double) -> Double { max(0, editorBottom - sheetTop) }
+
+    private func with(_ change: (inout Self) -> Void) -> Self {
+        var next = self
+        change(&next)
+        return next
+    }
+}

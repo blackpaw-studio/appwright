@@ -1,0 +1,58 @@
+import Testing
+@testable import EditRunKit
+
+/// The iPhone's sheet and the editor above it: which size the sheet takes, and what it covers.
+@Suite struct PreviewSheetLayoutTests {
+    typealias L = PreviewSheetLayout
+
+    /// An iPhone's screen: the code starts under the file tabs and the keyboard takes the bottom.
+    private let editorTop = 162.0, keyboardTop = 538.0, screenBottom = 874.0
+
+    @Test func typingShrinksTheMediumSheetAndTheKeyboardsEndBringsItBack() {
+        let typing = L().typing(true)
+        #expect(typing.size == .typing)
+        #expect(typing.typing(false).size == .medium)
+    }
+
+    @Test func aSheetMadeLargeStaysLarge() {
+        let large = L().chose(.large)
+        #expect(large.typing(true).size == .large)
+        #expect(large.typing(true).typing(false).size == .large)
+    }
+
+    @Test func draggingItLargeWhileTypingEndsTheTyping() {
+        #expect(!L().typing(true).endsTyping)
+        #expect(L().typing(true).chose(.large).endsTyping)
+    }
+
+    /// SwiftUI reports the size it was given as a choice too.
+    @Test func theTypingSizeIsNeverTheUsersChoice() {
+        #expect(L().typing(true).chose(.typing).typing(false).size == .medium)
+        #expect(L().chose(.large).chose(.typing).size == .large)
+    }
+
+    @Test func showingALineUncoversTheEditor() {
+        #expect(L().chose(.large).revealingEditor().size == .medium)
+        #expect(L().revealingEditor().size == .medium)
+    }
+
+    @Test func typingSharesTheRoomAboveTheKeyboard() throws {
+        let height = try #require(L.typingHeight(editorTop: editorTop, keyboardTop: keyboardTop, screenBottom: screenBottom))
+        let sheetTop = screenBottom - height
+        let code = sheetTop - editorTop, preview = keyboardTop - sheetTop
+        #expect(code > 0 && preview > 0)
+        #expect(preview >= code, "the preview's header needs room too")
+        #expect(code >= L.minimumCode)
+    }
+
+    @Test func withNoRoomForBothTheCodeComesFirst() {
+        #expect(L.typingHeight(editorTop: 100, keyboardTop: 180, screenBottom: 400) == nil)
+    }
+
+    @Test("the editor is inset by what the sheet covers", arguments: [
+        (538.0, 313.0, 225.0), (874.0, 437.0, 437.0), (400.0, 437.0, 0.0),
+    ])
+    func editorInset(editorBottom: Double, sheetTop: Double, inset: Double) {
+        #expect(L.editorInset(editorBottom: editorBottom, sheetTop: sheetTop) == inset)
+    }
+}

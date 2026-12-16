@@ -74,6 +74,10 @@ public final class PreviewDriver<Product: Sendable> {
 
     public func retry() { send(.retryTapped) }
 
+    /// The pane made way for another sheet; `returned` when it is back on screen.
+    public func hidden() { send(.hidden) }
+    public func returned() { send(.returned) }
+
     // MARK: Editor
 
     /// The project screen as it is now. Call it when the driver is made and after every change: what happened is worked
@@ -166,8 +170,8 @@ public final class PreviewDriver<Product: Sendable> {
                 send(.buildFinished(ticket: ticket, .succeeded))
                 built = nil
                 return
-            case .failed(let summary):
-                send(.buildFinished(ticket: ticket, .failed(summary: summary)))
+            case .failed(let summary, let errors):
+                send(.buildFinished(ticket: ticket, .failed(summary: summary, errors: errors)))
                 return
             case .busy:
                 try? await clock.sleep(for: PreviewTiming.busyRetryDelay)
