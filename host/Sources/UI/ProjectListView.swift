@@ -80,6 +80,8 @@ protocol ScriptedScenario {
     func previewDriverMade(_ driver: PreviewDriver<PreviewBuild>)
     /// Shows or hides the agent sheet while the editor is open (the preview pane e2e); nil leaves it alone.
     var agentSheetWanted: Bool? { get }
+    /// The same for the Notes sheet.
+    var notesSheetWanted: Bool? { get }
 }
 
 extension ScriptedScenario {
@@ -100,6 +102,7 @@ extension ScriptedScenario {
     var opensPreview: Bool { false }
     var previewWanted: Bool? { nil }
     var agentSheetWanted: Bool? { nil }
+    var notesSheetWanted: Bool? { nil }
     var minimumOSLabelOverride: String? { nil }
     var opensNetworkAccess: Bool { false }
     var opensNotes: Bool { false }

@@ -320,12 +320,21 @@ final class ProjectEditorModel: AgentEditorHooks {
         guard let file = diagnostic.file, project.fileOrder.contains(file) else { return }
         select(file)
         let range = SourcePosition.utf16Range(text: texts[file] ?? "", line: diagnostic.line, column: diagnostic.column)
-        let highlight = EditorHighlight(id: "\(diagnostic.line):\(diagnostic.column):\(diagnostic.message)",
-                                        range: range, severity: diagnostic.severity)
+        let highlight = EditorHighlight(id: Self.highlightID(diagnostic), range: range, severity: diagnostic.severity)
         var fileHighlights = highlights[file] ?? []
         if !fileHighlights.contains(where: { $0.id == highlight.id }) { fileHighlights.append(highlight) }
         highlights[file] = fileHighlights
         jump = EditorJump(file: file, lineIndex: max(diagnostic.line - 1, 0), range: range)
+    }
+
+    /// Takes away the highlights `open` painted for these, once a build no longer reports them.
+    func removeHighlights(of diagnostics: [Diagnostic]) {
+        let gone = Set(diagnostics.map(Self.highlightID))
+        highlights = highlights.mapValues { $0.filter { !gone.contains($0.id) } }
+    }
+
+    private static func highlightID(_ diagnostic: Diagnostic) -> String {
+        "\(diagnostic.line):\(diagnostic.column):\(diagnostic.message)"
     }
 
     // MARK: Helpers

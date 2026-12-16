@@ -1,7 +1,8 @@
 /// What came of asking for a preview build.
 public enum PreviewBuildAttempt<Product: Sendable>: Sendable {
     case built(Product)
-    case failed(summary: String)
+    /// `errors` are the compiler's, at their places in the user's source; empty when the build failed for another reason.
+    case failed(summary: String, errors: [Diagnostic] = [])
     /// Another build has the compiler; nothing ran.
     case busy
 }

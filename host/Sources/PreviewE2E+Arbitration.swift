@@ -2,17 +2,25 @@
 import EditRunKit
 import Foundation
 
-/// What `BuildService` reported for each build, with the time it did, for `--arbitration`.
+/// What `BuildService` reported for each build, with the time it did, for `--arbitration`. It can also hold preview builds
+/// on their own thread, so looking at one doesn't race the compiler. The service stays free to take other builds.
 final class ArbitrationTrace: @unchecked Sendable {
     struct Entry { let mode: BuildMode; let event: BuildTrace.Event; let at: ContinuousClock.Instant }
 
     private let lock = NSLock()
     private var entries: [Entry] = []
+    private var isHolding = false
+
+    var holdsPreviewBuilds: Bool {
+        get { lock.withLock { isHolding } }
+        set { lock.withLock { isHolding = newValue } }
+    }
 
     var buildTrace: BuildTrace {
         BuildTrace { [self] mode, event in
             let entry = Entry(mode: mode, event: event, at: .now)
             lock.withLock { entries.append(entry) }
+            while event == .compiling, mode.slotKind == .preview, holdsPreviewBuilds { Thread.sleep(forTimeInterval: 0.05) }
         }
     }
 
@@ -38,6 +46,7 @@ final class ArbitrationTrace: @unchecked Sendable {
 /// one ended; the preview went away at the tap, long before its build ended; and no preview launched from the tap on.
 extension PreviewE2E {
     private static let maxAttempts = 3
+    private static let tapGrace = Duration.seconds(1)
 
     func runArbitration(_ launcher: GuestLauncher) async throws {
         let workspace = try PreviewE2EWorkspace()
@@ -60,13 +69,22 @@ extension PreviewE2E {
             for attempt in 1...Self.maxAttempts {
                 let launches = launcher.previewLaunchCount
                 let mark = harness.trace.count
+                harness.trace.holdsPreviewBuilds = true
+                defer { harness.trace.holdsPreviewBuilds = false }
                 editor.textChanged(base + "\n// \(label) \(attempt)\n", in: Self.file)
-                let compiling = await Self.wait(30) { harness.trace.first(.started, preview: true, since: mark) != nil }
+                let compiling = await Self.wait(30) { harness.trace.first(.compiling, preview: true, since: mark) != nil }
                 guard compiling else { return check("\(label): the pane's preview build starts", false, "") }
 
                 let tap = Task { @MainActor in await run() }
-                let gaveWay = await Self.wait(3) { launcher.previewProjectID == nil }
-                let previewEndedAtTap = harness.trace.first(.ended, preview: true, since: mark)
+                let giveWay = Task { @MainActor in
+                    await Self.wait(30, every: .milliseconds(10)) { launcher.previewProjectID == nil } ? ContinuousClock.now : nil
+                }
+                // The preview's build goes on once the tap's waits behind it, and a little after: a small preview can
+                // compile faster than the guest's end is seen. It ends all the same, so a pane that gives way only when
+                // the app launches does so after it.
+                _ = await Self.wait(10) { harness.trace.first(.requested, preview: false, since: mark) != nil }
+                try? await Task.sleep(for: Self.tapGrace)
+                harness.trace.holdsPreviewBuilds = false
                 let status = await tap.value
                 // A preview that wrongly launches does so as its build ends, or when the retry finds the compiler free.
                 try? await Task.sleep(for: .seconds(3))
@@ -79,10 +97,12 @@ extension PreviewE2E {
                     return check("\(label): the build was asked for while the preview build ran", false, "preview build had ended")
                 }
                 let started = harness.trace.first(.started, preview: false, since: mark)
+                let gaveWay = await giveWay.value
                 check("\(label): it waited, then built (\(status.rawValue))", status == .succeeded && started.map { $0 >= previewEnded } == true,
                       "started \(started.map { "\($0 - requested)" } ?? "never") after asking; preview ended \(previewEnded - requested) after")
                 check("\(label): the pane gave way at the tap, while the preview build was still compiling",
-                      gaveWay && previewEndedAtTap == nil, "gave way \(gaveWay), preview build ended at tap \(previewEndedAtTap != nil)")
+                      gaveWay.map { $0 < previewEnded } == true,
+                      gaveWay.map { "gave way \($0 - requested) after the build was asked for, preview ended \(previewEnded - requested) after" } ?? "never gave way")
                 check("\(label): no preview launched from the tap on", launcher.previewLaunchCount == launches,
                       "\(launcher.previewLaunchCount - launches) launched, preview \(String(describing: launcher.previewProjectID))")
                 return
