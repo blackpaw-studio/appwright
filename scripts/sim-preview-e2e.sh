@@ -85,7 +85,9 @@ react() {
       # Taken first: the host can ask for the next one as soon as it sees this one.
       appearance)
         local style; style=$(cat "$marker"); rm -f "$marker"
-        xcrun simctl ui "$UDID" appearance "$style" ;;
+        xcrun simctl ui "$UDID" appearance "$style"
+        # The marker is gone already; a newer one written while simctl ran must survive the rm below.
+        continue ;;
       # --pane records the screen across a relaunch; the marker holds the pane's frame in points (x y w h window-width).
       burst)
         cp "$marker" "$OUT/pane-burst.region"

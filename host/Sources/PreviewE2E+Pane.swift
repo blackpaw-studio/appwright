@@ -45,9 +45,6 @@ extension PreviewE2E {
     private static let minimumPaneSide: CGFloat = 150
     /// Layout rounds to the pixel: frames within this many points count as equal.
     private static let frameTolerance: CGFloat = 1
-    /// How long the script may take to switch the simulator's appearance, and then how long the guest may take to follow it.
-    private static let simulatorAppearanceSeconds: Double = 120
-    private static let guestFollowSeconds: Double = 30
 
     private static func text(_ frame: CGRect) -> String { "\(Int(frame.minX)),\(Int(frame.minY)) \(Int(frame.width))x\(Int(frame.height))" }
 
@@ -86,22 +83,9 @@ extension PreviewE2E {
             check("\(label): the guest lays out to its container", reported, lastLayout() ?? "nothing printed")
         }
 
-        /// The appearance the host's own window has, as the script's `simctl ui appearance` leaves it.
-        func hostScheme() -> String? {
-            guard let style = guestView()?.window?.traitCollection.userInterfaceStyle, style != .unspecified else { return nil }
-            return style == .dark ? "dark" : "light"
-        }
-
         func checkAppearance(_ label: String, _ scheme: String) async {
             guard isEmbedded else { return }
-            mark("appearance", scheme + "\n")
-            func lastScheme() -> String? { Self.guestLog(launcher).split(separator: "\n").last { $0.contains("PREVIEW-E2E scheme") }.map(String.init) }
-            // The script answers the marker, and a busy simulator can leave `simctl ui` waiting well past the guest's own wait
-            // (seen: 35 s). Time the guest from when the host itself has changed, so only the guest's following is measured.
-            let isHostChanged = await Self.wait(Self.simulatorAppearanceSeconds) { hostScheme() == scheme }
-            check("\(label): the simulator switched the host to \(scheme)", isHostChanged, "host is \(hostScheme() ?? "-")")
-            guard isHostChanged else { return }
-            check("\(label): the guest follows the host to \(scheme)", await Self.wait(Self.guestFollowSeconds) { lastScheme()?.hasSuffix(scheme) == true }, lastScheme() ?? "nothing printed")
+            checks += await checkGuestFollowsHost(label, to: scheme, launcher: launcher, hostView: guestView)
         }
 
         // The editor opens with its pane on, and the pane builds and shows the preview by itself.

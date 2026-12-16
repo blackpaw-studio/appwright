@@ -38,6 +38,27 @@ extension PreviewE2E {
         return (try? String(contentsOf: directory.appendingPathComponent(GuestCaptureLocation.logFileName), encoding: .utf8)) ?? ""
     }
 
+    /// How long the script may take to switch the simulator's appearance, and then how long the guest may take to follow it.
+    static let simulatorAppearanceSeconds: Double = 120
+    static let guestFollowSeconds: Double = 30
+
+    /// Asks the script to switch the simulator's appearance, then checks the guest follows. The script answers the marker, and a
+    /// busy simulator can leave `simctl ui` waiting well past the guest's own wait (seen: 35 s), so the guest is timed from when
+    /// the host's own window has changed, and a simulator that never switches is its own failure.
+    func checkGuestFollowsHost(_ label: String, to scheme: String, launcher: GuestLauncher, hostView: @MainActor () -> UIView?) async -> [Check] {
+        func hostScheme() -> String? {
+            guard let style = hostView()?.window?.traitCollection.userInterfaceStyle, style != .unspecified else { return nil }
+            return style == .dark ? "dark" : "light"
+        }
+        func lastScheme() -> String? { Self.guestLog(launcher).split(separator: "\n").last { $0.contains("PREVIEW-E2E scheme") }.map(String.init) }
+        mark("appearance", scheme + "\n")
+        let isHostChanged = await Self.wait(Self.simulatorAppearanceSeconds) { hostScheme() == scheme }
+        let switched = Check(name: "\(label): the simulator switched the host to \(scheme)", pass: isHostChanged, detail: "host is \(hostScheme() ?? "-")")
+        guard isHostChanged else { return [switched] }
+        let isFollowing = await Self.wait(Self.guestFollowSeconds) { lastScheme()?.hasSuffix(scheme) == true }
+        return [switched, Check(name: "\(label): the guest follows the host to \(scheme)", pass: isFollowing, detail: lastScheme() ?? "nothing printed")]
+    }
+
     func mark(_ name: String, _ text: String = "") {
         try? text.write(to: output.appendingPathComponent(name), atomically: true, encoding: .utf8)
     }
@@ -78,9 +99,7 @@ extension PreviewE2E {
         /// The host's appearance reaches the guest (the script flips the simulator's when it sees the marker).
         func checkAppearance(_ name: String, _ scheme: String) async {
             guard isEmbedded else { return }
-            mark("appearance", scheme + "\n")
-            func lastScheme() -> String? { Self.guestLog(launcher).split(separator: "\n").last { $0.contains("PREVIEW-E2E scheme") }.map(String.init) }
-            check("\(name): the guest follows the host to \(scheme)", await Self.wait { lastScheme()?.hasSuffix(scheme) == true }, lastScheme() ?? "nothing printed")
+            checks += await checkGuestFollowsHost(name, to: scheme, launcher: launcher) { launcher.guestController?.viewIfLoaded }
         }
 
         /// Previews launch through `launchPreview`; what the editor would see of them is read off the launcher.
