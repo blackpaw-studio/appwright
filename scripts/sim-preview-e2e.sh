@@ -16,7 +16,7 @@
 # Output: work/dist/sim-guests/previews/. Needs the sim app from docs/building.md 7b (APP overrides where it is).
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-UDID=$(cat "$ROOT/work/sim-udid")
+UDID=${UDID:-$(cat "$ROOT/work/sim-udid")}
 HOST_BUNDLE=studio.blackpaw.appwright
 APP=${APP:-$ROOT/work/build/dd/Build/Products/Debug-iphonesimulator/Appwright.app}
 OUT="$ROOT/work/dist/sim-guests/previews"
