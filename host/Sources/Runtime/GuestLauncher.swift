@@ -156,9 +156,9 @@ final class GuestLauncher {
          firstSceneTimeout: Duration = GuestLauncher.defaultFirstSceneTimeout,
          sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
          agentChecks: AgentCheckTracker? = nil, notifications: GuestNotificationScheduler? = nil,
-         appTakeover: AppTakeover = AppTakeover()) {
+         appTakeover: AppTakeover? = nil) {
         self.agentChecks = agentChecks ?? AgentCheckTracker()
-        self.appTakeover = appTakeover
+        self.appTakeover = appTakeover ?? AppTakeover()
         self.notifications = notifications
         self.firstSceneTimeout = firstSceneTimeout
         self.sleep = sleep
