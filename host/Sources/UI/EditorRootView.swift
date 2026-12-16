@@ -71,7 +71,12 @@ extension EditorEnvironment {
         if arguments.contains(AssetsProbe.flag) { AssetsProbe.start(documents: documents) }
         if arguments.contains(PackageBuildCheck.flag) { PackageBuildCheck.start(documents: documents) }
         #endif
-        let model = ProjectBuildModel.live(launcher: launcher)
+        #if DEBUG
+        let buildTrace = PreviewE2E.current?.harness.trace.buildTrace ?? .none
+        #else
+        let buildTrace = BuildTrace.none
+        #endif
+        let model = ProjectBuildModel.live(launcher: launcher, trace: buildTrace)
         let store = ProjectStore(root: model.projectsRoot, didChangeProjects: AppShortcutsRefresh.update,
                                 defaultSDKVersion: AppCatalog.defaultSDKVersion)
         let agentSettings = AgentSettings.live()

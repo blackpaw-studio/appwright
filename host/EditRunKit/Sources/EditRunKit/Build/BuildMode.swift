@@ -20,6 +20,12 @@ public enum BuildMode: Equatable, Sendable {
     public static let eventsEnvironmentKey = "OSW_TEST_EVENTS"
     public static let filterEnvironmentKey = "OSW_TEST_FILTER"
 
+    /// Which place in line the build takes for the compiler: only a preview refresh yields to the others.
+    public var slotKind: BuildSlot.Kind {
+        if case .preview = self { return .preview }
+        return .foreground
+    }
+
     public var isTests: Bool { self == .tests }
     /// A generated `main` takes the app's place, so the app's own entry point is renamed out of its way.
     public var renamesEntryPoint: Bool { self != .app }

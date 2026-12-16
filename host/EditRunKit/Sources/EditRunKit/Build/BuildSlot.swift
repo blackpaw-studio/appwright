@@ -77,6 +77,30 @@ public actor BuildSlot {
         next.continuation.resume(returning: .acquired(next.lease))
     }
 
+    /// How a build that asked for the slot with `withSlot` went.
+    public enum Turn<Value: Sendable>: Sendable {
+        /// The slot was ours; the build ran and the slot is free again.
+        case ran(Value)
+        /// Another build has the slot, or is already waiting for it. `body` did not run.
+        case busy
+        /// The task was cancelled while it waited. `body` did not run.
+        case cancelled
+    }
+
+    /// Runs `body` holding the slot and gives it back when `body` returns, however the task was cancelled meanwhile:
+    /// a build that got the slot runs, since its compiler can't be interrupted, and a lease no one releases would
+    /// leave every later build `.busy` for good. Prefer this to calling `acquire` and `release` by hand.
+    public func withSlot<Value: Sendable>(_ kind: Kind, _ body: @Sendable () async -> Value) async -> Turn<Value> {
+        switch await acquire(kind) {
+        case .busy: return .busy
+        case .cancelled: return .cancelled
+        case .acquired(let lease):
+            let value = await body()
+            release(lease)
+            return .ran(value)
+        }
+    }
+
     private func waitForPreview() async -> Acquisition {
         let lease = makeLease()
         return await withTaskCancellationHandler {
@@ -107,3 +131,5 @@ public actor BuildSlot {
         return Lease(id: lastID)
     }
 }
+
+extension BuildSlot.Turn: Equatable where Value: Equatable {}

@@ -19,6 +19,8 @@ final class PreviewE2EHarness {
     }
 
     var host = Host.none
+    /// `--arbitration`: the order the real build pipeline ran builds in.
+    let trace = ArbitrationTrace()
     /// `--pane`: the real editor, and the width class its screen is forced to (nil: the device's own), which moves the
     /// preview between the inspector column and the sheet.
     var paneEnvironment: EditorEnvironment?

@@ -94,30 +94,60 @@ struct BuildPaths: Sendable {
     }
 }
 
-/// Edit → compile → link → package for one project, one build at a time. The toolchain calls
-/// block, so the pipeline runs on its own thread; the actor only guards "one build at a time"
-/// and records the project's last result.
+/// Where a build is in its turn for the compiler, for scenarios that check the order builds ran in. Production passes
+/// `.none`.
+struct BuildTrace: Sendable {
+    enum Event: Sendable { case requested, started, ended }
+    let record: @Sendable (BuildMode, Event) -> Void
+    static let none = BuildTrace { _, _ in }
+}
+
+/// Edit → compile → link → package for one project. The toolchain calls block, so the pipeline runs on its own thread;
+/// the actor records the project's last result and puts each build in line for the compiler through a `BuildSlot`:
+/// Run, tests and the agent wait for a preview build, and two of those at once give `.busy`.
 actor BuildService {
     private let paths: BuildPaths
     private let target: RunConfig.Target
-    private var isBuilding = false
+    private let slot: BuildSlot
+    private let trace: BuildTrace
 
-    init(paths: BuildPaths = .live(), target: RunConfig.Target = BuildPaths.target) {
+    init(paths: BuildPaths = .live(), target: RunConfig.Target = BuildPaths.target, slot: BuildSlot = BuildSlot(),
+         trace: BuildTrace = .none) {
         self.paths = paths
         self.target = target
+        self.slot = slot
+        self.trace = trace
     }
 
-    /// Never queues: a second call while a build runs returns `.busy` immediately.
-    /// `progress` fires when a phase begins (from the build thread); `log` gets each log line.
+    /// Returns `.busy` at once when another build has the compiler, except for a Run, tests or agent build that finds a
+    /// preview build running: that waits its turn, and goes first. `progress` fires when a phase begins (from the build
+    /// thread); `log` gets each log line.
     func build(projectID: UUID, buildNumber: Int, mode: BuildMode = .app,
                progress: @escaping @Sendable (BuildPhase) -> Void = { _ in },
                packageProgress: @escaping @Sendable (PackageBuildProgress) -> Void = { _ in },
                log: @escaping @Sendable (String) -> Void = { _ in }) async -> BuildOutcome {
-        guard !isBuilding else {
-            return BuildPipeline.early(.busy, "A build is already running.", projectID: projectID, buildNumber: buildNumber)
+        trace.record(mode, .requested)
+        let turn = await slot.withSlot(mode.slotKind) {
+            await self.runBuild(projectID: projectID, buildNumber: buildNumber, mode: mode, progress: progress,
+                                packageProgress: packageProgress, log: log)
         }
-        isBuilding = true
-        defer { isBuilding = false }
+        switch turn {
+        case .ran(let outcome):
+            return outcome
+        case .busy:
+            return BuildPipeline.early(.busy, "A build is already running.", projectID: projectID, buildNumber: buildNumber)
+        case .cancelled:
+            return BuildPipeline.early(.busy, "The build was cancelled before it started.", projectID: projectID,
+                                       buildNumber: buildNumber)
+        }
+    }
+
+    /// The build itself, run while the caller holds the slot.
+    private func runBuild(projectID: UUID, buildNumber: Int, mode: BuildMode, progress: @escaping @Sendable (BuildPhase) -> Void,
+                          packageProgress: @escaping @Sendable (PackageBuildProgress) -> Void,
+                          log: @escaping @Sendable (String) -> Void) async -> BuildOutcome {
+        trace.record(mode, .started)
+        defer { trace.record(mode, .ended) }
         let pipeline = BuildPipeline(paths: paths, target: target, deviceOS: ProcessInfo.processInfo.operatingSystemVersion)
         let outcome: BuildOutcome = await withCheckedContinuation { continuation in
             Thread.detachNewThread {

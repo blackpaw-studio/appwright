@@ -49,6 +49,8 @@ final class GuestLauncher {
     /// The project whose preview guest is launching or running, from the launch call itself. A preview is never the
     /// app: `runningProjectID`, `lastExit`, `lastReport` and `lastCrash` stay the app's.
     private(set) var previewProjectID: UUID?
+    /// Preview launches begun in this process, so a scenario can tell that none began.
+    @ObservationIgnored private(set) var previewLaunchCount = 0
     /// How the last preview guest ended; cleared by the next preview launch.
     private(set) var previewExit: GuestExit?
     private(set) var isShowingGuest = false
@@ -70,6 +72,9 @@ final class GuestLauncher {
     /// The agent's app check, while it runs and through its Done hand-over: the cover shows a banner and blocks
     /// touches. Only `AgentAppCheckRunner` (through `agentChecks.perform`) sets it, so a user's Run never shows one.
     @ObservationIgnored let agentChecks: AgentCheckTracker
+    /// Told before any full-screen launch (Run, tests, a link, an intent) so an open preview pane gives way to it. The
+    /// build that precedes a Run announces too (`ProjectBuildModel`); a launch is the last chance, for the ones with no build.
+    @ObservationIgnored let appTakeover: AppTakeover
     var agentCheck: AgentCheckPresentation? { agentChecks.current }
 
     /// Set by the presenter: rebuilds the running project (the old guest is terminated first).
@@ -152,8 +157,10 @@ final class GuestLauncher {
          installRoot: URL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0],
          firstSceneTimeout: Duration = GuestLauncher.defaultFirstSceneTimeout,
          sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
-         agentChecks: AgentCheckTracker? = nil, notifications: GuestNotificationScheduler? = nil) {
+         agentChecks: AgentCheckTracker? = nil, notifications: GuestNotificationScheduler? = nil,
+         appTakeover: AppTakeover? = nil) {
         self.agentChecks = agentChecks ?? AgentCheckTracker()
+        self.appTakeover = appTakeover ?? AppTakeover()
         self.notifications = notifications
         self.firstSceneTimeout = firstSceneTimeout
         self.sleep = sleep
@@ -320,6 +327,7 @@ final class GuestLauncher {
                                     onLaunchID: { [self] id in
             launchID = id
             previewLaunches.insert(id)
+            previewLaunchCount += 1
             previewLaunchID = id
             previewProjectID = projectID
             onLaunchID(id)
@@ -527,6 +535,8 @@ final class GuestLauncher {
     /// The shared path: generation bump → wait for the previous guest → preflight → resolve (install, or read the
     /// installed app) → sign → sign verdict → launch.
     private func run(_ request: LaunchRequest, resolve: () throws -> Resolved) async -> GuestLaunchRecord {
+        // Before anything waits: a preview must not build or launch over this guest. A preview's own launch is not one.
+        if request.kind != .preview { appTakeover.announce() }
         if request.kind.reportsToEditor { agentChecks.launchStarted() }
         generation += 1
         let launchID = generation
