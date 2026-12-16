@@ -85,9 +85,7 @@ extension PreviewE2E {
 
         func checkAppearance(_ label: String, _ scheme: String) async {
             guard isEmbedded else { return }
-            mark("appearance", scheme + "\n")
-            func lastScheme() -> String? { Self.guestLog(launcher).split(separator: "\n").last { $0.contains("PREVIEW-E2E scheme") }.map(String.init) }
-            check("\(label): the guest follows the host to \(scheme)", await Self.wait(30) { lastScheme()?.hasSuffix(scheme) == true }, lastScheme() ?? "nothing printed")
+            checks += await checkGuestFollowsHost(label, to: scheme, launcher: launcher, hostView: guestView)
         }
 
         // The editor opens with its pane on, and the pane builds and shows the preview by itself.
