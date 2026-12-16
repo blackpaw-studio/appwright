@@ -14,6 +14,9 @@ final class RuntimeServices {
 
     let runtime: any GuestRuntime
     let launcher: GuestLauncher
+    /// Remembers that a preview build took the app down. One per process, made at launch and shared by every project's
+    /// preview pane: made later, it would take a build still running in this process for a crash.
+    let previewCrashMarker: PreviewCrashMarker
     /// The one scheduler every guest's notifications go through (P-12): the launcher's channel, project deletion and
     /// the Notifications sheet share its caps.
     var notifications: GuestNotificationScheduler? { launcher.notifications }
@@ -45,6 +48,9 @@ final class RuntimeServices {
         let notifications = GuestNotificationScheduler(center: notificationCenter ?? LiveGuestNotificationCenter())
         self.launcher = GuestLauncher(runtime: runtime, certificate: { try? store.load() }, installRoot: installRoot,
                                       agentChecks: agentChecks, notifications: notifications)
+        self.previewCrashMarker = PreviewCrashMarker(
+            file: .applicationSupportDirectory.appending(path: "Previews/build-in-progress"),
+            isInBackground: UIApplication.shared.applicationState == .background)
         self.store = store
         self.defaults = defaults
         self.installingStore = Self.detectInstallingStore()

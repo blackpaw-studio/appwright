@@ -89,6 +89,11 @@ final class ProjectBuildModel {
     /// Same monotonic counter the Lab uses (`guestBuildNumber`), so CFBundleVersion never repeats.
     nonisolated static func persistentBuildNumber() -> Int { BuildCounter.app.next() }
 
+    /// Builds previews with this model's own `BuildService`, so they share its one build slot with Run.
+    func makePreviewBuilder(projectID: UUID) -> (any PreviewBuilding<PreviewBuild>)? {
+        PreviewBuildAdapter(service: service, projectID: projectID)
+    }
+
     // MARK: Intents
 
     /// Flush edits, build, and on success launch the guest in the embedded runtime.

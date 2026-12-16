@@ -51,6 +51,7 @@ struct ProjectView: View {
     @State private var isShowingExport = false
     @State private var isShowingSigning = false
     @State private var isShowingNotifications = false
+    @State private var isShowingPreview = false
 
     init(model: ProjectEditorModel, env: EditorEnvironment, chat: AgentChatSession, presentsAgent: Bool = false) {
         _model = State(initialValue: model)
@@ -112,6 +113,11 @@ struct ProjectView: View {
                 if env.scenario?.notificationsDemo != nil { isShowingNotifications = true }
                 if env.scenario?.packagesDemo != nil { packages = env.makePackagesModel(for: model) }
                 await env.scenario?.drive(model, showStatus: { isShowingStatus = true })
+                if env.scenario?.opensPreview == true {
+                    // A presentation that starts while the screen is still being pushed is dropped.
+                    try? await Task.sleep(for: .seconds(1))
+                    isShowingPreview = true
+                }
                 if env.scenario?.opensCrashLog == true, let report = env.builder.launchCrash {
                     crashLog = GuestCrashLogItem(report: report)
                 }
@@ -181,6 +187,8 @@ struct ProjectView: View {
                     .presentationBackgroundInteraction(.enabled(upThrough: .medium))
             }
             .modifier(ExpandsForQuestions(askID: chat.pendingAsk?.toolUseID, isSheetShown: isShowingAgent, detent: $agentDetent))
+            .modifier(PreviewPresentation(isPresented: $isShowingPreview, model: model, builder: env.builder,
+                                          launcher: runtime.launcher, crashMarker: runtime.previewCrashMarker))
     }
 
     /// A link, a notification tap, or a request waiting for the app to be open on the sheet asked for this project's agent.
@@ -263,6 +271,9 @@ struct ProjectView: View {
                 Button("Build Settings", systemImage: "slider.horizontal.3") { isShowingBuildSettings = true }
                 Button("Build Status", systemImage: "gauge.with.dots.needle.50percent") { isShowingStatus = true }
             }
+        }
+        if env.builder.makePreviewBuilder(projectID: model.project.id) != nil {
+            ToolbarItem(placement: .topBarTrailing) { PreviewToggle(isOn: $isShowingPreview) }
         }
         ToolbarItem(placement: .topBarTrailing) {
             AgentToolbarButton(isRunning: chat.isRunning && chat.pendingAsk == nil, isAsking: chat.pendingAsk != nil) { isShowingAgent = true }

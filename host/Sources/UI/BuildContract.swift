@@ -110,4 +110,11 @@ protocol ProjectBuilding: AnyObject {
     var packageProgress: PackageBuildProgress? { get }
 
     func build(_ project: Project, onPhase: @escaping @MainActor (BuildPhase) -> Void) async -> BuildReport
+
+    /// Compiles `projectID`'s previews for the preview pane; nil where previews aren't built (the screenshot scenes).
+    func makePreviewBuilder(projectID: UUID) -> (any PreviewBuilding<PreviewBuild>)?
+}
+
+extension ProjectBuilding {
+    func makePreviewBuilder(projectID: UUID) -> (any PreviewBuilding<PreviewBuild>)? { nil }
 }
