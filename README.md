@@ -18,6 +18,7 @@ It is sideloaded with SideStore or AltStore Classic. It is not on the App Store.
 - **SideStore** (recommended) or **AltStore Classic**.
   - Background agent runs need iOS 26 or later and a recent SideStore build. With AltStore Classic, the agent works only while Appwright is open.
   - AltStore PAL is not supported: it installs only notarized apps. In the EU, install AltStore Classic through PAL, then install Appwright through Classic.
+  - Installing Appwright inside LiveContainer is not supported. Appwright has its own built-in copy of the LiveContainer runtime, and the two copies clash on launch (`Symbol not found`). Install it directly with SideStore or AltStore Classic.
   - When an install can't run the agent in the background, the agent chat says so and you keep Appwright open while it works.
 - A signing certificate for the apps you build. Import it once in Settings → Signing & Runtime (see [Signing certificate](#signing-certificate)). With AltStore Classic, use Import from AltStore, or a .p12 file if that fails.
 - About 309 MB of downloads and 1.5 times that in free space on first run, for Apple's iOS SDK.

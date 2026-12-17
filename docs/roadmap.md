@@ -21,8 +21,8 @@ Status: **supported** / **unsupported** / **untested**. Specs live in `docs/spec
 - **Import follow-ups** — keep `.lproj` folders for localized Xcode apps; "Update from GitHub" from the recorded origin; use the GitHub token for package fetches.
 - **Packages, beyond resources** — non-GitHub hosts, branch/revision pins, manifests with computed arrays or `#if`. Hard: C/ObjC targets (no on-device clang), binary XCFrameworks, third-party macros.
 - **Asset catalogs and Core Data models** — need `actool` / `momc` equivalents; consider bundling precompiled variants.
-- **Per-app usage strings** — guest apps can't customise permission prompt text; exports could patch the plist.
-- **Export polish** — one-tap SideStore install, Release rebuild, custom icon art, crash capture for exported apps.
+- **Per-app Info.plist and entitlements** ([#7](https://github.com/blackpaw-studio/appwright/issues/7)) — custom Info.plist keys (usage strings included) and an entitlements file per project. Guests in the container only get the host's entitlements, so these mostly matter for exported apps: merge keys in `ExportPlist.patched`, ship the entitlements with the unsigned IPA for the signer.
+- **Export polish** — one-tap SideStore install, Release rebuild, custom app icon image per project ([#7](https://github.com/blackpaw-studio/appwright/issues/7)), crash capture for exported apps.
 - **Agent app driving** — drag, pinch, long-press, system alerts.
 - **Notifications** — custom sounds, actions, attachments, location triggers.
 
