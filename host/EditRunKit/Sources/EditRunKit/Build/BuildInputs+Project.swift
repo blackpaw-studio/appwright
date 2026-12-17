@@ -1,0 +1,19 @@
+import Foundation
+
+extension ProjectStore {
+    /// What a build of `project` would read, without building. A build passes its snapshot `sources` so the digest
+    /// describes exactly what was compiled even if the project is edited mid-build; nil reads the live files.
+    /// Files are read lazily by `InputsDigest.compute`, memory-mapped so a large asset isn't copied into the heap.
+    public func buildInputs(for project: Project, sources: [URL]? = nil) throws -> BuildInputs {
+        let dir = directory(project.id)
+        func file(_ name: String, at url: URL) -> BuildInputs.File {
+            BuildInputs.File(name: name, load: { try Data(contentsOf: url, options: .mappedIfSafe) })
+        }
+        let sourceFiles = (sources ?? project.fileOrder.map { dir.appendingPathComponent($0) })
+            .map { file($0.lastPathComponent, at: $0) }
+        let assetsDir = assetStore(for: project.id).directory
+        let assetFiles = assetStore(for: project.id).list().map { file($0.name, at: assetsDir.appendingPathComponent($0.name)) }
+        return BuildInputs(bundleID: project.bundleID, settings: project.build, sources: sourceFiles, assets: assetFiles,
+                           pins: try PackagesResolved.load(from: dir).pins)
+    }
+}
