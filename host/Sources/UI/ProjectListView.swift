@@ -160,7 +160,7 @@ struct EditorEnvironment {
                                                          projectSDK: projectSDK).label
     }
 
-    /// Whether the ⋯ menu offers Packages: where the agent can add them, and in the screenshot scenes.
+    /// Whether Project Settings lists Packages: where the agent can add them, and in the screenshot scenes.
     @MainActor var offersPackages: Bool { agent.packages != nil || scenario?.packagesDemo != nil }
 
     /// The Packages sheet's model for `editor`'s project; nil where packages aren't offered.

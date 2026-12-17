@@ -16,10 +16,11 @@ public enum ExportAvailability: Equatable, Sendable {
         return isAppRunning ? .appRunning : .available
     }
 
-    /// One line for the menu explaining why export is unavailable; nil when it is available or the build state speaks for itself.
+    /// One line for the menu explaining why export is unavailable; nil when it is available.
     public var disabledReason: String? {
         switch self {
-        case .available, .needsBuild: nil
+        case .available: nil
+        case .needsBuild: "Run the app once to export."
         case .agentRunning: "Wait for the agent to finish to export."
         case .appRunning: "Stop the app to export."
         }
