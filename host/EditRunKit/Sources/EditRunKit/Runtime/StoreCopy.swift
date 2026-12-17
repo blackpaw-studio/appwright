@@ -59,6 +59,21 @@ public enum StoreCopy {
 
     public static let exportSummary = "An unsigned IPA. Sign and install it with SideStore, AltStore, Sideloadly or a similar tool."
 
+    /// "Build 7 · 2 hours ago": which build the sheet will package. `relativeDate` is nil for a snapshot with no date.
+    public static func exportBuildLine(number: Int?, relativeDate: String?) -> String {
+        let build = number.map { "Build \($0)" } ?? "Saved build"
+        return relativeDate.map { "\(build) · \($0)" } ?? build
+    }
+
+    public static let exportChangedNotice = "You've made changes since this build."
+    public static let exportUnknownNotice = "Can't tell if the app has changed since this build."
+    public static let exportRebuildLabel = "Rebuild & Export"
+
+    /// The secondary button, or the primary one when the build can't be told apart from the project.
+    public static func exportBuildButton(number: Int?) -> String {
+        number.map { "Export Build \($0)" } ?? "Export This Build"
+    }
+
     public static func openInLabel(_ store: SigningStore?) -> String {
         store.map { "Open in \($0.displayName)" } ?? "Open in…"
     }

@@ -66,4 +66,22 @@ import Testing
         #expect(StoreCopy.limitsNote(.altStore) == "It counts toward your AltStore app limits.")
         #expect(StoreCopy.limitsNote(nil) == "It counts toward your SideStore or AltStore app limits.")
     }
+
+    @Test func exportBuildLineNamesTheBuildAndWhenItWasMade() {
+        #expect(StoreCopy.exportBuildLine(number: 7, relativeDate: "2 hours ago") == "Build 7 · 2 hours ago")
+        #expect(StoreCopy.exportBuildLine(number: 7, relativeDate: nil) == "Build 7")
+        #expect(StoreCopy.exportBuildLine(number: nil, relativeDate: nil) == "Saved build")
+    }
+
+    @Test func exportStalenessCopyNeverClaimsUpToDateWhenUnknown() {
+        #expect(StoreCopy.exportChangedNotice == "You've made changes since this build.")
+        #expect(StoreCopy.exportUnknownNotice == "Can't tell if the app has changed since this build.")
+        #expect(!StoreCopy.exportUnknownNotice.lowercased().contains("up to date"))
+    }
+
+    @Test func exportButtonsNameTheBuildTheyExport() {
+        #expect(StoreCopy.exportRebuildLabel == "Rebuild & Export")
+        #expect(StoreCopy.exportBuildButton(number: 7) == "Export Build 7")
+        #expect(StoreCopy.exportBuildButton(number: nil) == "Export This Build")
+    }
 }

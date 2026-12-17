@@ -140,6 +140,10 @@ struct UIDemo: ScriptedScenario {
         case exportSheetReady = "export-sheet-ready"
         /// The ready sheet with AltStore detected as the installing store.
         case exportSheetAltStore = "export-sheet-altstore"
+        case exportSheetChanged = "export-sheet-changed"
+        case exportSheetUnknown = "export-sheet-unknown"
+        case exportSheetRebuilding = "export-sheet-rebuilding"
+        case exportSheetRebuildFailed = "export-sheet-rebuild-failed"
         /// The running app's run bar (Back, Stop, Rebuild, Screenshot for agent) over a Weather Card guest, and the same
         /// with the capture error under it (the guest never answers).
         case guestCapsule = "guest-capsule"
@@ -195,7 +199,7 @@ struct UIDemo: ScriptedScenario {
         var isCheckToast: Bool { self == .agentCheckToast || self == .agentCheckToastProblem }
         var isCrash: Bool { self == .crashNotice || self == .crashLog }
         var isGuestCapsule: Bool { self == .guestCapsule || self == .guestCapsuleError }
-        var isApps: Bool { [.appsGrid, .appsEmpty, .editIcon, .addToHome, .exportSheet, .exportSheetProgress, .exportSheetError, .exportSheetReady, .exportSheetAltStore, .editorAppRunning].contains(self) || isAgentCheck || isGuestCapsule }
+        var isApps: Bool { [.appsGrid, .appsEmpty, .editIcon, .addToHome, .exportSheet, .exportSheetProgress, .exportSheetError, .exportSheetReady, .exportSheetAltStore, .exportSheetChanged, .exportSheetUnknown, .exportSheetRebuilding, .exportSheetRebuildFailed, .editorAppRunning].contains(self) || isAgentCheck || isGuestCapsule }
         var isAssetFolders: Bool { [.assetsExpanded, .assetsFolderMenu, .assetsMove, .assetsDeleteFolder].contains(self) }
         var isAccessory: Bool { self == .agentAccessory || self == .agentAccessoryAsk }
         var agentScript: AgentDemo.Script? {
@@ -265,10 +269,14 @@ struct UIDemo: ScriptedScenario {
     var opensAddToHomeScreen: Bool { scene == .addToHome }
     var exportDemo: ExportDemo? {
         switch scene {
-        case .exportSheet: .idle
+        case .exportSheet: .upToDate
         case .exportSheetProgress: .exporting
         case .exportSheetError: .failed
         case .exportSheetReady, .exportSheetAltStore: .ready
+        case .exportSheetChanged: .changed
+        case .exportSheetUnknown: .unknown
+        case .exportSheetRebuilding: .rebuilding
+        case .exportSheetRebuildFailed: .rebuildFailed
         default: nil
         }
     }
@@ -671,7 +679,7 @@ struct UIDemo: ScriptedScenario {
     func drive(_ model: ProjectEditorModel, showStatus: @escaping () -> Void) async {
         try? await Task.sleep(for: Self.settle)
         switch scene {
-        case .appsGrid, .appsEmpty, .editIcon, .addToHome, .exportSheet, .exportSheetProgress, .exportSheetError, .exportSheetReady, .exportSheetAltStore, .agentActivity, .agentActivityLarge, .agentCheck,
+        case .appsGrid, .appsEmpty, .editIcon, .addToHome, .exportSheet, .exportSheetProgress, .exportSheetError, .exportSheetReady, .exportSheetAltStore, .exportSheetChanged, .exportSheetUnknown, .exportSheetRebuilding, .exportSheetRebuildFailed, .agentActivity, .agentActivityLarge, .agentCheck,
              .agentCheckDone, .agentCheckDriving, .agentCheckToast, .agentCheckToastProblem, .agentLiveWriting, .agentLiveError, .agentLiveFixed, .agentLiveEditing,
              .guestCapsule, .guestCapsuleError, .projectNotes, .projectNotesEmpty, .projectNotesLocked, .templatePicker, .checkpoints, .checkpointsLocked, .checkpointsEmpty,
              .notificationsList, .notificationsEmpty, .buildSettings, .buildSettingsSwift6, .buildSettingsSDK,

@@ -27,7 +27,7 @@ struct ExportToStoreSheet: View {
     }
 
     private var readyFile: URL? {
-        if case .ready(let url) = model.phase { return url }
+        if case .ready(let url) = model.flow.activity { return url }
         return nil
     }
 
@@ -54,6 +54,7 @@ struct ExportToStoreSheet: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.fontWeight(.semibold) }
             }
+            .task { await model.start() }
             .onDisappear { model.cancel() }
             .sheet(isPresented: $isSavingToFiles) {
                 if let readyFile {
@@ -79,6 +80,7 @@ struct ExportToStoreSheet: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
+            buildStatus
         }
         .padding(.top, 16)
         .frame(maxWidth: .infinity)
@@ -117,29 +119,60 @@ struct ExportToStoreSheet: View {
         .accessibilityElement(children: .combine)
     }
 
+    // MARK: Build status
+
+    /// Which build the export packages, and, when the project has moved on, that it has. Unknown never reads as current.
+    @ViewBuilder
+    private var buildStatus: some View {
+        let flow = model.flow
+        if flow.hasSnapshot {
+            VStack(spacing: 4) {
+                Text(StoreCopy.exportBuildLine(number: flow.build?.number, relativeDate: relativeDate(flow.build?.date)))
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(.secondary)
+                if flow.hasChangesSinceBuild {
+                    Label(StoreCopy.exportChangedNotice, systemImage: "exclamationmark.circle.fill")
+                        .font(.footnote)
+                        .foregroundStyle(.orange)
+                } else if flow.freshness == .unknown {
+                    Text(StoreCopy.exportUnknownNotice)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private func relativeDate(_ date: Date?) -> String? {
+        date.map { $0.formatted(.relative(presentation: .named, unitsStyle: .wide)) }
+    }
+
     // MARK: Export
 
     private var exportControls: some View {
-        VStack(spacing: 10) {
+        let flow = model.flow
+        return VStack(spacing: 10) {
             if let readyFile {
                 handoffButtons(for: readyFile)
-            } else {
-                Button { model.export() } label: {
+            } else if let busy = busyText {
+                Button {} label: {
                     HStack(spacing: 8) {
-                        if model.isExporting {
-                            ProgressView()
-                            Text("Exporting…")
-                        } else {
-                            Label("Export", systemImage: "square.and.arrow.up")
-                        }
+                        ProgressView()
+                        Text(busy)
                     }
                     .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
-                .disabled(model.isExporting)
+                .disabled(true)
+            } else {
+                if let primary = flow.primary { actionButton(primary, isProminent: true) }
+                if let secondary = flow.secondary { actionButton(secondary, isProminent: false) }
             }
-            if case .failed(let message) = model.phase {
+            if let message = failureMessage {
                 Text(message)
                     .font(.footnote)
                     .foregroundStyle(.red)
@@ -148,6 +181,45 @@ struct ExportToStoreSheet: View {
                     .accessibilityLabel("Error: \(message)")
             }
         }
+    }
+
+    private var busyText: String? {
+        switch model.flow.activity {
+        case .rebuilding(let phase): phase
+        case .exporting: "Exporting…"
+        default: nil
+        }
+    }
+
+    private var failureMessage: String? {
+        switch model.flow.activity {
+        case .rebuildFailed(let message), .exportFailed(let message): message
+        default: nil
+        }
+    }
+
+    @ViewBuilder
+    private func actionButton(_ control: ExportFlow.Control, isProminent: Bool) -> some View {
+        let button = Button { model.perform(control.action) } label: {
+            Label(title(for: control.action, isPrimary: isProminent), systemImage: symbol(for: control.action))
+                .frame(maxWidth: .infinity)
+        }
+        .controlSize(.large)
+        .disabled(!control.isEnabled)
+        if isProminent { button.buttonStyle(.borderedProminent) } else { button.buttonStyle(.bordered) }
+    }
+
+    /// The only export offered is plain "Export" while the build is known to be current; otherwise it names its build.
+    private func title(for action: ExportFlow.Action, isPrimary: Bool) -> String {
+        switch action {
+        case .rebuildAndExport: StoreCopy.exportRebuildLabel
+        case .export: model.flow.claimsUpToDate || model.flow.freshness == .checking
+            ? "Export" : StoreCopy.exportBuildButton(number: model.flow.build?.number)
+        }
+    }
+
+    private func symbol(for action: ExportFlow.Action) -> String {
+        action == .rebuildAndExport ? "hammer" : "square.and.arrow.up"
     }
 
     @ViewBuilder
