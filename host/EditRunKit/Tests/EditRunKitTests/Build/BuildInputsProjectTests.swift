@@ -6,8 +6,9 @@ import Foundation
     private func makeStore() -> ProjectStore {
         ProjectStore(root: FileManager.default.temporaryDirectory.appendingPathComponent("BuildInputsProject-\(UUID().uuidString)"))
     }
-    private func digest(_ store: ProjectStore, _ project: Project, sources: [URL]? = nil) throws -> String {
-        try InputsDigest.compute(store.buildInputs(for: store.load(project.id), sources: sources))
+    private func digest(_ store: ProjectStore, _ project: Project, sources: [URL]? = nil,
+                        pins: [PackagesResolved.Pin]? = nil) throws -> String {
+        try InputsDigest.compute(store.buildInputs(for: store.load(project.id), sources: sources, pins: pins))
     }
     private func writeAsset(_ store: ProjectStore, _ project: Project, _ name: String, _ text: String) throws {
         try store.assetStore(for: project.id).write(name: name, data: Data(text.utf8))
@@ -69,5 +70,21 @@ import Foundation
                                         pins: [.init(url: "u", tag: "1.0.0", commit: "c")])
         try resolved.save(to: store.directory(project.id))
         #expect(try digest(store, project) != afterSettings)
+    }
+
+    @Test func theDigestUsesThePinsTheBuildWasGivenNotWhatIsOnDiskNow() throws {
+        let store = makeStore()
+        let project = try store.create(name: "App")
+        let used = PackagesResolved.Pin(url: "u", tag: "1.0.0", commit: "c1")
+        let onDisk = PackagesResolved(requirements: [.init(url: "u", version: "from: 1.0.0")],
+                                      pins: [.init(url: "u", tag: "1.1.0", commit: "c2")])
+        try onDisk.save(to: store.directory(project.id))  // a package update that landed mid-build
+
+        let live = try store.buildInputs(for: project)
+        let stamped = try digest(store, project, pins: [used])
+        let expected = try InputsDigest.compute(BuildInputs(bundleID: live.bundleID, settings: live.settings,
+                                                            sources: live.sources, assets: live.assets, pins: [used]))
+        #expect(stamped == expected)
+        #expect(stamped != (try digest(store, project)), "the live read sees the newer pins, so a later inspection reads as changed")
     }
 }
