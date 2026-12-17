@@ -25,6 +25,8 @@ import struct
 import subprocess
 import sys
 import tempfile
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 DEVELOPER = "Blackpaw Studio"
@@ -189,6 +191,52 @@ def build_source(base_url, app_name, bundle_id, versions, entitlements, privacy,
     }
 
 
+def _valid_app(entry):
+    return isinstance(entry, dict) and isinstance(entry.get("bundleIdentifier"), str)
+
+
+def keep_other_apps(source, live):
+    """`source` plus every app in the `live` source whose bundle ID isn't one of source's, verbatim, and
+    the live news items about those apps. `live` None (nothing published yet) leaves `source` as is.
+    Raises SourceError on a malformed live source: other apps are never silently dropped."""
+    if live is None:
+        return source
+    if not isinstance(live, dict) or not isinstance(live.get("apps"), list) \
+            or not all(_valid_app(a) for a in live["apps"]):
+        raise SourceError("the live dev source is malformed (apps must be a list of objects with a "
+                          "string bundleIdentifier); refusing to publish over it")
+    news = live.get("news", [])
+    if not isinstance(news, list):
+        raise SourceError("the live dev source is malformed (news must be a list)")
+    ours = {a["bundleIdentifier"] for a in source["apps"]}
+    others = [a for a in live["apps"] if a["bundleIdentifier"] not in ours]
+    kept = {a["bundleIdentifier"] for a in others}
+    kept_news = [n for n in news if isinstance(n, dict) and n.get("appID") in kept]
+    return {**source, "apps": [*source["apps"], *others], "news": [*source["news"], *kept_news]}
+
+
+def fetch_live_source(url, opener=urllib.request.urlopen):
+    """The published source.json at `url`, or None on a 404 (first publish). Any other failure raises
+    SourceError."""
+    try:
+        with opener(urllib.request.Request(url, headers={"Cache-Control": "no-cache"}), timeout=30) as r:
+            return json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return None
+        raise SourceError(f"could not fetch the live dev source: http {e.code}") from None
+    except (OSError, ValueError) as e:
+        raise SourceError(f"could not read the live dev source: {type(e).__name__}") from None
+
+
+def with_other_apps(source, base, fetch=fetch_live_source):
+    """Dev channel only: keep the other apps already live. The public source is Appwright only and its
+    merge path never fetches or reads anything."""
+    if base.rstrip("/") == PUBLIC_BASE:
+        return source
+    return keep_other_apps(source, fetch(f"{base.rstrip('/')}/source.json"))
+
+
 # ---- IPA inspection ----
 
 def _extract(ipa, dest):
@@ -238,7 +286,7 @@ def _write_json(path, data):
     Path(path).write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
 
 
-def main(argv=None, now=None):
+def main(argv=None, now=None, fetch=fetch_live_source):
     ap = argparse.ArgumentParser()
     ap.add_argument("--ipa", required=True)
     ap.add_argument("--notes", required=True)
@@ -262,7 +310,7 @@ def main(argv=None, now=None):
     source = build_source(base, info["name"], info["bundle_id"], versions,
                           info["entitlements"], info["privacy"], website=website,
                           screenshots=screenshot_entries(args.screenshots_dir, f"{base}/screenshots"))
-    _write_json(args.out_source, source)
+    _write_json(args.out_source, with_other_apps(source, base, fetch))
     _write_json(args.out_history or args.history, versions)
     return 0
 
