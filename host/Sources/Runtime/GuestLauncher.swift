@@ -275,7 +275,7 @@ final class GuestLauncher {
         return await run(request) {
             do {
                 let installed = try GuestInstaller(root: root)
-                    .install(app: URL(fileURLWithPath: guest.appPath), bundleId: guest.bundleId)
+                    .install(app: URL(fileURLWithPath: guest.appPath), bundleId: guest.bundleId, stamp: guest.stamp)
                 return Resolved(guest: installed, build: guest.buildNumber, logLine: "installed \(installed.folderName)")
             } catch {
                 throw ResolveFailure(message: "install failed: \(error)")
