@@ -1,11 +1,11 @@
 [
   {
     "version": "1.0",
-    "buildVersion": "56",
-    "date": "2026-12-16T19:20:59Z",
-    "localizedDescription": "Live SwiftUI previews: see your #Preview blocks update as you type, with errors you can tap to jump to the line. Previews pause while the agent works and refresh when it's done.",
-    "downloadURL": "ipa/Appwright-1.0-56.ipa",
-    "size": 63346594,
+    "buildVersion": "57",
+    "date": "2026-12-17T00:24:26Z",
+    "localizedDescription": "Fixes: the agent chat now opens reliably after creating an app from a prompt, and each agent chat keeps its unsent message and attachments when you close the sheet or switch chats.",
+    "downloadURL": "ipa/Appwright-1.0-57.ipa",
+    "size": 63348335,
     "minOSVersion": "17.0"
   }
 ]
