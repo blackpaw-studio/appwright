@@ -786,13 +786,120 @@ private func letItRun() async { for _ in 0..<200 { await Task.yield() } }
     }
 
     @Test func aHeldBackUpdateNeverReachesAnEndedActivity() async throws {
+        // Premise: with the clock still, the turn's later state changes are held back until the interval passes.
+        let control = try Rig([tools(write("w")), .hang])
+        let controlSending = try await control.send()
+        try await settle { control.chat.currentRunner?.log.contains { if case .toolCall = $0.kind { true } else { false } } == true }
+        await letItRun()
+        let before = control.presenter.events.count
+        control.flushActivity()
+        #expect(control.presenter.events.count > before)
+        control.chat.cancel()
+        _ = try await controlSending.value
+
+        // The same turns, then a question: the held update dies with the activity.
+        let rig = try Rig([tools(write("w")), tools(ask("a1")), .hang])
+        let sending = try await rig.send()
+        try await settle { !rig.presenter.isShowing }
+        await letItRun()
+        let delivered = rig.presenter.events.count
+        rig.flushActivity()
+        #expect(rig.presenter.events.count == delivered)
+        #expect(rig.presenter.updatesWithoutActivity == 0)
+        rig.chat.cancel()
+        _ = try await sending.value
+    }
+
+    @Test func cancellingDuringAQuestionPauseDoesNotRestartTheActivity() async throws {
         let rig = try Rig([tools(ask("a1")), .hang])
         let sending = try await rig.send()
         try await settle { !rig.presenter.isShowing }
-        rig.flushActivity()
-        rig.coordinator.tick()
-        rig.flushActivity()
-        #expect(rig.presenter.updatesWithoutActivity == 0)
+        rig.chat.cancel()
+        _ = try await sending.value
+        #expect(rig.presenter.startCount == 1 && !rig.presenter.isShowing)
+    }
+
+    @Test func cancellingDuringAGatePauseDoesNotRestartTheActivity() async throws {
+        let rig = try Rig([tools(write("w"), build("b"), run("r")), .hang])
+        let sending = try await rig.send()
+        rig.coordinator.sheetVisibilityChanged(false)
+        try await settle { rig.chat.pausedFor == .run }
+        rig.chat.cancel()
+        _ = try await sending.value
+        #expect(rig.presenter.startCount == 1 && !rig.presenter.isShowing)
+    }
+
+    @Test(arguments: [true, false]) func aNetworkApprovalPauseRestartsTheActivityOnceOnApproval(whileAway: Bool) async throws {
+        let rig = try Rig([.turn(AgentTurn(
+            content: [call("n1", "request_network_access", #"{"domain":"example.com","reason":"Read data."}"#)],
+            stopReason: .toolUse, usage: TokenUsage(input: 10, output: 2), servedModel: opus)), .hang])
+        let sending = try await rig.send()
+        if whileAway { rig.goBackground() }
+        try await settle { rig.chat.pendingAsk != nil && !rig.presenter.isShowing }
+        #expect(rig.presenter.dismissals == [.immediate])
+
+        rig.goForeground()
+        try await rig.chat.answer([AgentAnswer(questionID: RequestNetworkAccess.questionID, choice: RequestNetworkAccess.allow)])
+        try await settle { rig.presenter.isShowing }
+        await letItRun()
+        #expect(rig.presenter.startCount == 2)
+        rig.chat.cancel()
+        _ = try await sending.value
+    }
+
+    // MARK: No background task: the activity must not outlive the app's foreground
+
+    @Test func aRefusedTaskEndsTheActivityWhenTheAppGoesAwayAndOneStartsOnReturn() async throws {
+        let rig = try Rig([.hang])
+        rig.scheduler.refuses = true
+        let sending = try await rig.send()
+        #expect(rig.presenter.isShowing)
+
+        rig.goBackground()
+        try await settle { rig.work.open == 0 && !rig.work.begun.isEmpty }
+        #expect(!rig.presenter.isShowing && rig.presenter.dismissals == [.immediate])
+        #expect(rig.order.fromFirstAssertion == ["assertion:begin", "activity:thinking", "flush", "assertion:end"])
+
+        rig.goForeground()
+        #expect(rig.presenter.isShowing && rig.presenter.startCount == 2)
+        rig.goBackground(); rig.goForeground()  // away and back again: one more cycle, never a double start
+        #expect(rig.presenter.startCount == 3)
+        rig.chat.cancel()
+        _ = try await sending.value
+    }
+
+    @Test func anAcceptedTaskKeepsTheActivityWhenTheAppGoesAway() async throws {
+        let rig = try Rig([.hang])
+        let sending = try await rig.send()
+        rig.goBackground()
+        await letItRun()
+        #expect(rig.presenter.isShowing && rig.presenter.endCount == 0)
+        rig.goForeground()
+        #expect(rig.presenter.startCount == 1)
+        rig.chat.cancel()
+        _ = try await sending.value
+    }
+
+    @Test func aFailedActivityStartIsRetriedWhenTheAppReturns() async throws {
+        let rig = try Rig([.hang])
+        rig.presenter.startSucceeds = false
+        let sending = try await rig.send()
+        rig.presenter.startSucceeds = true
+        rig.goBackground(); rig.goForeground()
+        #expect(rig.presenter.startCount == 2 && rig.presenter.isShowing)
+        rig.chat.cancel()
+        _ = try await sending.value
+    }
+
+    @Test func aRetryInTheBackgroundThatIsRefusedEndsTheActivity() async throws {
+        let rig = try Rig([.hang])
+        let sending = try await rig.send()
+        rig.scheduler.handles[0].fireExpire()  // foreground expiry: one retry is allowed on the next trip away
+        await letItRun()
+        rig.scheduler.refuses = true
+        rig.goBackground()
+        try await settle { !rig.presenter.isShowing }
+        #expect(rig.presenter.dismissals == [.immediate])
         rig.chat.cancel()
         _ = try await sending.value
     }

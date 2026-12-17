@@ -164,10 +164,28 @@ public final class AgentBackgroundCoordinator: AgentForegroundGate {
     }
 
     public func lifecycleChanged() {
-        if lifecycle.isForeground { resumeWaiterIfReady(); return }
+        if lifecycle.isForeground { resumeWaiterIfReady(); resumeActivityIfNeeded(); return }
         lastAwayAt = now()
         pauseIfBackgrounded()
-        retryTaskInBackground()
+        let retrying = retryTaskInBackground()
+        if !retrying, task == nil, !isSubmitting { endActivityForSuspension() }
+    }
+
+    /// Back in the foreground with the request running and nothing showing (the activity was ended for the
+    /// suspension, or its start failed): show a new one. A pause starts its own when it ends.
+    private func resumeActivityIfNeeded() {
+        guard requestActive, pause == nil, activityID == nil else { return }
+        startActivity()
+        publish()
+    }
+
+    /// No background task holds the app up, so iOS will suspend it and the activity would sit on the Lock Screen
+    /// saying "Thinking…". End it now, under background time, so the end gets out before the suspension.
+    private func endActivityForSuspension() {
+        guard activityID != nil else { return }
+        assertions.append(work.begin("agent-away"))
+        endActivityForPause()
+        settle(nil, success: true)
     }
 
     public func sheetVisibilityChanged(_ visible: Bool) {
@@ -338,8 +356,12 @@ public final class AgentBackgroundCoordinator: AgentForegroundGate {
 
     private func identifier(_ number: Int) -> String { "\(identifierPrefix)\(projectID.uuidString.lowercased()).\(number)" }
 
-    private func ensureTask(allowingBackground: Bool = false) async {
-        guard requestActive, task == nil, !isSubmitting, allowingBackground || lifecycle.isForeground, pause == nil else { return }
+    private func ensureTask(allowingBackground: Bool = false, alreadyMarkedSubmitting: Bool = false) async {
+        guard requestActive, task == nil, alreadyMarkedSubmitting || !isSubmitting,
+              allowingBackground || lifecycle.isForeground, pause == nil else {
+            if alreadyMarkedSubmitting { isSubmitting = false }
+            return
+        }
         isSubmitting = true
         let number = counter.next()
         let wanted = generation
@@ -368,16 +390,21 @@ public final class AgentBackgroundCoordinator: AgentForegroundGate {
             if (error as? any BackgroundTaskRefusal)?.refusedRegistration == true { backgroundAvailability = .registrationRefused }
             log(BackgroundDiagnostics.refusalLine(error: error, identifier: id, bundleID: bundleIdentifier,
                                                   isForeground: lifecycle.isForeground))
+            // Refused while away: nothing will hold the app up, so the activity must not outlive the foreground.
+            if requestActive, pause == nil, !lifecycle.isForeground { endActivityForSuspension() }
         }
     }
 
     /// The system ended the task while the app was open, so there is none now. The app is only just leaving, which is
     /// when the system may still take a submission: try once more (once per request).
-    private func retryTaskInBackground() {
-        guard retryOnBackground, retriesLeft > 0, requestActive, pause == nil, task == nil, !isSubmitting else { return }
+    /// True when a submission was started.
+    private func retryTaskInBackground() -> Bool {
+        guard retryOnBackground, retriesLeft > 0, requestActive, pause == nil, task == nil, !isSubmitting else { return false }
         retryOnBackground = false
         retriesLeft -= 1
-        Task { await ensureTask(allowingBackground: true) }
+        isSubmitting = true  // set now, not when the task body runs, so the caller sees a submission in flight
+        Task { await ensureTask(allowingBackground: true, alreadyMarkedSubmitting: true) }
+        return true
     }
 
     /// Lets go of the task in the coordinator's own state at once (so a new one can be submitted); the task itself is
@@ -470,6 +497,7 @@ public final class AgentBackgroundCoordinator: AgentForegroundGate {
     /// A pause means the agent isn't working: the activity goes away at once (the notification says what's needed) and
     /// a new one starts when the run resumes.
     private func endActivityForPause() {
+        coalescer?.cancel()
         coalescer = nil
         guard activityID != nil else { return }
         activityID = nil
