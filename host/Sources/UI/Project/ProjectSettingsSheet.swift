@@ -1,7 +1,7 @@
 import EditRunKit
 import SwiftUI
 
-/// The project's configuration in one sheet, pushed from here instead of listed in the ⋯ menu.
+/// The project's configuration in one sheet, pushed from here instead of listed in the project's ⋯ menu.
 /// Each row says its current value, so checking one doesn't need a push. Build Status isn't here: it covers every project, so it
 /// sits beside this in the menu.
 struct ProjectSettingsSheet: View {
@@ -11,6 +11,8 @@ struct ProjectSettingsSheet: View {
     let notifications: GuestNotificationScheduler?
     let minimumOSLabel: String
     let isLocked: Bool
+    /// The settings as the sheet opened, set once the first refresh has loaded them; the presenter compares it on dismiss.
+    @Binding var baseline: ProjectSettingsSnapshot?
 
     private enum Screen: Hashable { case packages, buildSettings, network, notifications }
 
@@ -36,7 +38,6 @@ struct ProjectSettingsSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { SheetCloseButton() } }
             .navigationDestination(for: Screen.self) { destination($0) }
-            .task { await refresh() }
             // Back from a pushed screen: its value may have changed.
             .onAppear { Task { await refresh() } }
         }
@@ -61,11 +62,18 @@ struct ProjectSettingsSheet: View {
         }
     }
 
+    /// The settings that change what gets built, read fresh from the store.
+    private func snapshot() -> ProjectSettingsSnapshot {
+        ProjectSettingsSnapshot(build: (try? env.store.load(model.project.id).build) ?? model.project.build,
+                                packages: packages?.packages ?? [])
+    }
+
     private func refresh() async {
         model.refreshDomains()
         sdkVersion = ProjectSettingsSummary.sdk((try? env.store.load(model.project.id).build.sdkVersion) ?? model.project.build.sdkVersion)
         scheduledCount = GuestNotificationList.rows(await notifications?.pending(projectID: model.project.id) ?? []).count
         await packages?.refresh()
+        if baseline == nil { baseline = snapshot() }
     }
 }
 

@@ -11,3 +11,14 @@ public enum ProjectSettingsSummary {
         return trimmed.isEmpty ? "" : "iOS " + trimmed
     }
 }
+
+/// What Project Settings can change that invalidates a build. Compared before and after the sheet, so closing it without
+/// changing anything leaves the source alone.
+public struct ProjectSettingsSnapshot: Equatable, Sendable {
+    public let build: BuildSettings
+    public let packages: [InstalledPackage]
+
+    public init(build: BuildSettings, packages: [InstalledPackage]) {
+        self.build = build; self.packages = packages
+    }
+}

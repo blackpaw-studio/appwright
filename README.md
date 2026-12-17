@@ -78,11 +78,11 @@ Skip this if you only want the editor. See [AI agent](#ai-agent).
 - **Projects** holds your SwiftUI projects. Tap **+** for a new one, or the sparkle button to start one with the agent.
 - **Build & Run** compiles the project and opens the app full screen. A floating control lets you go back to the editor, stop or rebuild. A crash ends only the app you built, never the editor.
 - **Apps** shows what you've built. You can add one to your Home Screen, change its icon, or export it as an IPA.
-- The project's menu (⋯) also has Packages (Swift packages from GitHub), Network Access, Notifications, Notes, Checkpoints, Share Source, Build Settings and Add to Home Screen.
+- The project's menu (⋯) has Checkpoints, Notes, Add to Home Screen, Export IPA, Share Source, Project Settings and Build Status. Project Settings holds Packages (Swift packages from GitHub), Build Settings, Network Access and Notifications.
 
 ### Build settings
 
-Each project has its own Build Settings (project menu → Build Settings):
+Each project has its own Build Settings (project menu → Project Settings → Build Settings):
 
 | Setting | Options |
 | --- | --- |

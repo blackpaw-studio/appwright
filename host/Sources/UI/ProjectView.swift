@@ -39,6 +39,7 @@ struct ProjectView: View {
     @State private var agentDetent: PresentationDetent = .medium
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(RuntimeServices.self) private var runtime
     @Environment(SDKLibrary.self) private var sdk
     @State private var isIssuesExpanded = true
@@ -46,6 +47,7 @@ struct ProjectView: View {
     @State private var isShowingBuildSettings = false
     @State private var isShowingProjectSettings = false
     @State private var settingsPackages: PackagesModel?
+    @State private var settingsBaseline: ProjectSettingsSnapshot?
     @State private var crashLog: GuestCrashLogItem?
     @State private var fileNamePrompt: FileNamePrompt?
     @State private var fileNameDraft = ""
@@ -168,11 +170,14 @@ struct ProjectView: View {
                 BuildSettingsView(store: env.store, projectID: model.project.id, minimumOSLabel: env.minimumOSLabel(projectSDK: currentSDKVersion),
                                   isLocked: isAgentRunning, initialFlagDraft: env.scenario?.buildSettingsFlagDraft ?? "")
             }
-            .sheet(isPresented: $isShowingProjectSettings, onDismiss: model.sourceChanged) {
+            .sheet(isPresented: $isShowingProjectSettings, onDismiss: projectSettingsDismissed) {
                 ProjectSettingsSheet(env: env, model: model, packages: settingsPackages,
-                                     notifications: runtime.notifications,
-                                     minimumOSLabel: env.minimumOSLabel(projectSDK: currentSDKVersion), isLocked: isAgentRunning)
-                    .presentationDetents([.medium, .large])
+                                     notifications: env.scenario?.notificationsDemo?.scheduler(projectID: model.project.id)
+                                         ?? runtime.notifications,
+                                     minimumOSLabel: env.minimumOSLabel(projectSDK: currentSDKVersion), isLocked: isAgentRunning,
+                                     baseline: $settingsBaseline)
+                    // Medium shows one row at accessibility sizes.
+                    .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.medium, .large])
             }
             .sheet(item: $model.missingSDK) { request in
                 MissingSDKSheet(version: request.version, onUseDefault: useDefaultSDK, onInstalled: run)
@@ -391,7 +396,17 @@ struct ProjectView: View {
         if isCompact, next.isPresented { isShowingAgent = false }
     }
 
+    /// Marks the source changed only when a setting that affects the build did.
+    private func projectSettingsDismissed() {
+        defer { settingsBaseline = nil }
+        guard let baseline = settingsBaseline else { return }
+        let now = ProjectSettingsSnapshot(build: (try? env.store.load(model.project.id).build) ?? model.project.build,
+                                          packages: settingsPackages?.packages ?? [])
+        if now != baseline { model.sourceChanged() }
+    }
+
     private func showProjectSettings() {
+        settingsBaseline = nil
         settingsPackages = env.offersPackages ? env.makePackagesModel(for: model) : nil
         isShowingProjectSettings = true
     }

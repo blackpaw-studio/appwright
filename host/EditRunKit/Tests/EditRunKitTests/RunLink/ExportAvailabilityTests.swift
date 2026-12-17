@@ -7,7 +7,9 @@ import Testing
     }
 
     @Test func disabledWithoutABuild() {
-        #expect(ExportAvailability.state(isInstalled: false, isAgentRunning: false) == .needsBuild)
+        let state = ExportAvailability.state(isInstalled: false, isAgentRunning: false)
+        #expect(state == .needsBuild)
+        #expect(state.disabledReason == "Run the app once to export.")
     }
 
     @Test func disabledWhileTheAgentRunsOnTheProject() {
