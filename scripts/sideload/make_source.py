@@ -18,6 +18,7 @@ AltStore refuses to install when appPermissions disagrees with the binary. Stdli
 """
 import argparse
 import datetime
+import http.client
 import json
 import os
 import plistlib
@@ -195,7 +196,7 @@ def _valid_app(entry):
     return isinstance(entry, dict) and isinstance(entry.get("bundleIdentifier"), str)
 
 
-def keep_other_apps(source, live):
+def keep_other_apps(source, live, warn=lambda m: print(f"make-source: warning: {m}", file=sys.stderr)):
     """`source` plus every app in the `live` source whose bundle ID isn't one of source's, verbatim, and
     the live news items about those apps. `live` None (nothing published yet) leaves `source` as is.
     Raises SourceError on a malformed live source: other apps are never silently dropped."""
@@ -212,6 +213,9 @@ def keep_other_apps(source, live):
     others = [a for a in live["apps"] if a["bundleIdentifier"] not in ours]
     kept = {a["bundleIdentifier"] for a in others}
     kept_news = [n for n in news if isinstance(n, dict) and n.get("appID") in kept]
+    for n in news:
+        if isinstance(n, dict) and "appID" not in n:
+            warn(f"dropping live dev news item without an appID: {n.get('identifier') or n.get('title')!r}")
     return {**source, "apps": [*source["apps"], *others], "news": [*source["news"], *kept_news]}
 
 
@@ -225,15 +229,20 @@ def fetch_live_source(url, opener=urllib.request.urlopen):
         if e.code == 404:
             return None
         raise SourceError(f"could not fetch the live dev source: http {e.code}") from None
-    except (OSError, ValueError) as e:
+    except (OSError, ValueError, http.client.HTTPException) as e:
         raise SourceError(f"could not read the live dev source: {type(e).__name__}") from None
 
 
-def with_other_apps(source, base, fetch=fetch_live_source):
-    """Dev channel only: keep the other apps already live. The public source is Appwright only and its
-    merge path never fetches or reads anything."""
-    if base.rstrip("/") == PUBLIC_BASE:
+CHANNELS = ("public", "dev")
+
+
+def with_other_apps(source, channel, base, fetch=fetch_live_source):
+    """Dev channel only: keep the other apps already live. Only an explicit "dev" merges; the public
+    source is Appwright only and never fetches or reads anything."""
+    if channel == "public":
         return source
+    if channel != "dev":
+        raise SourceError(f"unknown channel {channel!r}; expected one of {', '.join(CHANNELS)}")
     return keep_other_apps(source, fetch(f"{base.rstrip('/')}/source.json"))
 
 
@@ -292,6 +301,10 @@ def main(argv=None, now=None, fetch=fetch_live_source):
     ap.add_argument("--notes", required=True)
     ap.add_argument("--history", required=True)
     ap.add_argument("--out-source", required=True)
+    ap.add_argument("--channel", required=True, choices=CHANNELS,
+                    help="public: Appwright only. dev: also keep the other apps in the live dev source")
+    ap.add_argument("--out-generated",
+                    help="also write the unmerged (Appwright only) source here, for the late re-merge")
     ap.add_argument("--out-history", help="defaults to overwriting --history")
     ap.add_argument("--max-versions", type=int, default=DEFAULT_MAX_VERSIONS,
                     help="keep only the newest N versions (default %(default)s)")
@@ -310,7 +323,9 @@ def main(argv=None, now=None, fetch=fetch_live_source):
     source = build_source(base, info["name"], info["bundle_id"], versions,
                           info["entitlements"], info["privacy"], website=website,
                           screenshots=screenshot_entries(args.screenshots_dir, f"{base}/screenshots"))
-    _write_json(args.out_source, with_other_apps(source, base, fetch))
+    if args.out_generated:
+        _write_json(args.out_generated, source)
+    _write_json(args.out_source, with_other_apps(source, args.channel, base, fetch))
     _write_json(args.out_history or args.history, versions)
     return 0
 
