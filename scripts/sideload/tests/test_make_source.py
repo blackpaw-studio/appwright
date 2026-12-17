@@ -154,7 +154,7 @@ class Screenshots(unittest.TestCase):
         self.assertTrue(ms.screenshot_entries(folder, "https://h"))
 
 
-BASE = "https://pub-x.r2.dev/s3cretprefix"
+DEV_BASE = "https://pub-x.r2.dev/s3cretprefix"
 
 
 class RelativeHistory(unittest.TestCase):
@@ -163,8 +163,8 @@ class RelativeHistory(unittest.TestCase):
         self.assertEqual(e["downloadURL"], "ipa/A-0.1-1.ipa")
 
     def test_source_expands_relative_paths_with_the_base(self):
-        src = ms.build_source(BASE + "/", "N", "com.x", [entry(1, downloadURL="ipa/a.ipa")], [], {})
-        self.assertEqual(src["apps"][0]["versions"][0]["downloadURL"], BASE + "/ipa/a.ipa")
+        src = ms.build_source(DEV_BASE + "/", "N", "com.x", [entry(1, downloadURL="ipa/a.ipa")], [], {})
+        self.assertEqual(src["apps"][0]["versions"][0]["downloadURL"], DEV_BASE + "/ipa/a.ipa")
 
     def test_history_written_by_main_never_contains_the_base(self):
         import os, tempfile
@@ -175,10 +175,10 @@ class RelativeHistory(unittest.TestCase):
             hist = pathlib.Path(d, "versions.json"); hist.write_text("[]")
             out = pathlib.Path(d, "source.json")
             ms.inspect_ipa = lambda _p: info
-            os.environ["SIDELOAD_PUBLIC_BASE"] = BASE
-            ms.main(["--ipa", str(ipa), "--notes", "n", "--history", str(hist), "--out-source", str(out)])
+            os.environ["SIDELOAD_PUBLIC_BASE"] = DEV_BASE
+            ms.main(fetch=lambda url: None, argv=["--channel", "dev", "--ipa", str(ipa), "--notes", "n", "--history", str(hist), "--out-source", str(out)])
             self.assertNotIn("s3cretprefix", hist.read_text())
-            self.assertIn(BASE + "/ipa/A-0.1-1.ipa", out.read_text())
+            self.assertIn(DEV_BASE + "/ipa/A-0.1-1.ipa", out.read_text())
 
     def test_main_prunes_history_and_source_to_max_versions(self):
         import json, os, tempfile
@@ -190,8 +190,8 @@ class RelativeHistory(unittest.TestCase):
             hist.write_text(json.dumps([entry(3, downloadURL="ipa/3.ipa"), entry(2, downloadURL="ipa/2.ipa")]))
             out = pathlib.Path(d, "source.json")
             ms.inspect_ipa = lambda _p: info
-            os.environ["SIDELOAD_PUBLIC_BASE"] = BASE
-            ms.main(["--ipa", str(ipa), "--notes", "n", "--history", str(hist), "--out-source", str(out),
+            os.environ["SIDELOAD_PUBLIC_BASE"] = DEV_BASE
+            ms.main(fetch=lambda url: None, argv=["--channel", "dev", "--ipa", str(ipa), "--notes", "n", "--history", str(hist), "--out-source", str(out),
                      "--max-versions", "2", "--screenshots-dir", str(pathlib.Path(d, "none"))])
             self.assertEqual([v["buildVersion"] for v in json.loads(hist.read_text())], ["4", "3"])
             versions = json.loads(out.read_text())["apps"][0]["versions"]
@@ -211,7 +211,7 @@ class RelativeHistory(unittest.TestCase):
             ms.inspect_ipa = lambda _p: info
             os.environ["SIDELOAD_PUBLIC_BASE"] = base
             os.environ.pop("SIDELOAD_WEBSITE", None)
-            ms.main(["--ipa", str(ipa), "--notes", "n", "--history", str(hist), "--out-source", str(out),
+            ms.main(fetch=lambda url: None, argv=["--channel", "dev", "--ipa", str(ipa), "--notes", "n", "--history", str(hist), "--out-source", str(out),
                      "--screenshots-dir", str(shots)])
             src = json.loads(out.read_text())
         app = src["apps"][0]
@@ -229,22 +229,22 @@ class RelativeHistory(unittest.TestCase):
             hist = pathlib.Path(d, "versions.json"); hist.write_text("[]")
             out = pathlib.Path(d, "source.json")
             ms.inspect_ipa = lambda _p: info
-            os.environ["SIDELOAD_PUBLIC_BASE"] = BASE
+            os.environ["SIDELOAD_PUBLIC_BASE"] = DEV_BASE
             os.environ["SIDELOAD_WEBSITE"] = "https://example.test/"
             try:
-                ms.main(["--ipa", str(ipa), "--notes", "n", "--history", str(hist), "--out-source", str(out),
+                ms.main(fetch=lambda url: None, argv=["--channel", "dev", "--ipa", str(ipa), "--notes", "n", "--history", str(hist), "--out-source", str(out),
                          "--screenshots-dir", str(pathlib.Path(d, "none"))])
             finally:
                 del os.environ["SIDELOAD_WEBSITE"]
             src = json.loads(out.read_text())
         self.assertEqual(src["website"], "https://example.test")
-        self.assertTrue(src["sourceURL"].startswith(BASE))
+        self.assertTrue(src["sourceURL"].startswith(DEV_BASE))
 
     def test_base_is_required_in_the_environment(self):
         import os
         os.environ.pop("SIDELOAD_PUBLIC_BASE", None)
         with self.assertRaises(ms.SourceError):
-            ms.main(["--ipa", "x", "--notes", "n", "--history", "h", "--out-source", "o"])
+            ms.main(fetch=lambda url: None, argv=["--channel", "dev", "--ipa", "x", "--notes", "n", "--history", "h", "--out-source", "o"])
 
 
 class CodesignFailure(unittest.TestCase):
@@ -291,6 +291,125 @@ class SourceChannelName(unittest.TestCase):
         public = ms.build_source(ms.PUBLIC_BASE, "N", "com.x", [entry(1)], [], {})
         dev = ms.build_source("https://pub-x.r2.dev/secret", "N", "com.x", [entry(1)], [], {})
         self.assertEqual(public["identifier"], dev["identifier"])
+
+
+APP = {"bundleIdentifier": "studio.blackpaw.appwright", "name": "Appwright"}
+OTHER = {"bundleIdentifier": "studio.blackpaw.ouroboros", "name": "Ouroboros", "extra": {"k": [1]}}
+OLD_APP = {"bundleIdentifier": "studio.blackpaw.appwright", "name": "Old"}
+
+
+def src(apps, news=()):
+    return {"name": "n", "apps": list(apps), "news": list(news)}
+
+
+def no_fetch(url):
+    raise AssertionError("must not fetch")
+
+
+class KeepOtherApps(unittest.TestCase):
+    def live(self):
+        return src([OLD_APP, OTHER], [{"appID": OTHER["bundleIdentifier"], "title": "o"},
+                                      {"appID": APP["bundleIdentifier"], "title": "stale"}])
+
+    def test_preserves_other_apps_verbatim_and_replaces_ours_once(self):
+        out = ms.with_other_apps(src([APP], [{"appID": APP["bundleIdentifier"], "title": "new"}]), "dev", DEV_BASE, lambda url: self.live())
+        self.assertEqual(out["apps"], [APP, OTHER])
+
+    def test_keeps_only_news_for_preserved_apps(self):
+        out = ms.with_other_apps(src([APP], [{"appID": APP["bundleIdentifier"], "title": "new"}]), "dev", DEV_BASE, lambda url: self.live())
+        self.assertEqual([n["title"] for n in out["news"]], ["new", "o"])
+
+    def test_fetches_the_dev_source_url(self):
+        seen = []
+        ms.with_other_apps(src([APP]), "dev", DEV_BASE + "/", lambda url: seen.append(url))
+        self.assertEqual(seen, [DEV_BASE + "/source.json"])
+
+    def test_public_channel_never_reads_the_live_source(self):
+        s = src([APP])
+        self.assertEqual(ms.with_other_apps(s, "public", ms.PUBLIC_BASE, no_fetch), s)
+        self.assertEqual(ms.with_other_apps(s, "public", ms.PUBLIC_BASE + "/", no_fetch), s)
+
+    def test_nothing_live_yet_means_only_ours(self):
+        s = src([APP])
+        self.assertEqual(ms.with_other_apps(s, "dev", DEV_BASE, lambda url: None), s)
+
+    def test_malformed_live_source_aborts(self):
+        for bad in ([], {"apps": "x"}, {"apps": [1]}, {"apps": [{"name": "no id"}]},
+                    {"apps": [{"bundleIdentifier": 3}]}, {"apps": [], "news": {}}):
+            with self.assertRaises(ms.SourceError, msg=repr(bad)):
+                ms.with_other_apps(src([APP]), "dev", DEV_BASE, lambda url, b=bad: b)
+
+
+class FetchLiveSource(unittest.TestCase):
+    def http(self, code):
+        def opener(req, timeout):
+            raise ms.urllib.error.HTTPError(req.full_url, code, "x", {}, None)
+        return opener
+
+    def test_404_is_none(self):
+        self.assertIsNone(ms.fetch_live_source("https://h/source.json", self.http(404)))
+
+    def test_other_http_errors_abort(self):
+        with self.assertRaises(ms.SourceError):
+            ms.fetch_live_source("https://h/source.json", self.http(500))
+
+    def test_network_and_parse_errors_abort(self):
+        def down(req, timeout):
+            raise ms.urllib.error.URLError("down")
+        with self.assertRaises(ms.SourceError):
+            ms.fetch_live_source("https://h/source.json", down)
+
+        class Body:
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            def read(self): return b"not json"
+        with self.assertRaises(ms.SourceError):
+            ms.fetch_live_source("https://h/source.json", lambda req, timeout: Body())
+
+
+class ChannelIsExplicit(unittest.TestCase):
+    def test_missing_or_unknown_channel_errors_and_never_fetches(self):
+        for channel in (None, "", "staging"):
+            with self.assertRaises(ms.SourceError):
+                ms.with_other_apps(src([APP]), channel, DEV_BASE, no_fetch)
+
+    def test_main_requires_a_channel(self):
+        with self.assertRaises(SystemExit):
+            ms.main(fetch=no_fetch, argv=["--ipa", "x", "--notes", "n", "--history", "h", "--out-source", "o"])
+
+    def test_public_main_never_fetches_even_for_a_dev_looking_base(self):
+        import json, os, tempfile
+        info = {"name": "N", "bundle_id": "com.x", "version": "0.1", "build": "1", "min_os": "17.0",
+                "entitlements": [], "privacy": {}}
+        with tempfile.TemporaryDirectory() as d:
+            ipa = pathlib.Path(d, "A-0.1-1.ipa"); ipa.write_bytes(b"x")
+            hist = pathlib.Path(d, "versions.json"); hist.write_text("[]")
+            out = pathlib.Path(d, "source.json")
+            ms.inspect_ipa = lambda _p: info
+            os.environ["SIDELOAD_PUBLIC_BASE"] = ms.PUBLIC_BASE
+            ms.main(fetch=no_fetch, argv=["--channel", "public", "--ipa", str(ipa), "--notes", "n", "--history",
+                    str(hist), "--out-source", str(out), "--screenshots-dir", str(pathlib.Path(d, "none"))])
+            self.assertEqual(len(json.loads(out.read_text())["apps"]), 1)
+
+
+class NewsWithoutAppID(unittest.TestCase):
+    def test_dropped_with_a_warning(self):
+        warnings = []
+        live = src([OTHER], [{"identifier": "orphan", "title": "t"}, {"appID": OTHER["bundleIdentifier"], "title": "o"}])
+        out = ms.keep_other_apps(src([APP]), live, warn=warnings.append)
+        self.assertEqual([n["title"] for n in out["news"]], ["o"])
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("orphan", warnings[0])
+
+
+class IncompleteBody(unittest.TestCase):
+    def test_incomplete_read_aborts_cleanly(self):
+        class Body:
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            def read(self): raise ms.http.client.IncompleteRead(b"x")
+        with self.assertRaises(ms.SourceError):
+            ms.fetch_live_source("https://h/source.json", lambda req, timeout: Body())
 
 
 if __name__ == "__main__":

@@ -134,6 +134,7 @@ fi
 mask() {
   if [ -n "$PREFIX" ]; then sed "s|$PREFIX|<prefix>|g; s|${SIDELOAD_PUBLIC_BASE%%://*}://[^/]*/|<base>/|g"; else cat; fi
 }
+CHANNEL=dev; [ -n "$PREFIX" ] || CHANNEL=public   # public = bucket root: Appwright only, never merges the live dev source
 KEY_PREFIX=${PREFIX:+$PREFIX/}            # object keys: <prefix>/<name>, or just <name> at the root
 LABEL=${PREFIX:+<prefix>/}                # what logs show instead of the prefix
 
@@ -196,8 +197,8 @@ cp "$IPA_SRC" "$WORK/$IPA_NAME"
 
 # The base (secret prefix) reaches Python through the environment, not argv.
 SIDELOAD_PUBLIC_BASE="$BASE" python3 -I "$ROOT/scripts/sideload/make_source.py" --ipa "$WORK/$IPA_NAME" \
-  --notes "$NOTES" --history "$HISTORY" "${MAX_ARGS[@]}" \
-  --out-source "$WORK/source.json" --out-history "$WORK/versions.json"
+  --notes "$NOTES" --history "$HISTORY" "${MAX_ARGS[@]}" --channel "$CHANNEL" \
+  --out-source "$WORK/source.json" --out-generated "$WORK/source.generated.json" --out-history "$WORK/versions.json"
 
 if [ "$DRY" = 1 ]; then
   echo "[dry-run] nothing uploaded; would put ${LABEL}ipa/$IPA_NAME, ${LABEL}icon.png, $SITE_SUMMARY, then ${LABEL}source.json" >&2
@@ -257,7 +258,14 @@ check "$BASE/ipa/$IPA_NAME" "$(stat -f%z "$WORK/$IPA_NAME")"
 publish_site
 [ "$fail" = 0 ] || { echo "site verification failed; source.json NOT uploaded" >&2; exit 1; }
 
-put "$WORK/source.json" source.json application/json no-cache   # goes live here
+if [ "$CHANNEL" = dev ]; then
+  # Re-read the live source over S3 and merge again (other apps may have published during the uploads above),
+  # then write it only if the object is unchanged (If-Match / If-None-Match); retries a few times, else aborts.
+  python3 -I "$ROOT/scripts/sideload/publish_source.py" --generated "$WORK/source.generated.json" \
+    --key "${KEY_PREFIX}source.json" 2> >(mask >&2) || { echo "source.json NOT uploaded" >&2; exit 1; }
+else
+  put "$WORK/source.json" source.json application/json no-cache   # goes live here
+fi
 check "$BASE/source.json"
 [ "$fail" = 0 ] || exit 1
 
