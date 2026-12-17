@@ -1,0 +1,17 @@
+# Files every SDK index must carry that no release's previous index had (build_all.py --extra-paths).
+# `*` matches across `/`. A pattern that matches nothing in an archive is fine. Once a release's index holds
+# these files, later releases inherit them through --from-index, so entries are only needed for new gaps.
+#
+# Issue #6: `import CommonCrypto` failed on device. The slice is traced from sample compiles
+# (samples/crypto.swift now imports these), so its modules never reached the first indexes.
+usr/include/CommonCrypto/*
+usr/include/libxml/*
+usr/include/libxml2/*
+usr/lib/libxml2.tbd
+# CryptoKit imports LocalAuthentication. Swift loads the swiftinterface and links the .tbd; no .swiftdoc or Support/.
+System/Library/Frameworks/CryptoKit.framework/CryptoKit.tbd
+System/Library/Frameworks/CryptoKit.framework/Modules/CryptoKit.swiftmodule/*.swiftinterface
+System/Library/Frameworks/LocalAuthentication.framework/LocalAuthentication.tbd
+System/Library/Frameworks/LocalAuthentication.framework/Headers/*
+System/Library/Frameworks/LocalAuthentication.framework/Modules/module.modulemap
+System/Library/Frameworks/LocalAuthentication.framework/Modules/LocalAuthentication.swiftmodule/*.swiftinterface

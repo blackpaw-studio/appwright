@@ -33,8 +33,8 @@ SPEC = os.environ.get("SDK_INDEX_XIP", "")
 OUT = os.environ.get("SDK_INDEX_OUT", "")
 WORKERS = 8
 
-# 27.2 SDK index (docs/sdk-index-format.md)
-SDK_FILES, SDK_DIRS, SDK_CHUNKS, SDK_RUNS, SDK_DOWNLOAD_BYTES = 3255, 375, 161, 61, 308_694_968
+# 27.2 SDK index (docs/sdk-index-format.md), with the required files of extra-paths.txt (issue #6)
+SDK_FILES, SDK_DIRS, SDK_CHUNKS, SDK_RUNS, SDK_DOWNLOAD_BYTES = 3389, 386, 164, 61, 320_572_884
 # 27.2 Testing set (docs/history/SPIKE-guest-tests.md): files, installed bytes, and its download bar
 TESTING_FILES, TESTING_INSTALLED_BYTES = 50, 9_079_558
 EXTRA_DOWNLOAD_BAR = 60_000_000
@@ -62,7 +62,8 @@ class Regression272(unittest.TestCase):
         cls.listing = (HERE / "iphoneos-27.2-paths.txt").read_text()
         cls.scan_paths = B.sdk_paths(scan)
         cls.sdk, cls.report = B.build_sdk_from_index(scan, cls.reader, url, cls.committed,
-                                                     B.read_paths_listing(HERE / "iphoneos-27.2-paths.txt"), log)
+                                                     B.read_paths_listing(HERE / "iphoneos-27.2-paths.txt"), log,
+                                                     B.read_extra_patterns(HERE / "extra-paths.txt"))
         cls.testing, _ = B.build_testing_index(scan, cls.reader, url, log)
         cls.testing_bytes = B.canonical_bytes(cls.testing)
         log(f"  testing index sha256 {hashlib.sha256(cls.testing_bytes).hexdigest()}")
@@ -82,7 +83,7 @@ class Regression272(unittest.TestCase):
         self.assertEqual("".join(f"{p}\n" for p in self.scan_paths), self.listing)
 
     def test_sdk_index_matches_the_catalog_pin(self):
-        pin = P.read_pins()["iphoneos"]
+        pin = next(p for p in P.read_pins()["iphoneos"] if p.sdk_version == "27.2")
         self.assertEqual(hashlib.sha256(B.canonical_bytes(self.sdk)).hexdigest(), pin.index_sha256)
 
     def test_sdk_counts(self):

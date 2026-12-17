@@ -37,6 +37,7 @@ import sys
 import unicodedata
 from collections import deque
 from dataclasses import dataclass, replace
+from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Callable, Iterator, Optional
 
@@ -344,6 +345,59 @@ def plan_additions(scan: "Scan", plan: Plan, prev_paths: set[str]) -> Plan:
     return sorted(added.values())
 
 
+def read_extra_patterns(path: Path) -> tuple[str, ...]:
+    """Glob lines (fnmatch, `*` crosses `/`) of the required-files list; `#` comments and blank lines are skipped."""
+    lines = (line.strip() for line in Path(path).read_text().splitlines())
+    return tuple(line for line in lines if line and not line.startswith("#"))
+
+
+def plan_extra(scan: "Scan", plan: Plan, patterns: tuple[str, ...]) -> Plan:
+    """Regular files (or symlinks to one) the archive has under the SDK root that match `patterns` and the plan
+    lacks, plus the directories they need. Files behind a directory symlink (usr/include/libxml2/libxml ->
+    ../libxml) are matched under the symlink's path too, as the slice dereferences it. Unlike `plan_additions`
+    this ignores whether the previous release had the file: it is how files the slice was missing from the start
+    (issue #6: CommonCrypto, CryptoKit) enter an index for a release that already exists. Once in an index,
+    later releases inherit them through --from-index. Sorted."""
+    have = {rel for rel, _, _ in plan}
+    files = sorted(rel for rel in _candidate_paths(scan)
+                   if rel not in have and any(fnmatchcase(rel, p) for p in patterns))
+    for rel in files:
+        check_rel_path(rel)
+    dirs = {d for rel in files for d in _ancestors(rel)} - have
+    return sorted([(d, "dir", None) for d in dirs] + [(rel, "file", None) for rel in files])
+
+
+def _candidate_paths(scan: "Scan") -> set[str]:
+    """Root-relative paths of files the slice could hold: archive files, symlinks to a file, and files seen
+    through a symlink to a directory inside the SDK root."""
+    entries, start = sdk_entries(scan), len(scan.prefix) + 1
+    out, by_dir, links = set(), {}, []
+    for rel, e in entries.items():
+        if e.kind == X.S_IFREG:
+            out.add(rel)
+            parts = rel.split("/")
+            for i in range(1, len(parts)):
+                by_dir.setdefault("/".join(parts[:i]), []).append(rel)
+        else:
+            links.append((rel, e))
+    for rel, e in links:
+        real = X.resolve_path(f"{scan.prefix}/{rel}", scan.entries)
+        if real is None or not real.startswith(scan.prefix + "/"):
+            continue
+        real = real[start:]
+        target = scan.entries.get(f"{scan.prefix}/{real}")
+        if target is not None and target.kind == X.S_IFREG:
+            out.add(rel)  # a symlink to a file
+        for below in by_dir.get(real, ()):
+            out.add(f"{rel}/{below[len(real) + 1:]}")  # a symlink to a directory
+    return out
+
+
+def _ancestors(rel: str) -> list[str]:
+    parts = rel.split("/")[:-1]
+    return ["/".join(parts[:i]) for i in range(1, len(parts) + 1)]
+
+
 def with_additions(report: Report, index: dict, added: Plan) -> Report:
     names = {rel for rel, _, _ in added}
     size = sum(e["size"] for e in index["entries"] if e["kind"] == "file" and e["path"] in names)
@@ -351,10 +405,13 @@ def with_additions(report: Report, index: dict, added: Plan) -> Report:
 
 
 def build_sdk_from_index(scan: Scan, reader: X.RangeReader, url: str, prev: dict, prev_paths: set[str],
-                         log: Callable[[str], None] = lambda _m: None) -> tuple[dict, Report]:
-    """The SDK index for a new archive: the previous index's entry set plus the archive's additions."""
+                         log: Callable[[str], None] = lambda _m: None,
+                         extra_patterns: tuple[str, ...] = ()) -> tuple[dict, Report]:
+    """The SDK index for a new archive: the previous index's entry set plus the archive's additions and the
+    files the required-files patterns select."""
     plan, expected = plan_from_index(prev)
     extra = plan_additions(scan, plan, prev_paths)
+    extra = sorted(extra + plan_extra(scan, plan + extra, extra_patterns))
     index, report = build_component(scan, reader, url, plan + extra, expected, log=log)
     return index, with_additions(report, index, extra)
 
@@ -469,6 +526,8 @@ def main(argv=None) -> int:
     src.add_argument("--slice-dir")
     src.add_argument("--from-index", help="previous index JSON: reuse its entry set instead of a slice")
     ap.add_argument("--prev-paths", help="the previous release's iphoneos-<v>-paths.txt (needed with --from-index)")
+    ap.add_argument("--extra-paths", help="with --from-index: file of globs for files to add even if the previous release "
+                                          "had them (scripts/sdk-index/extra-paths.txt)")
     ap.add_argument("--paths-out", help="write this archive's paths listing (iphoneos-<v>-paths.txt) here")
     ap.add_argument("--report", help="write {missing, changed} paths (JSON); never content")
     ap.add_argument("--out", required=True)
@@ -498,7 +557,8 @@ def main(argv=None) -> int:
             if args.from_index:
                 index, report = build_sdk_from_index(scan, reader, args.url,
                                                      json.loads(Path(args.from_index).read_text()),
-                                                     read_paths_listing(Path(args.prev_paths)), log)
+                                                     read_paths_listing(Path(args.prev_paths)), log,
+                                                     read_extra_patterns(args.extra_paths) if args.extra_paths else ())
             else:
                 index, report = build_component(scan, reader, args.url, plan, expected, log=log)
     except (IndexError_, X.FormatError, H.AuthError) as e:
