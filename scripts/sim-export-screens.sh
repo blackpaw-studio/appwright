@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Export sheet screenshots via the -ui-demo scenes export-sheet, export-sheet-progress and
-# export-sheet-error and export-sheet-ready (both handoff buttons): light, dark and AX5 (the real accessibility text size, set through simctl).
-# Writes work/dist/screens/export-{sheet,progress,error,ready,altstore}-{light,dark,ax5}.png.
+# export-sheet-error and export-sheet-ready (both handoff buttons), plus the staleness states export-sheet-changed, -unknown,
+# -rebuilding and -rebuild-failed: light, dark and AX5 (the real accessibility text size, set through simctl).
+# Writes work/dist/screens/export-{sheet,progress,error,ready,altstore,changed,unknown,rebuilding,rebuild-failed}-{light,dark,ax5}.png.
 #
 # usage: sim-export-screens.sh   (expects the Debug app installed on work/sim-udid)
 set -euo pipefail
@@ -29,7 +30,7 @@ shot() {  # shot <scene> <name> <appearance> <content size>
   xcrun simctl io "$UDID" screenshot "$SHOTS/export-$2.png" >/dev/null 2>&1
   echo "export-$2.png"
 }
-for scene in "sheet:export-sheet" "progress:export-sheet-progress" "error:export-sheet-error" "ready:export-sheet-ready" "altstore:export-sheet-altstore"; do
+for scene in "sheet:export-sheet" "progress:export-sheet-progress" "error:export-sheet-error" "ready:export-sheet-ready" "altstore:export-sheet-altstore" "changed:export-sheet-changed" "unknown:export-sheet-unknown" "rebuilding:export-sheet-rebuilding" "rebuild-failed:export-sheet-rebuild-failed"; do
   name=${scene%%:*}; id=${scene#*:}
   shot "$id" "$name-light" light large
   shot "$id" "$name-dark" dark large

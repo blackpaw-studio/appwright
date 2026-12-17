@@ -99,6 +99,19 @@ print(f"{len(keys)} usage keys", file=sys.stderr)
 sys.exit(0 if len(keys) >= 14 and all(exported.get(k) == host[k] for k in keys) else 1)
 PY
 
+# Staleness guard: the sheet's three states, then a rebuild that installs without launching.
+check "up to date right after the run" test "$(jget freshnessAfterRun)" = "upToDate"
+check "a source edit makes the saved build stale" test "$(jget freshnessAfterEdit)" = "changed"
+check "rebuild for export succeeds" test "$(jget rebuildResult)" = "installed"
+check "the rebuild installed a newer build" python3 - "$JSON" <<'PY'
+import json, sys
+j = json.load(open(sys.argv[1]))
+sys.exit(0 if j.get("buildNumberAfterRun") and j.get("buildNumberAfterRebuild") and j["buildNumberAfterRebuild"] > j["buildNumberAfterRun"] else 1)
+PY
+check "up to date again after the rebuild" test "$(jget freshnessAfterRebuild)" = "upToDate"
+check "the rebuild did not launch the app" test "$(jget launchedBuildAfterRebuild)" = "$(jget launchedBuildBeforeRebuild)" -a "$(jget appRunningAfterRebuild)" = "False"
+check "a snapshot with no sidecar is unknown, never up to date" test "$(jget freshnessWithoutStamp)" = "unknown"
+
 # Icons.
 for spec in "AppIcon60x60@2x.png:120" "AppIcon60x60@3x.png:180" "AppIcon76x76@2x.png:152" "AppIcon83.5x83.5@2x.png:167"; do
   name=${spec%%:*}; px=${spec#*:}

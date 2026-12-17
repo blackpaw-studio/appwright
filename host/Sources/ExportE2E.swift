@@ -26,6 +26,18 @@ final class ExportE2EScenario: ScriptedScenario {
         var installedFileTypeAfterPatch: UInt32?
         var ipaName: String?
         var versions: [String]
+        // Staleness guard, in the order the scenario produces them.
+        var buildNumberAfterRun: Int?
+        var freshnessAfterRun: String?
+        var freshnessAfterEdit: String?
+        var rebuildResult: String?
+        var buildNumberAfterRebuild: Int?
+        var freshnessAfterRebuild: String?
+        /// The newest build number any launch used, before and after the rebuild: equal means the rebuild didn't launch.
+        var launchedBuildBeforeRebuild: Int?
+        var launchedBuildAfterRebuild: Int?
+        var appRunningAfterRebuild: Bool?
+        var freshnessWithoutStamp: String?
     }
 
     let openProjectID: UUID? = nil
@@ -81,6 +93,9 @@ final class ExportE2EScenario: ScriptedScenario {
             await waitUntil { build.launcher.isCoverOnScreen == false }
             try? await Task.sleep(for: UIDemo.settle)
 
+            // Before the patch below: the rebuild reinstalls the app, and the patch must hit the build that gets exported.
+            try await checkStaleness(project: project, installer: installer, into: &result)
+
             let installed = try installer.installed(bundleId: project.bundleID)
             result.installedBuildNumber = installed.buildNumber
 
@@ -105,6 +120,35 @@ final class ExportE2EScenario: ScriptedScenario {
             result.error = "\(error)"
         }
         finish(result)
+    }
+
+    /// A built app is up to date; an edit makes it changed; a rebuild for export installs a newer build, up to date again,
+    /// without launching it; and a snapshot with no sidecar is unknown.
+    private func checkStaleness(project: Project, installer: GuestInstaller, into result: inout Result) async throws {
+        func freshness() async -> String {
+            String(describing: await ExportModel.inspect(project: project, store: store, installRoot: documents).freshness)
+        }
+        result.buildNumberAfterRun = try installer.installed(bundleId: project.bundleID).buildNumber
+        result.freshnessAfterRun = await freshness()
+
+        let file = project.fileOrder[0]
+        try store.write(file: file, contents: try store.read(file: file, in: project.id) + "\n// edited\n", in: project.id)
+        result.freshnessAfterEdit = await freshness()
+
+        // The run's guest is still alive behind the cover; a rebuild for export won't replace a running app.
+        build.launcher.stop()
+        await waitUntil { build.launcher.runningProjectID == nil }
+        result.launchedBuildBeforeRebuild = build.launcher.lastReport?.record.build
+        let rebuilt = await build.rebuildForExport(try store.load(project.id)) { _ in }
+        result.rebuildResult = "\(rebuilt)"
+        result.buildNumberAfterRebuild = try installer.installed(bundleId: project.bundleID).buildNumber
+        result.freshnessAfterRebuild = await freshness()
+        result.launchedBuildAfterRebuild = build.launcher.lastReport?.record.build
+        result.appRunningAfterRebuild = build.launcher.runningProjectID != nil
+
+        let sidecar = documents.appendingPathComponent("Pristine/\(project.bundleID).json")
+        try FileManager.default.removeItem(at: sidecar)
+        result.freshnessWithoutStamp = await freshness()
     }
 
     private static let machODylib: UInt32 = 6

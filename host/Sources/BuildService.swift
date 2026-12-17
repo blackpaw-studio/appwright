@@ -399,6 +399,7 @@ struct BuildPipeline: Sendable {
             // Tests and previews install in their own slots, never over the user's app.
             let spec = GuestSpec(name: module, bundleId: mode.bundleID(for: project.bundleID),
                                  displayName: "\(project.displayName) #\(buildNumber)", buildNumber: buildNumber, target: target, minOS: env.minOS)
+            let stamp = mode == .app ? installStamp(project: project, store: store, sources: sources, pins: packages.pins, buildNumber: buildNumber, log: echo) : nil
             let packaged = BuildPhaseTimer.measure {
                 Result {
                     try GuestPackager().package(executable: runDir.appendingPathComponent("out"), spec: spec,
@@ -412,7 +413,8 @@ struct BuildPipeline: Sendable {
             }
             phases.append(PhaseTiming(phase: .package, milliseconds: packaged.milliseconds))
             switch packaged.value {
-            case .success(let g):
+            case .success(var g):
+                g.stamp = stamp
                 guest = g
                 let assetNote = (g.assets?.names.isEmpty ?? true) ? "" : " with \(g.assets!.names.count) asset(s), \(g.assets!.totalBytes) bytes"
                 let line = "package: \(g.appName).app bundleId=\(g.bundleId) in \(Int(g.milliseconds)) ms\(assetNote)"
@@ -481,6 +483,18 @@ struct BuildPipeline: Sendable {
     func toolchainStamps() -> [String] {
         ToolchainInfo.stamps(info: Bundle.main.infoDictionary ?? [:], executable: Bundle.main.executableURL,
                              resources: paths.resources, frameworks: paths.frameworks)
+    }
+
+    /// The stamp Export compares against later. The digest is taken from the source snapshot just before packaging, so
+    /// an asset edited while packaging reads as changed afterwards, never as up to date. A failure is logged and
+    /// leaves the digest nil, which Export treats as "unknown".
+    private func installStamp(project: Project, store: ProjectStore, sources: [URL], pins: [PackagesResolved.Pin], buildNumber: Int, log: (String) -> Void) -> SnapshotStamp {
+        let digest: String?
+        do { digest = try InputsDigest.compute(store.buildInputs(for: project, sources: sources, pins: pins)) } catch {
+            log("couldn't fingerprint the build inputs: \(error.localizedDescription)")
+            digest = nil
+        }
+        return SnapshotStamp(inputsDigest: digest, buildNumber: buildNumber, builtAt: Date())
     }
 
     /// Copies the linked executable to `<project>/.build/<name>` for the next build to reuse. Nil if it can't be kept,

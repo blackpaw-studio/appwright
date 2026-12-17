@@ -205,4 +205,73 @@ import CryptoKit
     @Test func sweepWithNoPristineFolderIsANoOp() {
         GuestInstaller(root: docs).sweepAbandonedSnapshots()
     }
+
+    // MARK: Stamp sidecar
+
+    let stamp = SnapshotStamp(inputsDigest: "abc123", buildNumber: 7, builtAt: Date(timeIntervalSince1970: 1_700_000_000))
+    var sidecar: URL { docs.appendingPathComponent("Pristine/\(bundleId).json") }
+
+    @Test func theStampRoundTripsWithTheSnapshot() throws {
+        let installer = GuestInstaller(root: docs)
+        try installer.install(app: try builtApp(), bundleId: bundleId, stamp: stamp)
+        #expect(try installer.pristine(bundleId: bundleId).stamp == stamp)
+    }
+
+    @Test func aSnapshotInstalledWithoutAStampHasNone() throws {
+        let installer = GuestInstaller(root: docs)
+        try installer.install(app: try builtApp(), bundleId: bundleId)
+        #expect(try installer.pristine(bundleId: bundleId).stamp == nil)
+    }
+
+    @Test func reinstallReplacesTheStampAndAStamplessReinstallClearsIt() throws {
+        let installer = GuestInstaller(root: docs)
+        try installer.install(app: try builtApp(), bundleId: bundleId, stamp: stamp)
+        let newer = SnapshotStamp(inputsDigest: "def456", buildNumber: 7, builtAt: Date(timeIntervalSince1970: 1_700_000_100))
+        try installer.install(app: try builtApp(), bundleId: bundleId, stamp: newer)
+        #expect(try installer.pristine(bundleId: bundleId).stamp == newer)
+
+        try installer.install(app: try builtApp(), bundleId: bundleId)
+        #expect(try installer.pristine(bundleId: bundleId).stamp == nil)
+        #expect(!fm.fileExists(atPath: sidecar.path))
+    }
+
+    @Test func aStampForAnotherBuildNumberIsDropped() throws {
+        let installer = GuestInstaller(root: docs)
+        let other = SnapshotStamp(inputsDigest: "abc123", buildNumber: 6, builtAt: stamp.builtAt)
+        try installer.install(app: try builtApp(), bundleId: bundleId, stamp: other)  // the app says build 7
+        #expect(try installer.pristine(bundleId: bundleId).stamp == nil)
+    }
+
+    @Test func aCorruptOrSymlinkedStampIsDropped() throws {
+        let installer = GuestInstaller(root: docs)
+        try installer.install(app: try builtApp(), bundleId: bundleId, stamp: stamp)
+        try Data("{not json".utf8).write(to: sidecar)
+        #expect(try installer.pristine(bundleId: bundleId).stamp == nil)
+
+        try fm.removeItem(at: sidecar)
+        let real = sandbox.appendingPathComponent("real.json")
+        try JSONEncoder().encode(stamp).write(to: real)
+        try fm.createSymbolicLink(at: sidecar, withDestinationURL: real)
+        #expect(try installer.pristine(bundleId: bundleId).stamp == nil)
+    }
+
+    @Test func uninstallRemovesTheStampEvenWhenTheSnapshotIsGone() throws {
+        let installer = GuestInstaller(root: docs)
+        try installer.install(app: try builtApp(), bundleId: bundleId, stamp: stamp)
+        try installer.uninstall(bundleId: bundleId)
+        #expect(!fm.fileExists(atPath: sidecar.path))
+
+        try installer.install(app: try builtApp(), bundleId: bundleId, stamp: stamp)
+        try fm.removeItem(at: docs.appendingPathComponent("Pristine/\(bundleId).app"))
+        try fm.removeItem(at: docs.appendingPathComponent("Applications/\(bundleId).app"))
+        try installer.uninstall(bundleId: bundleId)
+        #expect(!fm.fileExists(atPath: sidecar.path))
+    }
+
+    @Test func aStampWriteFailureDoesNotFailTheInstall() throws {
+        let installer = GuestInstaller(root: docs)
+        let unwritable = SnapshotStamp(inputsDigest: "x", buildNumber: 7, builtAt: Date(timeIntervalSince1970: .nan))  // can't be encoded
+        try installer.install(app: try builtApp(), bundleId: bundleId, stamp: unwritable)
+        #expect(try installer.pristine(bundleId: bundleId).buildNumber == 7)
+    }
 }

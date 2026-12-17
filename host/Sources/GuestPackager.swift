@@ -15,6 +15,8 @@ struct GuestPackage: Codable, Sendable {
     let milliseconds: Double
     /// The project's assets copied to the bundle root; nil for packages built before assets existed.
     var assets: PackagedAssets?
+    /// What Export compares against later; set for app builds only. Optional so saved outcomes still decode.
+    var stamp: SnapshotStamp?
 
     /// The runtime installs a guest at `Documents/Applications/<bundleId>.app`.
     var installFolderName: String { bundleId + ".app" }

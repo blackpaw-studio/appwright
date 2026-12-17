@@ -89,7 +89,8 @@ struct AppsHomeView: View {
             .sheet(item: $exportTarget) { app in
                 ExportToStoreSheet(app: BuiltApp(id: app.id, name: app.project.name, icon: app.project.icon),
                               model: ExportModel.make(project: app.project, env: env),
-                                  store: env.scenario?.exportStore ?? runtime.installingStore)
+                                  store: env.scenario?.exportStore ?? runtime.installingStore,
+                                  isCovered: { launcher.wantsCover })
                     .presentationDetents([.large])
             }
             .confirmationDialog("Delete “\(deleteTarget?.project.name ?? "")”?", isPresented: isConfirmingDelete,
@@ -150,7 +151,7 @@ struct AppsHomeView: View {
             Button("Open Project", systemImage: "folder") { onOpenProject(app.id) }
             Button("Edit Icon", systemImage: "paintpalette") { iconTarget = app }
             Button("Add to Home Screen", systemImage: "plus.app") { homeScreenTarget = app }
-            Button(StoreCopy.exportLabel(runtime.installingStore), systemImage: "square.and.arrow.up") { exportTarget = app }
+            Button(StoreCopy.exportLabel, systemImage: "square.and.arrow.up") { exportTarget = app }
                 .disabled(!ExportAvailability.state(isInstalled: true,
                                                     isAgentRunning: env.agentChats.isRunning(projectID: app.id),
                                                     isAppRunning: isRunning).isEnabled)

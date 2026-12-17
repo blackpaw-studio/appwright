@@ -39,7 +39,7 @@ public struct GuestInstaller {
 
     /// Copies `app` into place, replacing any previous install of `bundleId` but keeping its data container.
     @discardableResult
-    public func install(app: URL, bundleId: String) throws -> InstalledGuest {
+    public func install(app: URL, bundleId: String, stamp: SnapshotStamp? = nil) throws -> InstalledGuest {
         guard Self.isSafeBundleId(bundleId) else { throw GuestInstallerError.invalidBundleId }
         var isDirectory: ObjCBool = false
         guard fileManager.fileExists(atPath: app.path, isDirectory: &isDirectory), isDirectory.boolValue else {
@@ -56,7 +56,7 @@ public struct GuestInstaller {
         try? fileManager.removeItem(at: staging)
         try fileManager.copyItem(at: app, to: staging)
         // Before LCAppInfo.plist exists LiveContainer won't touch the bundle; once it does, it patches it in place.
-        try snapshotPristine(of: staging, bundleId: bundleId)
+        try snapshotPristine(of: staging, bundleId: bundleId, stamp: stamp)
         try Self.appInfo(dataUUID: dataUUID).write(to: staging.appendingPathComponent("LCAppInfo.plist"))
         if fileManager.fileExists(atPath: destination.path) {
             try fileManager.removeItem(at: destination)

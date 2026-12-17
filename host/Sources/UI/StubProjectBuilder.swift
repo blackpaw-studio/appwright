@@ -61,6 +61,17 @@ final class StubProjectBuilder: ProjectBuilding {
         return report
     }
 
+    /// Screenshot scenes script the outcome; the default succeeds after walking the phases.
+    var scriptedExportRebuild = ExportRebuildResult.installed
+
+    func rebuildForExport(_ project: Project, onPhase: @escaping @MainActor (BuildPhase) -> Void) async -> ExportRebuildResult {
+        for phase in BuildPhase.allCases.dropLast() {
+            onPhase(phase)
+            try? await Task.sleep(for: phaseDelay)
+        }
+        return scriptedExportRebuild
+    }
+
     func scenePhaseChanged(_ phase: ScenePhase) {}
 
     private func persist(_ report: BuildReport, for project: Project) {

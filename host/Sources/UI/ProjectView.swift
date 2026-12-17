@@ -191,7 +191,8 @@ struct ProjectView: View {
             .sheet(isPresented: $isShowingExport) {
                 ExportToStoreSheet(app: BuiltApp(id: model.project.id, name: model.project.name, icon: model.project.icon),
                               model: ExportModel.make(project: model.project, env: env),
-                                  store: env.scenario?.exportStore ?? runtime.installingStore)
+                                  store: env.scenario?.exportStore ?? runtime.installingStore,
+                                  isCovered: { runtime.launcher.wantsCover })
                     .presentationDetents([.large])
             }
             .sheet(isPresented: $isShowingSigning) { SettingsSheet(env: env, initialPath: [.signingRuntime]) }
@@ -324,7 +325,7 @@ struct ProjectView: View {
                     }
                 }
                 Button("Add to Home Screen", systemImage: "plus.app") { isShowingAddToHomeScreen = true }
-                Button(StoreCopy.exportLabel(runtime.installingStore), systemImage: "square.and.arrow.up") { isShowingExport = true }
+                Button(StoreCopy.exportLabel, systemImage: "square.and.arrow.up") { isShowingExport = true }
                     .disabled(!exportAvailability.isEnabled)
                 if let reason = exportAvailability.disabledReason { Text(reason) }
                 Button("Network Access", systemImage: "globe") { showNetworkAccess() }

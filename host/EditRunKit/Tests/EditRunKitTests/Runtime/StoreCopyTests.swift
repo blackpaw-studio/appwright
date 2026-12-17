@@ -36,8 +36,7 @@ import Testing
     }
 
     @Test func exportLabelNamesTheDetectedStoreOrIsNeutral() {
-        #expect(StoreCopy.exportLabel(.altStore) == "Export to AltStore…")
-        #expect(StoreCopy.exportLabel(nil) == "Export IPA…")
+        #expect(StoreCopy.exportLabel == "Export IPA…")
     }
 
     @Test func missingCertificateCopyIsStoreNeutralUnlessDetected() {
@@ -57,8 +56,8 @@ import Testing
     }
 
     @Test func exportSheetCopyNamesTheStoreOrStaysNeutral() {
-        #expect(StoreCopy.exportTitle(.altStore) == "Export to AltStore")
-        #expect(StoreCopy.exportTitle(nil) == "Export IPA")
+        #expect(StoreCopy.exportTitle == "Export IPA")
+        #expect(StoreCopy.exportSummary.contains("unsigned IPA"))
         #expect(StoreCopy.openInLabel(.sideStore) == "Open in SideStore")
         #expect(StoreCopy.openInLabel(nil) == "Open in…")
         #expect(StoreCopy.exportOpenNote(.altStore).hasPrefix("Open it in AltStore, or save it to Files"))
@@ -66,5 +65,23 @@ import Testing
         #expect(StoreCopy.exportOpenNote(nil).contains("SideStore or AltStore signs and installs it."))
         #expect(StoreCopy.limitsNote(.altStore) == "It counts toward your AltStore app limits.")
         #expect(StoreCopy.limitsNote(nil) == "It counts toward your SideStore or AltStore app limits.")
+    }
+
+    @Test func exportBuildLineNamesTheBuildAndWhenItWasMade() {
+        #expect(StoreCopy.exportBuildLine(number: 7, relativeDate: "2 hours ago") == "Build 7 · 2 hours ago")
+        #expect(StoreCopy.exportBuildLine(number: 7, relativeDate: nil) == "Build 7")
+        #expect(StoreCopy.exportBuildLine(number: nil, relativeDate: nil) == "Saved build")
+    }
+
+    @Test func exportStalenessCopyNeverClaimsUpToDateWhenUnknown() {
+        #expect(StoreCopy.exportChangedNotice == "You've made changes since this build.")
+        #expect(StoreCopy.exportUnknownNotice == "Can't tell if the app has changed since this build.")
+        #expect(!StoreCopy.exportUnknownNotice.lowercased().contains("up to date"))
+    }
+
+    @Test func exportButtonsNameTheBuildTheyExport() {
+        #expect(StoreCopy.exportRebuildLabel == "Rebuild & Export")
+        #expect(StoreCopy.exportBuildButton(number: 7) == "Export Build 7")
+        #expect(StoreCopy.exportBuildButton(number: nil) == "Export This Build")
     }
 }

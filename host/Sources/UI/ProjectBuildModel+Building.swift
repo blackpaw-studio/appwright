@@ -10,6 +10,39 @@ extension ProjectBuildModel: ProjectBuilding {
         return Self.report(from: outcome)
     }
 
+    /// Builds and installs without launching. The build is marked launched so a later `launchLastBuild()` (an agent
+    /// turn that ends without building) can't open it. A cancelled caller gets a failure and nothing is installed.
+    func rebuildForExport(_ project: Project, onPhase: @escaping @MainActor (BuildPhase) -> Void) async -> ExportRebuildResult {
+        guard let outcome = await build(projectID: project.id, launch: false, onPhase: onPhase) else {
+            return .failed(needsRestart ? BuildPipeline.relinkMessage : Self.busyExportMessage)
+        }
+        guard outcome.succeeded, let guest = outcome.guest else { return .failed(Self.exportFailureMessage(for: outcome)) }
+        markLaunched(build: outcome)
+        guard !Task.isCancelled else { return .failed("Export was cancelled.") }
+        do {
+            try launcher.installWithoutLaunching(guest: guest, projectID: project.id)
+            return .installed
+        } catch let refusal as GuestLauncher.InstallRefusal {
+            return .failed(refusal.message)
+        } catch {
+            return .failed(error.localizedDescription)
+        }
+    }
+
+    static let busyExportMessage = "Another build is running. Try again when it finishes."
+
+    /// What the export sheet says when a rebuild fails: plain words for the person exporting, not the agent.
+    static func exportFailureMessage(for outcome: BuildOutcome) -> String {
+        let errors = outcome.diagnostics.filter { $0.severity == .error }.count
+        return switch outcome.status {
+        case .busy: busyExportMessage
+        case .needsRestart: BuildPipeline.relinkMessage
+        case .sdkMissing: "The iOS SDK this app builds with isn't installed. Get it in Settings, then try again."
+        case .compileFailed: "The build failed with \(BuildReport.count(errors, "error")). Fix them in the project, then try again."
+        default: outcome.message ?? "The build failed. Try again."
+        }
+    }
+
     static func report(from outcome: BuildOutcome) -> BuildReport {
         var timings = PhaseTimings()
         for timing in outcome.phases {

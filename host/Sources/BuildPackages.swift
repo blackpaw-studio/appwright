@@ -5,6 +5,8 @@ import ToolchainKit
 /// The project's pinned packages, read from `Packages.resolved` and the on-device source cache.
 struct ProjectPackages: Sendable {
     let inputs: [PackageBuildInput]
+    /// The pins read when the build began, which is what it links; the install stamp records these.
+    var pins: [PackagesResolved.Pin] = []
     static let none = ProjectPackages(inputs: [])
 
     /// Every module name a pinned package can introduce: the project's own module must not take one.
@@ -65,7 +67,7 @@ extension BuildPipeline {
                                             products: pin.products,
                                             dependencies: pin.dependencies.compactMap { try? PackageURL.normalize($0) }))
         }
-        return ProjectPackages(inputs: inputs)
+        return ProjectPackages(inputs: inputs, pins: resolved.pins)
     }
 
     private static let damaged = "Packages.resolved is damaged. Remove the packages and add them again."

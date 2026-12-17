@@ -275,11 +275,41 @@ final class GuestLauncher {
         return await run(request) {
             do {
                 let installed = try GuestInstaller(root: root)
-                    .install(app: URL(fileURLWithPath: guest.appPath), bundleId: guest.bundleId)
+                    .install(app: URL(fileURLWithPath: guest.appPath), bundleId: guest.bundleId, stamp: guest.stamp)
                 return Resolved(guest: installed, build: guest.buildNumber, logLine: "installed \(installed.folderName)")
             } catch {
                 throw ResolveFailure(message: "install failed: \(error)")
             }
+        }
+    }
+
+    /// Why a build couldn't be installed without launching it.
+    enum InstallRefusal: Error, Equatable {
+        case beingDeleted, launchPending, running
+        case installFailed(String)
+
+        var message: String {
+            switch self {
+            case .beingDeleted: "This app is being deleted."
+            case .launchPending: "The app is starting. Try again in a moment."
+            case .running: "Stop the running app, then try again."
+            case .installFailed(let detail): "Couldn't install the new build: \(detail)"
+            }
+        }
+    }
+
+    /// Installs `guest` as the project's current build without launching it, which is what refreshes the snapshot Export
+    /// reads. Refuses while a launch is queued or the app is running, since replacing a live bundle underneath it is
+    /// unsafe. Synchronous on the main actor, so no launch can start between the checks and the install.
+    func installWithoutLaunching(guest: GuestPackage, projectID: UUID) throws {
+        if claims.isRemoving(projectID) { throw InstallRefusal.beingDeleted }
+        if claims.hasPendingLaunch(for: projectID) { throw InstallRefusal.launchPending }
+        if runningProjectID == projectID { throw InstallRefusal.running }
+        do {
+            try GuestInstaller(root: installRoot)
+                .install(app: URL(fileURLWithPath: guest.appPath), bundleId: guest.bundleId, stamp: guest.stamp)
+        } catch {
+            throw InstallRefusal.installFailed(error.localizedDescription)
         }
     }
 
