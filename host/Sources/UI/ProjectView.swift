@@ -44,6 +44,8 @@ struct ProjectView: View {
     @State private var isIssuesExpanded = true
     @State private var isShowingStatus = false
     @State private var isShowingBuildSettings = false
+    @State private var isShowingProjectSettings = false
+    @State private var settingsPackages: PackagesModel?
     @State private var crashLog: GuestCrashLogItem?
     @State private var fileNamePrompt: FileNamePrompt?
     @State private var fileNameDraft = ""
@@ -166,6 +168,12 @@ struct ProjectView: View {
                 BuildSettingsView(store: env.store, projectID: model.project.id, minimumOSLabel: env.minimumOSLabel(projectSDK: currentSDKVersion),
                                   isLocked: isAgentRunning, initialFlagDraft: env.scenario?.buildSettingsFlagDraft ?? "")
             }
+            .sheet(isPresented: $isShowingProjectSettings, onDismiss: model.sourceChanged) {
+                ProjectSettingsSheet(env: env, model: model, packages: settingsPackages,
+                                     notifications: runtime.notifications,
+                                     minimumOSLabel: env.minimumOSLabel(projectSDK: currentSDKVersion), isLocked: isAgentRunning)
+                    .presentationDetents([.medium, .large])
+            }
             .sheet(item: $model.missingSDK) { request in
                 MissingSDKSheet(version: request.version, onUseDefault: useDefaultSDK, onInstalled: run)
             }
@@ -218,7 +226,7 @@ struct ProjectView: View {
     /// Anything else this screen presents, or the app over it: an iPhone's preview sheet makes way for it.
     private var isOtherSheetShown: Bool { isProjectSheetShown || isToolSheetShown || isPrompting }
     private var isProjectSheetShown: Bool {
-        isShowingAgent || isShowingStatus || isShowingBuildSettings || isShowingNotes || isShowingCheckpoints || isShowingAssets
+        isShowingAgent || isShowingStatus || isShowingBuildSettings || isShowingProjectSettings || isShowingNotes || isShowingCheckpoints || isShowingAssets
             || isShowingTests || packages != nil
     }
     private var isToolSheetShown: Bool {
@@ -324,20 +332,27 @@ struct ProjectView: View {
                         Button("Run Again", systemImage: "play.fill", action: run).disabled(!canRun)
                     }
                 }
-                Button("Add to Home Screen", systemImage: "plus.app") { isShowingAddToHomeScreen = true }
-                Button(StoreCopy.exportLabel, systemImage: "square.and.arrow.up") { isShowingExport = true }
-                    .disabled(!exportAvailability.isEnabled)
-                if let reason = exportAvailability.disabledReason { Text(reason) }
-                Button("Network Access", systemImage: "globe") { showNetworkAccess() }
-                Button("Notifications", systemImage: "bell") { isShowingNotifications = true }
-                Button("Notes", systemImage: "note.text") { isShowingNotes = true }
-                Button("Checkpoints", systemImage: "clock.arrow.circlepath") { isShowingCheckpoints = true }
-                Button("Share Source…", systemImage: "square.and.arrow.up.on.square") {
-                    sourceSharing.share(projectID: model.project.id, store: env.store)
+                Section {
+                    Button("Checkpoints", systemImage: "clock.arrow.circlepath") { isShowingCheckpoints = true }
+                    Button("Notes", systemImage: "note.text") { isShowingNotes = true }
                 }
-                if env.offersPackages { Button("Packages", systemImage: "shippingbox") { packages = env.makePackagesModel(for: model) } }
-                Button("Build Settings", systemImage: "slider.horizontal.3") { isShowingBuildSettings = true }
-                Button("Build Status", systemImage: "gauge.with.dots.needle.50percent") { isShowingStatus = true }
+                Section {
+                    Button("Add to Home Screen", systemImage: "plus.app") { isShowingAddToHomeScreen = true }
+                    Button { isShowingExport = true } label: {
+                        Text(StoreCopy.exportLabel)
+                        // A subtitle on the item it explains, not a row of its own.
+                        if let reason = exportAvailability.disabledReason { Text(reason) }
+                        Image(systemName: "square.and.arrow.up")
+                    }
+                    .disabled(!exportAvailability.isEnabled)
+                    Button("Share Source…", systemImage: "square.and.arrow.up.on.square") {
+                        sourceSharing.share(projectID: model.project.id, store: env.store)
+                    }
+                }
+                Section {
+                    Button("Project Settings", systemImage: "gearshape") { showProjectSettings() }
+                    Button("Build Status", systemImage: "gauge.with.dots.needle.50percent") { isShowingStatus = true }
+                }
             }
         }
         if env.builder.makePreviewBuilder(projectID: model.project.id) != nil {
@@ -374,6 +389,11 @@ struct ProjectView: View {
         isShowingPreview = next.isWanted
         // One sheet at a time: the agent's closes for the preview. Its request goes on.
         if isCompact, next.isPresented { isShowingAgent = false }
+    }
+
+    private func showProjectSettings() {
+        settingsPackages = env.offersPackages ? env.makePackagesModel(for: model) : nil
+        isShowingProjectSettings = true
     }
 
     private func showNetworkAccess() {

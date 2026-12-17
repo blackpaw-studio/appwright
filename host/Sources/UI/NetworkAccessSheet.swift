@@ -7,9 +7,10 @@ struct NetworkAccessSheet: View {
     let domains: [String]
     let isLocked: Bool
     let onRemove: (String) -> Void
+    var isEmbedded = false
 
     var body: some View {
-        NavigationStack {
+        SheetStack(isEmbedded: isEmbedded) {
             List {
                 Section {
                     ForEach(domains, id: \.self) { domain in
@@ -36,7 +37,7 @@ struct NetworkAccessSheet: View {
             }
             .navigationTitle("Network Access")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { SheetCloseButton() } }
+            .toolbar { if !isEmbedded { ToolbarItem(placement: .cancellationAction) { SheetCloseButton() } } }
         }
     }
 }

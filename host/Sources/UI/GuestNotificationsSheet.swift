@@ -6,16 +6,17 @@ struct GuestNotificationsSheet: View {
     let projectID: UUID
     /// nil when notifications aren't wired (the list stays empty).
     let scheduler: GuestNotificationScheduler?
+    var isEmbedded = false
 
     @State private var rows: [GuestNotificationList.Row]?
     @State private var isConfirmingRemoveAll = false
 
     var body: some View {
-        NavigationStack {
+        SheetStack(isEmbedded: isEmbedded) {
             content
                 .navigationTitle("Notifications")
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .cancellationAction) { SheetCloseButton() } }
+                .toolbar { if !isEmbedded { ToolbarItem(placement: .cancellationAction) { SheetCloseButton() } } }
                 .safeAreaInset(edge: .bottom) { if rows?.isEmpty == false { removeAllBar } }
                 .confirmationDialog("Remove all scheduled notifications?", isPresented: $isConfirmingRemoveAll,
                                     titleVisibility: .visible) {

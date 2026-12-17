@@ -12,6 +12,7 @@ struct BuildSettingsView: View {
     let minimumOSLabel: String
     /// The agent is working: it was told the settings when it started, so they stay put until it finishes.
     let isLocked: Bool
+    let isEmbedded: Bool
 
     @Environment(SDKLibrary.self) private var sdk
     @Environment(\.dismiss) private var dismiss
@@ -21,7 +22,9 @@ struct BuildSettingsView: View {
     @State private var flagError: String?
     @State private var saveError: String?
 
-    init(store: ProjectStore, projectID: UUID, minimumOSLabel: String, isLocked: Bool, initialFlagDraft: String = "") {
+    init(store: ProjectStore, projectID: UUID, minimumOSLabel: String, isLocked: Bool, initialFlagDraft: String = "",
+         isEmbedded: Bool = false) {
+        self.isEmbedded = isEmbedded
         self.store = store
         self.projectID = projectID
         self.minimumOSLabel = minimumOSLabel
@@ -32,7 +35,7 @@ struct BuildSettingsView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        SheetStack(isEmbedded: isEmbedded) {
             ScrollViewReader { proxy in
                 Form {
                     if isLocked { lockedSection }
@@ -56,7 +59,7 @@ struct BuildSettingsView: View {
             .sdkPrompts()
             .navigationTitle("Build Settings")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .toolbar { if !isEmbedded { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } } }
             .alert("Couldn't Save", isPresented: Binding(get: { saveError != nil }, set: { if !$0 { saveError = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: { Text(saveError ?? "") }

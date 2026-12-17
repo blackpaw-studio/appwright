@@ -7,6 +7,7 @@ import SwiftUI
 struct PackagesSheet: View {
     @Bindable var model: PackagesModel
     let isLocked: Bool
+    var isEmbedded = false
 
     @State private var removal: String?
 
@@ -14,7 +15,7 @@ struct PackagesSheet: View {
     private var isChangeable: Bool { !isLocked && !model.isBusy }
 
     var body: some View {
-        NavigationStack {
+        SheetStack(isEmbedded: isEmbedded) {
             List {
                 if let line = model.progressLine, !model.isShowingForm { activitySection(line) }
                 if let error = model.error, !model.isShowingForm { Section { PackageProblem(text: error) } }
@@ -34,7 +35,7 @@ struct PackagesSheet: View {
             .navigationTitle("Packages")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { SheetCloseButton() }
+                if !isEmbedded { ToolbarItem(placement: .cancellationAction) { SheetCloseButton() } }
                 ToolbarItem(placement: .primaryAction) {
                     Button("Update", systemImage: "arrow.triangle.2.circlepath", action: model.update)
                         .disabled(!isChangeable || model.roots.isEmpty)
