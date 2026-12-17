@@ -94,6 +94,8 @@ struct ExportToStoreSheet: View {
         VStack(spacing: 12) {
             note(symbol: "arrow.down.app", text: StoreCopy.exportOpenNote(store))
             note(symbol: "square.stack.3d.up", text: StoreCopy.limitsNote(store))
+            // At accessibility sizes two pinned buttons would cover half the screen, so the second one scrolls with the notes.
+            if isSecondaryInline, let secondary = model.flow.secondary { actionButton(secondary, isProminent: false) }
         }
     }
 
@@ -170,7 +172,7 @@ struct ExportToStoreSheet: View {
                 .disabled(true)
             } else {
                 if let primary = flow.primary { actionButton(primary, isProminent: true) }
-                if let secondary = flow.secondary { actionButton(secondary, isProminent: false) }
+                if !isSecondaryInline, let secondary = flow.secondary { actionButton(secondary, isProminent: false) }
             }
             if let message = failureMessage {
                 Text(message)
@@ -181,6 +183,10 @@ struct ExportToStoreSheet: View {
                     .accessibilityLabel("Error: \(message)")
             }
         }
+    }
+
+    private var isSecondaryInline: Bool {
+        dynamicTypeSize.isAccessibilitySize && readyFile == nil && !model.flow.isBusy
     }
 
     private var busyText: String? {
