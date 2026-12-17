@@ -38,13 +38,8 @@ public final class ActivityUpdateCoalescer {
         cancelTimer = schedule(interval - now().timeIntervalSince(last)) { [weak self] in self?.flush() }
     }
 
-    /// For the moments that must not wait for the interval (a pause the user is about to be told about): sends now,
-    /// dropping anything held back, unless it repeats the last state or the request is over.
-    public func submitNow(_ state: AgentActivityState) {
-        if let last = lastSent, Self.isTerminal(last.phase) { return }
-        clearPending()
-        if state != lastSent { emit(state) }
-    }
+    /// Drops whatever is held back, with its timer: the activity this coalescer served is over.
+    public func cancel() { clearPending() }
 
     private func flush() {
         cancelTimer = nil

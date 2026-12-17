@@ -11,8 +11,8 @@ A Live Activity shows its progress, and a notification fires when the agent need
 - **Background is for the agent.** Guest apps don't get background or Live Activity support from this
   change.
 - **Pause for crash checks.** A `run` (or the final check) can't show the app in the background. The
-  request pauses, with the Live Activity saying "Ready to test", until the user returns. The check then
-  runs and the request continues.
+  request pauses and the Live Activity ends at once (the notification says "Ready to test") until the user
+  returns. The check then runs, the request continues, and a new Live Activity starts.
 - **A Live Activity plus a notification when the agent needs you.** The Live Activity shows progress. A
   local notification fires only for these moments: a question, ready to test, done, failed. It never fires
   for progress.
@@ -52,7 +52,9 @@ A Live Activity shows its progress, and a notification fires when the agent need
 3. **Pausing for the user.** `ask_user` and `run` (or the final check) need the foreground.
    - **Foreground:** behaviour is unchanged.
    - **Background:** the request pauses. The thread is checkpointed as it already is for asks, the
-     continued-processing task completes, and the Live Activity moves to `asking` or `readyToTest`.
+     continued-processing task completes, and the Live Activity ends immediately. Terminal ends (done, failed,
+     stopped) also dismiss it immediately, and the activity never lingers when the app is suspended without a
+     background task. When the run resumes, a new Live Activity starts.
    - **On return:** when the user opens the app (via the notification, the Live Activity, or by hand), the
      agent sheet opens on that project.
      - For a question, the cards show.

@@ -31,24 +31,15 @@ import AgentActivityModel
         .init(phase: phase, turnsUsed: 1, turnCap: 40, line: line)
     }
 
-    @Test func submitNowSendsWithinTheIntervalAndDropsWhatWasHeldBack() {
+    @Test func cancelDropsWhatWasHeldBackAndItsTimer() {
         let h = Harness()
         h.coalescer.submit(s(.thinking))
         h.advance(0.2); h.coalescer.submit(s(.building, "b"))
-        h.coalescer.submitNow(s(.asking))
-        #expect(h.sent == [s(.thinking), s(.asking)])
+        #expect(h.pendingTimers == 1)
+        h.coalescer.cancel()
         #expect(h.pendingTimers == 0)
         h.advance(5)
-        #expect(h.sent.count == 2)
-    }
-    @Test func submitNowSendsNothingTwiceAndNothingAfterAFinalState() {
-        let h = Harness()
-        h.coalescer.submit(s(.asking))
-        h.coalescer.submitNow(s(.asking))
-        #expect(h.sent == [s(.asking)])
-        h.coalescer.submit(s(.done))
-        h.coalescer.submitNow(s(.asking))
-        #expect(h.sent == [s(.asking), s(.done)])
+        #expect(h.sent == [s(.thinking)])
     }
     @Test func firstUpdateIsSentAtOnce() {
         let h = Harness()

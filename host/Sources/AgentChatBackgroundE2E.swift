@@ -282,7 +282,7 @@ private struct RecordingPresenter: AgentActivityPresenting {
 
     func update(_ state: AgentActivityState) { record.phases.append(state.phase) }
 
-    func end(_ state: AgentActivityState) {
+    func end(_ state: AgentActivityState, dismissal: ActivityDismissal) {
         record.phases.append(state.phase)
         record.endedWith = state.phase
     }
