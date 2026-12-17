@@ -1,12 +1,12 @@
 import ActivityKit
 import AgentActivityModel
+import EditRunKit
 import Foundation
 
 /// Owns one agent Live Activity. Never throws to callers: a refusal is reported as a string.
 @MainActor
 final class LiveActivityController {
     static let minUpdateInterval: TimeInterval = 1
-    static let dismissAfter: TimeInterval = 15 * 60
 
     private var activity: Activity<AgentActivityAttributes>?
     private var lastUpdate = Date.distantPast
@@ -45,9 +45,13 @@ final class LiveActivityController {
         await activity?.update(.init(state: state, staleDate: nil))
     }
 
-    static func finish(_ final: AgentActivityState, _ activity: Activity<AgentActivityAttributes>?) async {
-        await activity?.end(.init(state: final, staleDate: nil),
-                            dismissalPolicy: .after(Date().addingTimeInterval(dismissAfter)))
+    static func finish(_ final: AgentActivityState, _ activity: Activity<AgentActivityAttributes>?,
+                       dismissal: ActivityDismissal) async {
+        let policy: ActivityUIDismissalPolicy = switch dismissal {
+        case .immediate: .immediate
+        case .afterDelay(let delay): .after(Date().addingTimeInterval(delay))
+        }
+        await activity?.end(.init(state: final, staleDate: nil), dismissalPolicy: policy)
     }
 
     /// Coalesced to one update per `minUpdateInterval`; the latest state wins.
@@ -78,7 +82,7 @@ final class LiveActivityController {
     }
 
     func end(_ final: AgentActivityState) async {
-        await Self.finish(final, detach())
+        await Self.finish(final, detach(), dismissal: .immediate)
     }
 
     private static var didEndOrphans = false

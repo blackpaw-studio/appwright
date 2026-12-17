@@ -62,9 +62,9 @@ final class LiveActivityPresenter: AgentActivityPresenting {
         enqueue { await LiveActivityController.deliver(state, to: target) }
     }
 
-    func end(_ state: AgentActivityState) {
+    func end(_ state: AgentActivityState, dismissal: ActivityDismissal) {
         let target = controller.detach()
-        enqueue { await LiveActivityController.finish(state, target) }
+        enqueue { await LiveActivityController.finish(state, target, dismissal: dismissal) }
     }
 
     func flush() async { await tail?.value }

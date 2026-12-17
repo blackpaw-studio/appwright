@@ -59,6 +59,26 @@ private final class FakeScheduler: ContinuedProcessingScheduling {
 @MainActor
 private final class FakePresenter: AgentActivityPresenting {
     enum Event: Equatable { case start(AgentActivityState), update(AgentActivityState), end(AgentActivityState) }
+    private(set) var dismissals: [ActivityDismissal] = []
+    var startCount: Int { events.filter { if case .start = $0 { true } else { false } }.count }
+    var endCount: Int { events.filter { if case .end = $0 { true } else { false } }.count }
+    /// Updates delivered while no activity is showing (after an end, before the next start).
+    var updatesWithoutActivity: Int {
+        var showing = false, stray = 0
+        for event in events {
+            switch event {
+            case .start: showing = true
+            case .end: showing = false
+            case .update: if !showing { stray += 1 }
+            }
+        }
+        return stray
+    }
+    var isShowing: Bool {
+        var showing = false
+        for event in events { switch event { case .start: showing = true; case .end: showing = false; case .update: break } }
+        return showing
+    }
     var startSucceeds = true
     private(set) var events: [Event] = []
     private(set) var startedAttributes: [AgentActivityAttributes] = []
@@ -68,7 +88,7 @@ private final class FakePresenter: AgentActivityPresenting {
         events.append(.start(state)); return startSucceeds
     }
     func update(_ state: AgentActivityState) { events.append(.update(state)); order?.note("activity:\(state.phase.rawValue)") }
-    func end(_ state: AgentActivityState) { events.append(.end(state)); order?.note("activity:\(state.phase.rawValue)") }
+    func end(_ state: AgentActivityState, dismissal: ActivityDismissal) { dismissals.append(dismissal); events.append(.end(state)); order?.note("activity:\(state.phase.rawValue)") }
     func flush() async { order?.note("flush") }
     var latest: AgentActivityState? {
         switch events.last { case .start(let s)?, .update(let s)?, .end(let s)?: s; case nil: nil }
@@ -463,11 +483,12 @@ private func letItRun() async { for _ in 0..<200 { await Task.yield() } }
 
         #expect(rig.notifier.posts.map(\.body) == [AgentNotificationPolicy.connectionLostBody])
         rig.flushActivity()
-        #expect(rig.presenter.latest?.phase == .thinking)
-        #expect(rig.presenter.latest?.line == AgentActivityMapping.waitingForConnectionLine)
+        #expect(!rig.presenter.isShowing)
+        #expect(rig.presenter.dismissals == [.immediate])
 
         rig.goForeground()
         try await waiting.value
+        #expect(rig.presenter.isShowing)
         try await settle { rig.scheduler.attemptedIDs.count == 2 }
         rig.chat.cancel()
         _ = try await sending.value
@@ -497,7 +518,7 @@ private func letItRun() async { for _ in 0..<200 { await Task.yield() } }
         #expect(rig.notifier.posts[0].body == "1 question needs your answer")
         #expect(rig.notifier.posts[0].deepLink == AgentDeepLink.url(projectID: UUID(uuidString: rig.notifier.posts[0].threadID)!))
         rig.flushActivity()
-        #expect(rig.presenter.latest?.phase == .asking)
+        #expect(!rig.presenter.isShowing && rig.presenter.dismissals == [.immediate])
         // A task that already completed expires harmlessly.
         rig.scheduler.handles[0].fireExpire()
         await letItRun()
@@ -506,6 +527,7 @@ private func letItRun() async { for _ in 0..<200 { await Task.yield() } }
         rig.goForeground()
         try await rig.chat.answer(theme)
         try await settle { rig.scheduler.handles.count == 2 }
+        #expect(rig.presenter.isShowing && rig.presenter.startCount == 2)
         let ids = rig.scheduler.attemptedIDs
         #expect(ids.count == 2 && ids[0] != ids[1] && ids[0].hasSuffix(".1") && ids[1].hasSuffix(".2"))
         #expect(ids.allSatisfy { $0.hasPrefix("studio.blackpaw.appwright.agent.") })
@@ -527,7 +549,7 @@ private func letItRun() async { for _ in 0..<200 { await Task.yield() } }
 
         #expect(rig.notifier.posts.map(\.body) == ["Ready for you to test"])
         rig.flushActivity()
-        #expect(rig.presenter.latest?.phase == .readyToTest)
+        #expect(!rig.presenter.isShowing)
         rig.clock.advance(by: 600)
         rig.coordinator.sheetVisibilityChanged(false)
         rig.goForeground()
@@ -544,6 +566,7 @@ private func letItRun() async { for _ in 0..<200 { await Task.yield() } }
         #expect(summary.wallTimeSeconds == 0)
         #expect(rig.scheduler.attemptedIDs.count == 3 && rig.scheduler.attemptedIDs[2].hasSuffix(".3"))
         #expect(rig.notifier.posts.count == 1)
+        #expect(rig.presenter.startCount == 3 && rig.presenter.updatesWithoutActivity == 0)
     }
 
     @Test func coordinatorsSharingACounterNeverReuseAnIdentifier() async throws {
@@ -697,5 +720,91 @@ private func letItRun() async { for _ in 0..<200 { await Task.yield() } }
         #expect(!reports.isEmpty)
         #expect(reports.allSatisfy { $0.total == AgentRunner.Caps().maxTurns * BackgroundProgressModel.unitsPerTurn })
         #expect(zip(reports, reports.dropFirst()).allSatisfy { $0.completed <= $1.completed })
+    }
+
+    // MARK: Live Activity clears whenever the agent isn't working
+
+    @Test func aTerminalPhaseEndsTheActivityImmediately() async throws {
+        let rig = try Rig([tools(write("w"), build("b")), done], withRunHandler: false)
+        _ = try await rig.send().value
+        #expect(rig.presenter.endedWith == .done)
+        #expect(rig.presenter.dismissals == [.immediate])
+    }
+
+    @Test func abandoningARequestEndsTheActivityImmediately() async throws {
+        let rig = try Rig([.hang])
+        await rig.coordinator.requestStarted()
+        rig.coordinator.requestAbandoned()
+        rig.flushActivity()
+        #expect(rig.presenter.endedWith == .stopped)
+        #expect(rig.presenter.dismissals == [.immediate])
+    }
+
+    @Test func aQuestionEndsTheActivityAndTheAnswerStartsANewOne() async throws {
+        let rig = try Rig([tools(ask("a1")), tools(write("w"), build("b")), done])
+        let sending = try await rig.send()
+        try await settle { !rig.presenter.isShowing }
+        rig.flushActivity()
+        #expect(rig.presenter.dismissals == [.immediate])
+        #expect(rig.presenter.startCount == 1)
+
+        try await rig.chat.answer(theme)
+        _ = try await sending.value
+        #expect(rig.presenter.startCount == 2)
+        #expect(rig.presenter.endedWith == .done)
+        #expect(rig.presenter.dismissals == [.immediate, .immediate])
+        #expect(rig.presenter.updatesWithoutActivity == 0)
+    }
+
+    @Test func aNetworkPauseEndsTheActivityAndConnectivityRestartsIt() async throws {
+        let rig = try Rig([.hang])
+        let sending = try await rig.send()
+        let waiting = Task { @MainActor in try await rig.coordinator.waitUntilReady(for: .network) }
+        rig.coordinator.sheetVisibilityChanged(false)
+        try await settle { !rig.presenter.isShowing }
+        #expect(rig.presenter.dismissals == [.immediate])
+
+        rig.coordinator.sheetVisibilityChanged(true)
+        try await waiting.value
+        #expect(rig.presenter.isShowing && rig.presenter.startCount == 2)
+        rig.chat.cancel()
+        _ = try await sending.value
+    }
+
+    @Test func aRunGateEndsTheActivityAndResumeRestartsIt() async throws {
+        let rig = try Rig([tools(write("w"), build("b"), run("r")), done])
+        let sending = try await rig.send()
+        rig.coordinator.sheetVisibilityChanged(false)
+        try await settle { rig.chat.pausedFor == .run }
+        #expect(!rig.presenter.isShowing && rig.presenter.dismissals == [.immediate])
+
+        rig.coordinator.sheetVisibilityChanged(true)
+        _ = try await sending.value
+        #expect(rig.presenter.startCount == 2)
+        #expect(rig.presenter.endedWith == .done)
+        #expect(rig.presenter.updatesWithoutActivity == 0)
+    }
+
+    @Test func aHeldBackUpdateNeverReachesAnEndedActivity() async throws {
+        let rig = try Rig([tools(ask("a1")), .hang])
+        let sending = try await rig.send()
+        try await settle { !rig.presenter.isShowing }
+        rig.flushActivity()
+        rig.coordinator.tick()
+        rig.flushActivity()
+        #expect(rig.presenter.updatesWithoutActivity == 0)
+        rig.chat.cancel()
+        _ = try await sending.value
+    }
+
+    @Test func twoSessionsKeepIndependentActivities() async throws {
+        let a = try Rig([tools(ask("a1")), .hang])
+        let b = try Rig([.hang])
+        let sendingA = try await a.send()
+        let sendingB = try await b.send()
+        try await settle { !a.presenter.isShowing }
+        #expect(b.presenter.isShowing && b.presenter.endCount == 0)
+        a.chat.cancel(); b.chat.cancel()
+        _ = try await sendingA.value; _ = try await sendingB.value
     }
 }

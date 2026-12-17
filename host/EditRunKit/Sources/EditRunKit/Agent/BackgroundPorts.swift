@@ -45,13 +45,21 @@ public protocol ContinuedProcessingScheduling {
                 onExpire: @escaping @MainActor () -> Void) async throws -> any ContinuedTaskHandle
 }
 
+/// When an ended Live Activity leaves the Lock Screen.
+public enum ActivityDismissal: Equatable, Sendable {
+    case immediate
+    case afterDelay(TimeInterval)
+}
+
 /// Shows the request's Live Activity. Every failure is the adapter's to swallow: the request never depends on it.
 @MainActor
 public protocol AgentActivityPresenting {
     /// False when Live Activities are off or the start failed; the coordinator then sends no updates.
     func start(_ attributes: AgentActivityAttributes, state: AgentActivityState) -> Bool
     func update(_ state: AgentActivityState)
-    func end(_ state: AgentActivityState)
+    /// Ends the activity. The coordinator only ever asks for `.immediate`: nothing of an agent run should linger on
+    /// the Lock Screen once the agent isn't working.
+    func end(_ state: AgentActivityState, dismissal: ActivityDismissal)
     /// Returns once every update and end handed over so far has been delivered to the system. The coordinator waits
     /// for it before it lets go of the app's background time.
     func flush() async

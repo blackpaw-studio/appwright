@@ -30,7 +30,7 @@ private struct RegistrationRefusingScheduler: ContinuedProcessingScheduling {
 private struct SilentPresenter: AgentActivityPresenting {
     func start(_ attributes: AgentActivityAttributes, state: AgentActivityState) -> Bool { false }
     func update(_ state: AgentActivityState) {}
-    func end(_ state: AgentActivityState) {}
+    func end(_ state: AgentActivityState, dismissal: ActivityDismissal) {}
 }
 
 @MainActor

@@ -69,7 +69,9 @@ public final class AgentBackgroundCoordinator: AgentForegroundGate {
 
     private var progress: BackgroundProgressModel
     private var coalescer: ActivityUpdateCoalescer?
-    private var activityStarted = false
+    /// Identifies the live activity; nil when none is showing. Deliveries from an earlier activity's coalescer carry
+    /// a different id and are dropped.
+    private var activityID: UUID?
     private var lastBuild: BuildBadge?
     private var seenBuilds = 0
     private var buildStartedAt: Date?
@@ -197,7 +199,7 @@ public final class AgentBackgroundCoordinator: AgentForegroundGate {
                 }
             }
         } catch {
-            exitPause()
+            exitPause(resumeActivity: false)
             throw error
         }
         exitPause()
@@ -222,12 +224,14 @@ public final class AgentBackgroundCoordinator: AgentForegroundGate {
         guard pause != next else { return }
         pause = next; pausedOut = false
         // Away, the pause goes out through `pauseIfBackgrounded`, in order with the notification and the task's end.
-        if lifecycle.isForeground { publish() } else { pauseIfBackgrounded() }
+        if lifecycle.isForeground { endActivityForPause() } else { pauseIfBackgrounded() }
     }
 
-    private func exitPause() {
+    /// `resumeActivity` is false when the request is about to end (a cancelled wait), so no activity flashes up first.
+    private func exitPause(resumeActivity: Bool = true) {
         guard pause != nil else { return }
         pause = nil; pausedOut = false
+        if resumeActivity, requestActive, activityID == nil { startActivity() }
         publish()
         if task != nil, cancelTick == nil { scheduleTick() }
     }
@@ -245,7 +249,7 @@ public final class AgentBackgroundCoordinator: AgentForegroundGate {
         case .asking(let count, let domain): notify(domain.map { .networkApproval(domain: $0) } ?? .question(count: count))
         case .gate(let reason): notify(reason == .network ? .connectionLost : .readyToTest)
         }
-        coalescer?.submitNow(currentState())
+        endActivityForPause()
         settle(detachTask(), success: true)
     }
 
@@ -449,13 +453,27 @@ public final class AgentBackgroundCoordinator: AgentForegroundGate {
             lastBuild: lastBuild, pause: gate, log: runner?.log ?? [])
     }
 
+    /// Starts a fresh activity with its own coalescer (a coalescer treats a terminal phase as final).
     private func startActivity() {
         let state = currentState()
+        let id = UUID()
         coalescer = ActivityUpdateCoalescer(now: now, schedule: schedule) { [weak self] state in
-            guard let self, self.activityStarted else { return }
-            if ActivityUpdateCoalescer.isTerminal(state.phase) { self.presenter.end(state) } else { self.presenter.update(state) }
+            guard let self, self.activityID == id else { return }
+            if ActivityUpdateCoalescer.isTerminal(state.phase) {
+                self.presenter.end(state, dismissal: .immediate)
+                self.activityID = nil
+            } else { self.presenter.update(state) }
         }
-        activityStarted = presenter.start(attributes, state: state)
+        activityID = presenter.start(attributes, state: state) ? id : nil
+    }
+
+    /// A pause means the agent isn't working: the activity goes away at once (the notification says what's needed) and
+    /// a new one starts when the run resumes.
+    private func endActivityForPause() {
+        coalescer = nil
+        guard activityID != nil else { return }
+        activityID = nil
+        presenter.end(currentState(), dismissal: .immediate)
     }
 
     private func publish(runner: AgentRunner? = nil) {
