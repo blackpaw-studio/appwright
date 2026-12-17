@@ -83,7 +83,7 @@ class Regression272(unittest.TestCase):
         self.assertEqual("".join(f"{p}\n" for p in self.scan_paths), self.listing)
 
     def test_sdk_index_matches_the_catalog_pin(self):
-        pin = P.read_pins()["iphoneos"]
+        pin = next(p for p in P.read_pins()["iphoneos"] if p.sdk_version == "27.2")
         self.assertEqual(hashlib.sha256(B.canonical_bytes(self.sdk)).hexdigest(), pin.index_sha256)
 
     def test_sdk_counts(self):
