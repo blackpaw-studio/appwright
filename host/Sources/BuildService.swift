@@ -399,7 +399,7 @@ struct BuildPipeline: Sendable {
             // Tests and previews install in their own slots, never over the user's app.
             let spec = GuestSpec(name: module, bundleId: mode.bundleID(for: project.bundleID),
                                  displayName: "\(project.displayName) #\(buildNumber)", buildNumber: buildNumber, target: target, minOS: env.minOS)
-            let stamp = mode == .app ? installStamp(project: project, sources: sources, buildNumber: buildNumber, log: echo) : nil
+            let stamp = mode == .app ? installStamp(project: project, store: store, sources: sources, buildNumber: buildNumber, log: echo) : nil
             let packaged = BuildPhaseTimer.measure {
                 Result {
                     try GuestPackager().package(executable: runDir.appendingPathComponent("out"), spec: spec,
@@ -488,7 +488,7 @@ struct BuildPipeline: Sendable {
     /// The stamp Export compares against later. The digest is taken from the source snapshot just before packaging, so
     /// an asset edited while packaging reads as changed afterwards, never as up to date. A failure is logged and
     /// leaves the digest nil, which Export treats as "unknown".
-    private func installStamp(project: Project, sources: [URL], buildNumber: Int, log: (String) -> Void) -> SnapshotStamp {
+    private func installStamp(project: Project, store: ProjectStore, sources: [URL], buildNumber: Int, log: (String) -> Void) -> SnapshotStamp {
         let digest: String?
         do { digest = try InputsDigest.compute(store.buildInputs(for: project, sources: sources)) } catch {
             log("couldn't fingerprint the build inputs: \(error.localizedDescription)")

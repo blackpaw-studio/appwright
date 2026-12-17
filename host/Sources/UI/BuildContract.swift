@@ -111,10 +111,19 @@ protocol ProjectBuilding: AnyObject {
 
     func build(_ project: Project, onPhase: @escaping @MainActor (BuildPhase) -> Void) async -> BuildReport
 
+    /// Builds `project` and installs the result without launching it, so Export packages the fresh build.
+    func rebuildForExport(_ project: Project, onPhase: @escaping @MainActor (BuildPhase) -> Void) async -> ExportRebuildResult
+
     /// Compiles `projectID`'s previews for the preview pane; nil where previews aren't built (the screenshot scenes).
     func makePreviewBuilder(projectID: UUID) -> (any PreviewBuilding<PreviewBuild>)?
 }
 
 extension ProjectBuilding {
     func makePreviewBuilder(projectID: UUID) -> (any PreviewBuilding<PreviewBuild>)? { nil }
+}
+
+/// How a rebuild for Export ended. `failed` carries a sentence the user can act on.
+enum ExportRebuildResult: Equatable, Sendable {
+    case installed
+    case failed(String)
 }
