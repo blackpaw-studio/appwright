@@ -13,7 +13,7 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
 
-SAMPLES="hello app macros crossimports frameworks fwprobe"
+SAMPLES="hello app macros crossimports frameworks fwprobe crypto"
 OUT="$ROOT/work/dist/slice"
 CLOSURE=1
 CLOSURE_ONLY=0

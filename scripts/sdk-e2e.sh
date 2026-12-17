@@ -105,7 +105,7 @@ if [ "$SLICE" = - ]; then
   else
     echo "== compile samples against $INSTALLED (the app's compiler is unavailable: $KIT_REASON; Xcode $(xcrun -f swift-frontend 2>/dev/null | sed 's|.*/Xcode[^/]*/|Xcode/|') instead)"
   fi
-  for sample in app macros; do
+  for sample in app macros crypto; do
     if "${NO_SECRETS[@]}" ${KIT_ENV[@]+"${KIT_ENV[@]}"} SDKDIR="$INSTALLED" SDK_VER="$SDK_VERSION" "$REPO/scripts/dryrun.sh" ios "$sample" "$OUT/compile-$sample" cold > "$OUT/compile-$sample.log" 2>&1; then
       echo "compile $sample: ok"
     else
