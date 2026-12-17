@@ -72,5 +72,6 @@ compressed and uncompressed length, offset of its output in the decompressed cpi
 - Each file's chunk range is covered by `chunks`.
 
 ## 27.2
-3,255 files, 375 dirs, 161 chunks in 61 contiguous runs, 308.7 MB to download, 83.1 MB
-installed. 121 .tbd files are transformed.
+3,389 files, 386 dirs, 164 chunks in 61 contiguous runs, 320.6 MB to download, 84.4 MB
+installed. 124 .tbd files are transformed. (Before the required files of `extra-paths.txt` were added:
+3,255 files, 375 dirs, 161 chunks, 308.7 MB to download, 83.1 MB installed.)
