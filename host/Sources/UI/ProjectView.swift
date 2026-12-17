@@ -324,7 +324,7 @@ struct ProjectView: View {
                     }
                 }
                 Button("Add to Home Screen", systemImage: "plus.app") { isShowingAddToHomeScreen = true }
-                Button(StoreCopy.exportLabel(runtime.installingStore), systemImage: "square.and.arrow.up") { isShowingExport = true }
+                Button(StoreCopy.exportLabel, systemImage: "square.and.arrow.up") { isShowingExport = true }
                     .disabled(!exportAvailability.isEnabled)
                 if let reason = exportAvailability.disabledReason { Text(reason) }
                 Button("Network Access", systemImage: "globe") { showNetworkAccess() }

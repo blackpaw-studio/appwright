@@ -49,7 +49,7 @@ struct ExportToStoreSheet: View {
                     .frame(maxWidth: .infinity)
                     .background(.bar)
             }
-            .navigationTitle(StoreCopy.exportTitle(store))
+            .navigationTitle(StoreCopy.exportTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.fontWeight(.semibold) }
@@ -75,7 +75,7 @@ struct ExportToStoreSheet: View {
             Text(app.name)
                 .font(.title3.weight(.semibold))
                 .multilineTextAlignment(.center)
-            Text("Turn it into a standalone app on this device.")
+            Text(StoreCopy.exportSummary)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

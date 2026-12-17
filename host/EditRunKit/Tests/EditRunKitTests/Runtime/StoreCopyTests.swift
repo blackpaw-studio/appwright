@@ -36,8 +36,7 @@ import Testing
     }
 
     @Test func exportLabelNamesTheDetectedStoreOrIsNeutral() {
-        #expect(StoreCopy.exportLabel(.altStore) == "Export to AltStore…")
-        #expect(StoreCopy.exportLabel(nil) == "Export IPA…")
+        #expect(StoreCopy.exportLabel == "Export IPA…")
     }
 
     @Test func missingCertificateCopyIsStoreNeutralUnlessDetected() {
@@ -57,8 +56,8 @@ import Testing
     }
 
     @Test func exportSheetCopyNamesTheStoreOrStaysNeutral() {
-        #expect(StoreCopy.exportTitle(.altStore) == "Export to AltStore")
-        #expect(StoreCopy.exportTitle(nil) == "Export IPA")
+        #expect(StoreCopy.exportTitle == "Export IPA")
+        #expect(StoreCopy.exportSummary.contains("unsigned IPA"))
         #expect(StoreCopy.openInLabel(.sideStore) == "Open in SideStore")
         #expect(StoreCopy.openInLabel(nil) == "Open in…")
         #expect(StoreCopy.exportOpenNote(.altStore).hasPrefix("Open it in AltStore, or save it to Files"))

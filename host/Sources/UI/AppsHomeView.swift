@@ -150,7 +150,7 @@ struct AppsHomeView: View {
             Button("Open Project", systemImage: "folder") { onOpenProject(app.id) }
             Button("Edit Icon", systemImage: "paintpalette") { iconTarget = app }
             Button("Add to Home Screen", systemImage: "plus.app") { homeScreenTarget = app }
-            Button(StoreCopy.exportLabel(runtime.installingStore), systemImage: "square.and.arrow.up") { exportTarget = app }
+            Button(StoreCopy.exportLabel, systemImage: "square.and.arrow.up") { exportTarget = app }
                 .disabled(!ExportAvailability.state(isInstalled: true,
                                                     isAgentRunning: env.agentChats.isRunning(projectID: app.id),
                                                     isAppRunning: isRunning).isEnabled)

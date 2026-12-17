@@ -35,10 +35,8 @@ public enum StoreCopy {
         }
     }
 
-    /// Export button label: the detected store, or a neutral one.
-    public static func exportLabel(_ store: SigningStore?) -> String {
-        store.map { "Export to \($0.displayName)…" } ?? "Export IPA…"
-    }
+    /// Export action label. Always names the file type, never a store.
+    public static let exportLabel = "Export IPA…"
 
     public static func importCertificateHint(_ store: SigningStore?) -> String {
         "Import one from \(storeName(store)) in Settings."
@@ -57,9 +55,9 @@ public enum StoreCopy {
         "The app runtime is missing. \(reinstallHint(store))."
     }
 
-    public static func exportTitle(_ store: SigningStore?) -> String {
-        store.map { "Export to \($0.displayName)" } ?? "Export IPA"
-    }
+    public static let exportTitle = "Export IPA"
+
+    public static let exportSummary = "An unsigned IPA. Sign and install it with SideStore, AltStore, Sideloadly or a similar tool."
 
     public static func openInLabel(_ store: SigningStore?) -> String {
         store.map { "Open in \($0.displayName)" } ?? "Open in…"
