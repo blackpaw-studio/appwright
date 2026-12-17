@@ -1,4 +1,4 @@
-"""Every committed SDK index must carry the files `import CommonCrypto` / `import CryptoKit` need.
+"""Every committed SDK index must carry the files `import CommonCrypto` / `import CryptoKit` / `import libxml2` need.
 
 Issue #6: the slice is built from files traced during sample compiles, and no sample imported those
 modules, so on device `import CommonCrypto` failed with "no such module". This reads the committed
@@ -19,6 +19,12 @@ REQUIRED = {
         "usr/include/CommonCrypto/module.modulemap",
         "usr/include/CommonCrypto/CommonCrypto.h",
         "usr/include/CommonCrypto/CommonDigest.h",
+    ],
+    "libxml2": [
+        "usr/include/libxml2/module.modulemap",
+        "usr/include/libxml/module.modulemap",
+        "usr/include/libxml2/libxml/tree.h",
+        "usr/lib/libxml2.tbd",
     ],
     # The compiler loads the swiftinterface; the .tbd is the link input for SHA256.hash & co.
     "CryptoKit": [

@@ -24,9 +24,15 @@ import sys
 import zipfile
 from pathlib import Path
 
-ALWAYS = ["SDKSettings.json", "SDKSettings.plist", "usr/lib/swift/shims"]
+ALWAYS = ["SDKSettings.json", "SDKSettings.plist", "usr/lib/swift/shims",
+          # libxml2/module.modulemap is a bare `extern module` redirect clang reads but never lists as an input, and
+          # libxml2/libxml is a symlink to ../libxml, so the headers are reached under both names; copy both whole
+          # (~1 MB; the copy dereferences the symlink, as every slice file is).
+          "usr/include/libxml", "usr/include/libxml2"]
 # Module maps clang consults during lookup but does not record as pcm inputs
 # (usr/include/module.modulemap pulls in Darwin.modulemap etc.).
+# Not widened to every nested module.modulemap: that adds ~8 MB of headers (Spatial, AppleArchive, hvf, ...) and
+# ~20 MB with libc++ for modules no sample imports. A module needs a sample (samples/crypto.swift) instead.
 ALWAYS_GLOBS = ["usr/include/*.modulemap"]
 
 

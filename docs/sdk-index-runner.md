@@ -76,7 +76,7 @@ Lint after any edit: `actionlint -config-file scripts/sdk-index/companion/action
 
 When a sample compile fails, `sdk-e2e.sh` prints the compile log's `error:` lines (plus their `note:`/context lines, capped at 40) before a short tail, and `open_pr.py` puts the same diagnostics ahead of the tail in the PR's log block. `/usr/bin/time -l` stats are dropped from both; the full logs stay in the run's work dir (`KEEP=1`). Logic: `diagnostics.py`.
 
-`sdk-e2e.sh` compiles the `app` and `macros` samples with the app's own compiler when `FRONTEND_KIT` names an unpacked frontend kit (below); the linker is still Xcode's. It also runs `toolchain_check.py` on the installed SDK (when `TOOLCHAIN_REPORT` is set, as `build_verify.sh` does) and writes `toolchain.json`: the `swift-compiler-version` header of the SDK's swiftinterfaces compared with `ToolchainInfo.swiftVersion` in `BuildArgs.swift` (parsed, not copied), plus which compiler verify used (`verifier`: `app` or `unavailable`). `open_pr.py` decides from that and the verify result:
+`sdk-e2e.sh` compiles the `app`, `macros` and `crypto` samples with the app's own compiler when `FRONTEND_KIT` names an unpacked frontend kit (below); the linker is still Xcode's. It also runs `toolchain_check.py` on the installed SDK (when `TOOLCHAIN_REPORT` is set, as `build_verify.sh` does) and writes `toolchain.json`: the `swift-compiler-version` header of the SDK's swiftinterfaces compared with `ToolchainInfo.swiftVersion` in `BuildArgs.swift` (parsed, not copied), plus which compiler verify used (`verifier`: `app` or `unavailable`). `open_pr.py` decides from that and the verify result:
 
 | SDK compiler vs app | verify with the app's compiler | PR |
 |---|---|---|

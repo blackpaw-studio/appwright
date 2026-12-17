@@ -282,6 +282,25 @@ class FromIndexTests(unittest.TestCase):
         row = next(e for e in index["entries"] if e["path"] == "usr/lib/libxml2.tbd")
         self.assertEqual((row["kind"], row["sha256"]), ("file", sha(B.add_arm64_to_tbd_targets(TBD_TEXT.decode()).encode())))  # the .tbd fix applies
 
+    def test_extra_patterns_reach_files_behind_a_directory_symlink_under_both_paths(self):
+        r = f"./{S.ROOT}"
+        header = S.blob("xml", 130)
+        entries = self.entries[:-1] + [
+            (f"{r}/usr/include/libxml/tree.h", S.REG, header),
+            (f"{r}/usr/include/libxml2/libxml", S.LNK, b"../libxml"),  # as in the real SDK
+        ] + self.entries[-1:]
+        xip = S.build_xip(entries, chunk_bytes=900)
+        scan = B.scan_xip(X.BytesReader(xip.data))
+        plan = B.plan_from_index(self.prev)[0]
+        extra = B.plan_extra(scan, plan, ("usr/include/libxml/*", "usr/include/libxml2/*"))
+        self.assertEqual([p for p, k, _ in extra if k == "file"],
+                         ["usr/include/libxml/tree.h", "usr/include/libxml2/libxml/tree.h"])
+        self.assertIn(("usr/include/libxml2/libxml", "dir", None), extra)
+        index, _ = B.build_component(scan, X.BytesReader(xip.data), URL, plan + extra, B.Expected.unchecked())
+        rows = {e["path"]: e for e in index["entries"] if e["kind"] == "file"}
+        self.assertEqual(rows["usr/include/libxml2/libxml/tree.h"]["sha256"], sha(header))
+        self.assertEqual(rows["usr/include/libxml2/libxml/tree.h"]["hdr"], rows["usr/include/libxml/tree.h"]["hdr"])
+
     def test_extra_files_land_in_the_index_with_hashes_and_report_as_added(self):
         scan, xip, plan, extra = self.extras(("usr/include/CommonCrypto/*",))
         _, expected = B.plan_from_index(self.prev)

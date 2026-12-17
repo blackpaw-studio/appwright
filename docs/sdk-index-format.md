@@ -14,6 +14,15 @@ Format 1 holds two kinds of index, told apart only by the file name and the app'
   relative to it. The files are chosen from the archive by the globs in `components.py`; archive
   symlinks they match become file entries with `src`, and the directories are the files' parents.
 
+- **Required files** (`scripts/sdk-index/extra-paths.txt`, `--extra-paths` on `build_sdk_index.py --from-index` and
+  `build_all.py`): globs of archive files an index must hold even when the previous release already had them in the
+  archive. `--from-index` otherwise only adds files the previous release lacked, so a module the slice never traced
+  (issue #6: CommonCrypto, CryptoKit, libxml2) could not enter an existing release's index. The files (and their new
+  directories) are added to the entry set and reported as `added`. A release that holds them passes them on to the
+  next one through `--from-index`. The slice side of the same gap is `samples/crypto.swift`: a module needs a sample
+  that imports it so tracing pulls in its compile and link inputs. `tests: scripts/sdk-index/test_index_coverage.py`
+  fails when a committed index lacks them.
+
 Both builds take the same `Scan` of the .xip, so a driver can build them from one pass. `build_sdk_index.py --xip` takes a path or an https URL
 (`http_range.py`, with the Apple cookie from the `APPLE_DOWNLOAD_COOKIE` environment variable).
 

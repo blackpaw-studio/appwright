@@ -352,26 +352,45 @@ def read_extra_patterns(path: Path) -> tuple[str, ...]:
 
 
 def plan_extra(scan: "Scan", plan: Plan, patterns: tuple[str, ...]) -> Plan:
-    """Regular files (or symlinks to one) the archive has under the SDK root that match `patterns` and the plan lacks, plus the
-    directories they need. Unlike `plan_additions` this ignores whether the previous release had the file:
-    it is how files the slice was missing from the start (issue #6: CommonCrypto, CryptoKit) enter an index
-    for a release that already exists. Once in an index, later releases inherit them through --from-index. Sorted."""
+    """Regular files (or symlinks to one) the archive has under the SDK root that match `patterns` and the plan
+    lacks, plus the directories they need. Files behind a directory symlink (usr/include/libxml2/libxml ->
+    ../libxml) are matched under the symlink's path too, as the slice dereferences it. Unlike `plan_additions`
+    this ignores whether the previous release had the file: it is how files the slice was missing from the start
+    (issue #6: CommonCrypto, CryptoKit) enter an index for a release that already exists. Once in an index,
+    later releases inherit them through --from-index. Sorted."""
     have = {rel for rel, _, _ in plan}
-    files = sorted(rel for rel, e in sdk_entries(scan).items()
-                   if rel not in have and any(fnmatchcase(rel, p) for p in patterns)
-                   and _resolves_to_file(scan, rel, e))  # an archive symlink counts when it points at a file (slice-style)
+    files = sorted(rel for rel in _candidate_paths(scan)
+                   if rel not in have and any(fnmatchcase(rel, p) for p in patterns))
     for rel in files:
         check_rel_path(rel)
     dirs = {d for rel in files for d in _ancestors(rel)} - have
     return sorted([(d, "dir", None) for d in dirs] + [(rel, "file", None) for rel in files])
 
 
-def _resolves_to_file(scan: "Scan", rel: str, e: X.Entry) -> bool:
-    if e.kind == X.S_IFREG:
-        return True
-    real = X.resolve_path(f"{scan.prefix}/{rel}", scan.entries)
-    target = scan.entries.get(real) if real else None
-    return target is not None and target.kind == X.S_IFREG
+def _candidate_paths(scan: "Scan") -> set[str]:
+    """Root-relative paths of files the slice could hold: archive files, symlinks to a file, and files seen
+    through a symlink to a directory inside the SDK root."""
+    entries, start = sdk_entries(scan), len(scan.prefix) + 1
+    out, by_dir, links = set(), {}, []
+    for rel, e in entries.items():
+        if e.kind == X.S_IFREG:
+            out.add(rel)
+            parts = rel.split("/")
+            for i in range(1, len(parts)):
+                by_dir.setdefault("/".join(parts[:i]), []).append(rel)
+        else:
+            links.append((rel, e))
+    for rel, e in links:
+        real = X.resolve_path(f"{scan.prefix}/{rel}", scan.entries)
+        if real is None or not real.startswith(scan.prefix + "/"):
+            continue
+        real = real[start:]
+        target = scan.entries.get(f"{scan.prefix}/{real}")
+        if target is not None and target.kind == X.S_IFREG:
+            out.add(rel)  # a symlink to a file
+        for below in by_dir.get(real, ()):
+            out.add(f"{rel}/{below[len(real) + 1:]}")  # a symlink to a directory
+    return out
 
 
 def _ancestors(rel: str) -> list[str]:
