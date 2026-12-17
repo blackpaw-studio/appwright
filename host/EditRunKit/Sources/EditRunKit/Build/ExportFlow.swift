@@ -55,8 +55,9 @@ public struct ExportFlow: Equatable, Sendable {
         case rebuilt(build: BuildInfo?, freshness: ExportFreshness)
         case exportSucceeded(URL)
         case exportFailed(String)
-        /// The sheet was dismissed. A running compile finishes, but nothing more happens.
-        case cancel
+        /// The sheet went off screen. When something else covers it (a guest's full-screen cover) it is still open and
+        /// comes back, so nothing is cancelled. Otherwise it was dismissed: a running compile finishes, but nothing more happens.
+        case dismissed(isCovered: Bool)
     }
 
     public static let initialPhaseText = "Building…"
@@ -105,7 +106,11 @@ public struct ExportFlow: Equatable, Sendable {
     /// Applies `event`; false when it didn't apply (out of order, a double tap, after cancel) and nothing changed.
     @discardableResult
     public mutating func reduce(_ event: Event) -> Bool {
-        if event == .cancel { isCancelled = true; return true }
+        if case .dismissed(let isCovered) = event {
+            guard !isCovered else { return false }
+            isCancelled = true
+            return true
+        }
         guard !isCancelled else { return false }
         switch (event, activity) {
         case let (.inspected(build, freshness), .idle) where self.freshness == .checking:

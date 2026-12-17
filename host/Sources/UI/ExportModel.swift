@@ -76,10 +76,11 @@ final class ExportModel {
         }
     }
 
-    /// Dismissing the sheet stops what it started: a compile can't be interrupted, so it finishes, but nothing is installed
-    /// or exported afterwards; a packaging job still waiting never starts and a running one stops at its next chunk.
-    func cancel() {
-        flow.reduce(.cancel)
+    /// The sheet went off screen. A real dismissal stops what it started: a compile can't be interrupted, so it finishes,
+    /// but nothing is installed or exported afterwards; a packaging job still waiting never starts and a running one stops
+    /// at its next chunk. A guest's cover (`isCovered`) hides the sheet without closing it, so it keeps going.
+    func sheetHidden(isCovered: Bool) {
+        guard flow.reduce(.dismissed(isCovered: isCovered)) else { return }
         task?.cancel()
         task = nil
     }

@@ -156,10 +156,30 @@ import Foundation
         #expect(flow.activity == .idle)
     }
 
+    /// A guest's full-screen cover presented over the sheet makes it disappear without anyone dismissing it.
+    @Test func aCoverOverTheSheetDoesNotCancelIt() {
+        var flow = inspected(.changed)
+        send(&flow, .perform(.rebuildAndExport), accepted: true)
+        send(&flow, .dismissed(isCovered: true), accepted: false)
+        #expect(!flow.isCancelled)
+        // The cover goes away and the rebuild finishes: the flow carries on.
+        send(&flow, .rebuilt(build: build, freshness: .upToDate), accepted: true)
+        #expect(flow.activity == .exporting)
+        send(&flow, .exportSucceeded(file), accepted: true)
+        #expect(flow.activity == .ready(file))
+    }
+
+    @Test func aCoverOverAnIdleSheetLeavesItsButtonsWorking() {
+        var flow = inspected(.upToDate)
+        send(&flow, .dismissed(isCovered: true), accepted: false)
+        #expect(flow.primary == enabled(.export))
+        send(&flow, .perform(.export), accepted: true)
+    }
+
     @Test func eventsAfterCancelAreIgnored() {
         var flow = inspected(.changed)
         _ = flow.reduce(.perform(.rebuildAndExport))
-        send(&flow, .cancel, accepted: true)
+        send(&flow, .dismissed(isCovered: false), accepted: true)
         #expect(flow.isCancelled)
         send(&flow, .rebuilt(build: build, freshness: .upToDate), accepted: false)
         send(&flow, .exportSucceeded(file), accepted: false)

@@ -9,6 +9,8 @@ struct ExportToStoreSheet: View {
     let app: BuiltApp
     /// The store that installed Appwright, when known: it names the title, buttons and hints.
     var store: SigningStore?
+    /// Whether a guest's full-screen cover is up, which makes this sheet disappear without being dismissed.
+    var isCovered: () -> Bool = { false }
     @State var model: ExportModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -19,9 +21,10 @@ struct ExportToStoreSheet: View {
     @State private var presenter = OpenInMenuPresenter()
     @State private var anchor = UIView()
 
-    init(app: BuiltApp, model: ExportModel, store: SigningStore?) {
+    init(app: BuiltApp, model: ExportModel, store: SigningStore?, isCovered: @escaping () -> Bool = { false }) {
         self.app = app
         self.store = store
+        self.isCovered = isCovered
         _model = State(initialValue: model)
         _handoff = State(initialValue: ExportHandoff(store: store))
     }
@@ -55,7 +58,7 @@ struct ExportToStoreSheet: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.fontWeight(.semibold) }
             }
             .task { await model.start() }
-            .onDisappear { model.cancel() }
+            .onDisappear { model.sheetHidden(isCovered: isCovered()) }
             .sheet(isPresented: $isSavingToFiles) {
                 if let readyFile {
                     SaveToFilesPicker(url: readyFile) { saved in
@@ -133,9 +136,12 @@ struct ExportToStoreSheet: View {
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(.secondary)
                 if flow.hasChangesSinceBuild {
-                    Label(StoreCopy.exportChangedNotice, systemImage: "exclamationmark.circle.fill")
-                        .font(.footnote)
-                        .foregroundStyle(.orange)
+                    Label {
+                        Text(StoreCopy.exportChangedNotice).foregroundStyle(.primary)
+                    } icon: {
+                        Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.orange)
+                    }
+                    .font(.footnote)
                 } else if flow.freshness == .unknown {
                     Text(StoreCopy.exportUnknownNotice)
                         .font(.footnote)

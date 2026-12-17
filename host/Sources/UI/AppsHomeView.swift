@@ -89,7 +89,8 @@ struct AppsHomeView: View {
             .sheet(item: $exportTarget) { app in
                 ExportToStoreSheet(app: BuiltApp(id: app.id, name: app.project.name, icon: app.project.icon),
                               model: ExportModel.make(project: app.project, env: env),
-                                  store: env.scenario?.exportStore ?? runtime.installingStore)
+                                  store: env.scenario?.exportStore ?? runtime.installingStore,
+                                  isCovered: { launcher.wantsCover })
                     .presentationDetents([.large])
             }
             .confirmationDialog("Delete “\(deleteTarget?.project.name ?? "")”?", isPresented: isConfirmingDelete,
