@@ -37,6 +37,7 @@ import sys
 import unicodedata
 from collections import deque
 from dataclasses import dataclass, replace
+from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Callable, Iterator, Optional
 
@@ -344,6 +345,40 @@ def plan_additions(scan: "Scan", plan: Plan, prev_paths: set[str]) -> Plan:
     return sorted(added.values())
 
 
+def read_extra_patterns(path: Path) -> tuple[str, ...]:
+    """Glob lines (fnmatch, `*` crosses `/`) of the required-files list; `#` comments and blank lines are skipped."""
+    lines = (line.strip() for line in Path(path).read_text().splitlines())
+    return tuple(line for line in lines if line and not line.startswith("#"))
+
+
+def plan_extra(scan: "Scan", plan: Plan, patterns: tuple[str, ...]) -> Plan:
+    """Regular files (or symlinks to one) the archive has under the SDK root that match `patterns` and the plan lacks, plus the
+    directories they need. Unlike `plan_additions` this ignores whether the previous release had the file:
+    it is how files the slice was missing from the start (issue #6: CommonCrypto, CryptoKit) enter an index
+    for a release that already exists. Once in an index, later releases inherit them through --from-index. Sorted."""
+    have = {rel for rel, _, _ in plan}
+    files = sorted(rel for rel, e in sdk_entries(scan).items()
+                   if rel not in have and any(fnmatchcase(rel, p) for p in patterns)
+                   and _resolves_to_file(scan, rel, e))  # an archive symlink counts when it points at a file (slice-style)
+    for rel in files:
+        check_rel_path(rel)
+    dirs = {d for rel in files for d in _ancestors(rel)} - have
+    return sorted([(d, "dir", None) for d in dirs] + [(rel, "file", None) for rel in files])
+
+
+def _resolves_to_file(scan: "Scan", rel: str, e: X.Entry) -> bool:
+    if e.kind == X.S_IFREG:
+        return True
+    real = X.resolve_path(f"{scan.prefix}/{rel}", scan.entries)
+    target = scan.entries.get(real) if real else None
+    return target is not None and target.kind == X.S_IFREG
+
+
+def _ancestors(rel: str) -> list[str]:
+    parts = rel.split("/")[:-1]
+    return ["/".join(parts[:i]) for i in range(1, len(parts) + 1)]
+
+
 def with_additions(report: Report, index: dict, added: Plan) -> Report:
     names = {rel for rel, _, _ in added}
     size = sum(e["size"] for e in index["entries"] if e["kind"] == "file" and e["path"] in names)
@@ -351,10 +386,13 @@ def with_additions(report: Report, index: dict, added: Plan) -> Report:
 
 
 def build_sdk_from_index(scan: Scan, reader: X.RangeReader, url: str, prev: dict, prev_paths: set[str],
-                         log: Callable[[str], None] = lambda _m: None) -> tuple[dict, Report]:
-    """The SDK index for a new archive: the previous index's entry set plus the archive's additions."""
+                         log: Callable[[str], None] = lambda _m: None,
+                         extra_patterns: tuple[str, ...] = ()) -> tuple[dict, Report]:
+    """The SDK index for a new archive: the previous index's entry set plus the archive's additions and the
+    files the required-files patterns select."""
     plan, expected = plan_from_index(prev)
     extra = plan_additions(scan, plan, prev_paths)
+    extra = sorted(extra + plan_extra(scan, plan + extra, extra_patterns))
     index, report = build_component(scan, reader, url, plan + extra, expected, log=log)
     return index, with_additions(report, index, extra)
 
@@ -469,6 +507,8 @@ def main(argv=None) -> int:
     src.add_argument("--slice-dir")
     src.add_argument("--from-index", help="previous index JSON: reuse its entry set instead of a slice")
     ap.add_argument("--prev-paths", help="the previous release's iphoneos-<v>-paths.txt (needed with --from-index)")
+    ap.add_argument("--extra-paths", help="with --from-index: file of globs for files to add even if the previous release "
+                                          "had them (scripts/sdk-index/extra-paths.txt)")
     ap.add_argument("--paths-out", help="write this archive's paths listing (iphoneos-<v>-paths.txt) here")
     ap.add_argument("--report", help="write {missing, changed} paths (JSON); never content")
     ap.add_argument("--out", required=True)
@@ -498,7 +538,8 @@ def main(argv=None) -> int:
             if args.from_index:
                 index, report = build_sdk_from_index(scan, reader, args.url,
                                                      json.loads(Path(args.from_index).read_text()),
-                                                     read_paths_listing(Path(args.prev_paths)), log)
+                                                     read_paths_listing(Path(args.prev_paths)), log,
+                                                     read_extra_patterns(args.extra_paths) if args.extra_paths else ())
             else:
                 index, report = build_component(scan, reader, args.url, plan, expected, log=log)
     except (IndexError_, X.FormatError, H.AuthError) as e:

@@ -21,7 +21,7 @@ trap 'git -C "$REPO" worktree remove --force "$VERIFY_WT" 2>/dev/null || true' E
 
 echo "== build indexes from $URL"
 PREV="$HERE/$(python3 -I "$HERE/pins.py" read iphoneos resourceName).json"
-"${NO_TOKENS[@]}" python3 -I "$HERE/build_all.py" --xip "$URL" --url "$URL" --from-index "$PREV" --prev-paths "${PREV%.json}-paths.txt" --out-dir "$OUT" \
+"${NO_TOKENS[@]}" python3 -I "$HERE/build_all.py" --xip "$URL" --url "$URL" --from-index "$PREV" --prev-paths "${PREV%.json}-paths.txt" --extra-paths "$HERE/extra-paths.txt" --out-dir "$OUT" \
   --report "$WORK/report.json" > "$WORK/build.json"
 SDK_JSON="$OUT/iphoneos-$SDK_VERSION.json"; TESTING_JSON="$OUT/iphoneos-$SDK_VERSION-testing.json"
 SDK_SHA="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["sdkSha256"])' "$WORK/build.json")"

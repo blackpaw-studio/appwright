@@ -239,6 +239,65 @@ class FromIndexTests(unittest.TestCase):
         row = next(e for e in index["entries"] if e["path"] == f"{fw}/Headers/New.h")
         self.assertEqual(row["src"], f"{S.ROOT}/{real}/Headers/New.h")
 
+    def extras(self, patterns):
+        r = f"./{S.ROOT}"
+        entries = self.entries[:-1] + [
+            (f"{r}/usr/include/CommonCrypto/module.modulemap", S.REG, S.blob("mm", 120)),
+            (f"{r}/usr/include/CommonCrypto/CommonDigest.h", S.REG, S.blob("cd", 200)),
+            (f"{r}/usr/include/Other/Other.h", S.REG, S.blob("o", 80)),
+        ] + self.entries[-1:]
+        xip = S.build_xip(entries, chunk_bytes=900)
+        scan = B.scan_xip(X.BytesReader(xip.data))
+        plan = B.plan_from_index(self.prev)[0]
+        return scan, xip, plan, B.plan_extra(scan, plan, patterns)
+
+    def test_extra_patterns_add_matching_files_and_their_new_dirs_even_when_the_release_already_had_them(self):
+        _, _, _, extra = self.extras(("usr/include/CommonCrypto/*",))
+        self.assertEqual(extra, [("usr/include", "dir", None),  # not in the sample plan; the real SDK has it
+                                 ("usr/include/CommonCrypto", "dir", None),
+                                 ("usr/include/CommonCrypto/CommonDigest.h", "file", None),
+                                 ("usr/include/CommonCrypto/module.modulemap", "file", None)])
+
+    def test_extra_patterns_skip_paths_already_indexed_and_patterns_matching_nothing(self):
+        _, _, _, extra = self.extras(("usr/lib/swift/Foo.swiftmodule", "no/such/*"))
+        self.assertEqual(extra, [])
+
+    def test_extra_patterns_do_not_repeat_what_additions_or_the_plan_already_hold(self):
+        scan, _, plan, extra = self.extras(("usr/include/CommonCrypto/*",))
+        self.assertEqual(B.plan_extra(scan, plan + extra, ("usr/include/CommonCrypto/*",)), [])
+
+    def test_extra_patterns_follow_an_archive_symlink_to_a_regular_file_like_the_slice_does(self):
+        r = f"./{S.ROOT}"
+        TBD_TEXT = b"--- !tapi-tbd\ntargets: [ arm64e-ios ]\n"  # a .tbd is UTF-8 text
+        entries = self.entries[:-1] + [
+            (f"{r}/usr/lib/libxml2.2.tbd", S.REG, TBD_TEXT),
+            (f"{r}/usr/lib/libxml2.tbd", S.LNK, b"libxml2.2.tbd"),
+        ] + self.entries[-1:]
+        xip = S.build_xip(entries, chunk_bytes=900)
+        scan = B.scan_xip(X.BytesReader(xip.data))
+        plan = B.plan_from_index(self.prev)[0]
+        extra = B.plan_extra(scan, plan, ("usr/lib/libxml2.tbd",))
+        self.assertEqual(extra, [("usr/lib/libxml2.tbd", "file", None)])
+        index, _ = B.build_component(scan, X.BytesReader(xip.data), URL, plan + extra, B.Expected.unchecked())
+        row = next(e for e in index["entries"] if e["path"] == "usr/lib/libxml2.tbd")
+        self.assertEqual((row["kind"], row["sha256"]), ("file", sha(B.add_arm64_to_tbd_targets(TBD_TEXT.decode()).encode())))  # the .tbd fix applies
+
+    def test_extra_files_land_in_the_index_with_hashes_and_report_as_added(self):
+        scan, xip, plan, extra = self.extras(("usr/include/CommonCrypto/*",))
+        _, expected = B.plan_from_index(self.prev)
+        index, report = B.build_component(scan, X.BytesReader(xip.data), URL, plan + extra, expected)
+        report = B.with_additions(report, index, extra)
+        row = next(e for e in index["entries"] if e["path"] == "usr/include/CommonCrypto/CommonDigest.h")
+        self.assertEqual(row["sha256"], sha(S.blob("cd", 200)))
+        self.assertIn("usr/include/CommonCrypto/module.modulemap", report.added)
+        self.assertEqual(report.added_bytes, 320)
+
+    def test_the_patterns_file_ignores_comments_and_blank_lines(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / "extra.txt"
+            f.write_text("# why\n\nusr/include/CommonCrypto/*\n  usr/lib/libxml2.tbd  \n")
+            self.assertEqual(B.read_extra_patterns(f), ("usr/include/CommonCrypto/*", "usr/lib/libxml2.tbd"))
+
     def test_additions_are_sorted_and_stable(self):
         a = self.additions()
         self.assertEqual([x[0] for x in a], sorted(x[0] for x in a))

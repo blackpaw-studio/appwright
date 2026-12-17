@@ -46,6 +46,16 @@ class BuildAllTests(unittest.TestCase):
         self.assertEqual(r.testing_path.read_bytes(), B.canonical_bytes(testing))
         self.assertEqual((r.report.missing, r.report.changed), ((), ()))
 
+    def test_extra_patterns_reach_the_sdk_build(self):
+        listing = sorted(self.prev_paths)
+        gone = listing[0]
+        prev = {**self.prev, "entries": [e for e in self.prev["entries"] if e["path"] != gone]}
+        plain = A.build_all(X.BytesReader(self.xip.data), URL, prev, self.prev_paths, self.out)
+        self.assertNotIn(gone, plain.report.added)
+        with_extra = A.build_all(X.BytesReader(self.xip.data), URL, prev, self.prev_paths, self.out,
+                                 extra_patterns=(gone,))
+        self.assertIn(gone, with_extra.report.added)
+
     def test_the_archive_is_scanned_once(self):
         with mock.patch.object(B, "scan_xip", wraps=B.scan_xip) as scan:
             A.build_all(X.BytesReader(self.xip.data), URL, self.prev, self.prev_paths, self.out)
