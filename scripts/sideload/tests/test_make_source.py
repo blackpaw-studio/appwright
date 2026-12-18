@@ -346,6 +346,23 @@ class FetchLiveSource(unittest.TestCase):
             raise ms.urllib.error.HTTPError(req.full_url, code, "x", {}, None)
         return opener
 
+    def test_sends_explicit_user_agent(self):
+        seen = []
+
+        class Body:
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            def read(self): return b"{}"
+
+        def opener(req, timeout):
+            seen.append(req)
+            return Body()
+
+        ms.fetch_live_source("https://h/source.json", opener)
+        ua = seen[0].get_header("User-agent")
+        self.assertEqual(ua, ms.USER_AGENT)
+        self.assertNotIn("Python-urllib", ua)
+
     def test_404_is_none(self):
         self.assertIsNone(ms.fetch_live_source("https://h/source.json", self.http(404)))
 

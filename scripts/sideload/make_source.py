@@ -219,11 +219,16 @@ def keep_other_apps(source, live, warn=lambda m: print(f"make-source: warning: {
     return {**source, "apps": [*source["apps"], *others], "news": [*source["news"], *kept_news]}
 
 
+# r2.dev 403s urllib's default User-Agent (Python-urllib/3.x), so send an explicit one.
+USER_AGENT = "Appwright-publish/1 (+https://github.com/blackpaw-studio/appwright)"
+
+
 def fetch_live_source(url, opener=urllib.request.urlopen):
     """The published source.json at `url`, or None on a 404 (first publish). Any other failure raises
     SourceError."""
     try:
-        with opener(urllib.request.Request(url, headers={"Cache-Control": "no-cache"}), timeout=30) as r:
+        req = urllib.request.Request(url, headers={"Cache-Control": "no-cache", "User-Agent": USER_AGENT})
+        with opener(req, timeout=30) as r:
             return json.loads(r.read())
     except urllib.error.HTTPError as e:
         if e.code == 404:
