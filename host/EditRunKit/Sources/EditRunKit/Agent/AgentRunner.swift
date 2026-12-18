@@ -215,7 +215,7 @@ public final class AgentRunner {
     /// The system prompt as sent: the prefix's, plus `noImagesLine` for a model without image input. The model is fixed
     /// for a thread, so this stays the same on every request.
     var system: String { model.supportsImages ? prefix.system : prefix.system + Self.noImagesLine }
-    nonisolated static let noImagesLine = "\n\nThis model can't see images: screenshots and attached images aren't sent to you. "
+    nonisolated public static let noImagesLine = "\n\nThis model can't see images: screenshots and attached images aren't sent to you. "
         + "The run tool still runs the app and returns its text and screen summary."
     /// Requests ask the API to drop unverifiable thinking blocks up front: set by the thread, or once a turn needed it.
     public internal(set) var dropsMismatchedThinking: Bool

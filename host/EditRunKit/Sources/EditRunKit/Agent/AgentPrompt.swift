@@ -21,7 +21,7 @@ public enum AgentPrompt {
 
     /// `webSearch` adds the web_search tool line, which only exists when the user has set a Brave key.
     /// Appended when the device has no iOS SDK yet, so the model edits without promising a build.
-    static let buildUnavailableNote = """
+    public static let buildUnavailableNote = """
 
 
     Building is unavailable: the iOS SDK isn't installed on this device yet, so the build and run tools are missing. \
