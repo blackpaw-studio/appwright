@@ -55,7 +55,7 @@ public final class ProvidersSettingsModel {
     public func saveKey(_ draft: String, for provider: ModelProvider) async -> Bool {
         let key = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard ClaudeRequest.isWellFormed(key) else {
-            keyErrors[provider] = AgentSettingsModel.malformedKeyMessage
+            keyErrors[provider] = AgentKeys.malformedKeyMessage
             return false
         }
         do { try keyStore(provider).saveKey(key) } catch {
@@ -101,7 +101,7 @@ public final class ProvidersSettingsModel {
     public func saveCustom(_ draft: CustomEndpointDraft) -> [CustomEndpointDraft.Field: String] {
         let key = draft.key.trimmingCharacters(in: .whitespacesAndNewlines)
         var errors: [CustomEndpointDraft.Field: String] = [:]
-        if !key.isEmpty, !ClaudeRequest.isWellFormed(key) { errors[.key] = AgentSettingsModel.malformedKeyMessage }
+        if !key.isEmpty, !ClaudeRequest.isWellFormed(key) { errors[.key] = AgentKeys.malformedKeyMessage }
         let config: CustomEndpointConfig
         switch draft.validated() {
         case .success(let valid) where errors.isEmpty: config = valid

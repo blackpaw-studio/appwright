@@ -1,13 +1,6 @@
 import Foundation
 import Observation
 
-/// Where the API key lives. The host backs this with the Keychain; nothing else may persist the key.
-public protocol AgentKeyStoring {
-    func readKey() throws -> String?
-    func saveKey(_ key: String) throws
-    func deleteKey() throws
-}
-
 /// Non-secret settings: the picked model's ID and provider.
 public protocol AgentPreferenceStoring {
     func storedModelID() -> String?
@@ -17,32 +10,15 @@ public protocol AgentPreferenceStoring {
     func storeProviderID(_ id: String)
 }
 
-public enum KeyCheck: Equatable, Sendable {
-    case valid
-    case invalid
-    case error(String)
-}
-
-/// Checks a key against the API. `StoreKeyChecker` is the real one: the key check is the model-list fetch, cached.
-public protocol KeyChecking: Sendable {
-    func checkKey() async -> KeyCheck
-}
-
 /// State and rules behind the Settings screen: save, test and delete the key, pick the model, and keep the optional
 /// Brave Search key.
 /// The key itself is never held here: it passes through to the store, and drafts live in the view.
 @MainActor @Observable
 public final class AgentSettingsModel {
-    public enum TestState: Equatable, Sendable {
-        case idle
-        case testing
-        case valid
-        case invalid
-        case failed(String)
-    }
+    public typealias TestState = KeyTestState
 
     public static let noKeyMessage = "Enter a key first."
-    public static let malformedKeyMessage = "That doesn't look like an API key. Paste it without spaces or line breaks."
+    public static let malformedKeyMessage = AgentKeys.malformedKeyMessage
 
     public static let malformedSearchKeyMessage = "That doesn't look like a Brave Search key. Paste it without spaces or line breaks."
 

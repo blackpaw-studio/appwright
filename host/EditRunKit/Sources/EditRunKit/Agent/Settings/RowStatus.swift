@@ -39,7 +39,7 @@ public struct RowStatus: Equatable, Sendable {
     }
 
     /// Anthropic's row. Its check returns no model count, so a good key reads "Ready".
-    public static func anthropic(hasKey: Bool, testState: AgentSettingsModel.TestState) -> RowStatus {
+    public static func anthropic(hasKey: Bool, testState: KeyTestState) -> RowStatus {
         guard hasKey else { return .addKey }
         switch testState {
         case .idle: return RowStatus(text: "Not Checked")

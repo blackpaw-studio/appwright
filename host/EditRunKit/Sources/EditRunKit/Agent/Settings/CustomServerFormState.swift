@@ -50,7 +50,7 @@ public struct CustomServerFormState: Equatable, Sendable {
         var errors: [Field: String] = [:]
         if case .failure(let invalid) = draft.validated() { errors = invalid.messages }
         let key = draft.key.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !key.isEmpty, !ClaudeRequest.isWellFormed(key) { errors[.key] = AgentSettingsModel.malformedKeyMessage }
+        if !key.isEmpty, !ClaudeRequest.isWellFormed(key) { errors[.key] = AgentKeys.malformedKeyMessage }
         return errors
     }
 
