@@ -68,7 +68,7 @@ final class AgentChatProviderE2EScenario: ScriptedScenario {
     }
 
     /// The live factory over the scripted transport; the real build pipeline; a run handler that stores a screenshot.
-    lazy var kit: AgentKit = AgentKit(
+    lazy var kit: AgentAssembly = AgentAssembly(
         makeBackend: { [unowned self] key, model in
             (try? AgentBackendFactory.make(model: model, keys: { $0 == model.provider ? key : nil }, custom: nil,
                                            transport: transport)) ?? FailingBackend(error: .unauthorized)

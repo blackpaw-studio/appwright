@@ -50,7 +50,7 @@ final class BackgroundSpike {
             let settings = AgentSettings.demo(key: "spike")  // in-memory dummy; never the Keychain or the API
             let backend = DelayingBackend(inner: ScriptedBackend(BackgroundSpikeScript.steps(rounds: options.rounds)),
                                           delay: options.turnDelay, log: log)
-            let kit = AgentKit(makeBackend: { _, _ in backend },
+            let kit = AgentAssembly(makeBackend: { _, _ in backend },
                                makeBuilder: { TimingBuilder(inner: AgentBuildAdapter(model: model), log: log) },
                                launch: {}, runsRoot: folder,
                                caps: AgentRunner.Caps(maxTurns: options.rounds + 5))

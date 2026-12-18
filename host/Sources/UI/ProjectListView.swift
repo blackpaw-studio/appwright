@@ -136,7 +136,7 @@ struct EditorEnvironment {
     let installRoot: URL
     let scenario: (any ScriptedScenario)?
     let agentSettings: AgentSettingsModel
-    let agent: AgentKit
+    let agent: AgentAssembly
     /// One agent chat per project; lives as long as the environment, not any view.
     let agentChats: AgentChatRegistry
     /// Where deep links and notification taps ask for a project's agent sheet.
@@ -175,7 +175,7 @@ struct EditorEnvironment {
     @MainActor
     init(router: AgentDeepLinkRouter? = nil, runLinks: RunLinkRouter? = nil, store: ProjectStore, builder: any ProjectBuilding, session: BuildSession, documents: URL,
          installRoot: URL? = nil, scenario: (any ScriptedScenario)?, agentSettings: AgentSettingsModel,
-         agent: AgentKit, agentChats: AgentChatRegistry? = nil, developerTools: DeveloperToolsGate? = nil,
+         agent: AgentAssembly, agentChats: AgentChatRegistry? = nil, developerTools: DeveloperToolsGate? = nil,
          exportSerializer: ExportSerializer = ExportSerializer(), gitHubToken: GitHubTokenModel? = nil) {
         self.exportSerializer = exportSerializer
         self.gitHubToken = gitHubToken ?? GitHubTokenModel(store: KeychainKeyStore.gitHub)

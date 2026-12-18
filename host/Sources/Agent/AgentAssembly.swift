@@ -4,7 +4,7 @@ import UIKit
 
 /// What the agent screens need to start a run: a backend for the key and model, a builder, the final launch and
 /// where run records go. `live` talks to the model's provider; `demo` replays a ScriptedBackend for screenshots.
-struct AgentKit {
+struct AgentAssembly {
     let makeBackend: @MainActor (_ key: String, _ model: AgentModel) -> any AgentBackend
     let makeBuilder: @MainActor () -> any AgentBuilding
     let launch: @MainActor () async -> Void
@@ -118,8 +118,8 @@ struct AgentKit {
     /// `launch` (the app-wide latest build) serves the Stage 4 run screen; chats launch through their own
     /// `AgentBuildAdapter`, which targets the build the request made.
     @MainActor
-    static func live(model: ProjectBuildModel, documents: URL, background: BackgroundServices? = nil) -> AgentKit {
-        AgentKit(makeBackend: { key, model in LiveBackends.make(key: key, model: model) },
+    static func live(model: ProjectBuildModel, documents: URL, background: BackgroundServices? = nil) -> AgentAssembly {
+        AgentAssembly(makeBackend: { key, model in LiveBackends.make(key: key, model: model) },
                  makeBuilder: { AgentBuildAdapter(model: model) },
                  launch: { await model.launchLastBuild() },
                  runsRoot: documents.appendingPathComponent("runs"),

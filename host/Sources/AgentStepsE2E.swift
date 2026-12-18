@@ -72,7 +72,7 @@ final class AgentStepsE2EScenario: ScriptedScenario {
         Task { await self.finish() }
     }
 
-    lazy var kit: AgentKit = AgentKit(
+    lazy var kit: AgentAssembly = AgentAssembly(
         makeBackend: { [unowned self] _, _ in
             let scripted = ScriptedBackend(Script.steps)
             backend = scripted
@@ -81,7 +81,7 @@ final class AgentStepsE2EScenario: ScriptedScenario {
         makeBuilder: { [unowned self] in AgentBuildAdapter(model: model) },
         launch: { [unowned self] in await model.launchLastBuild() },
         runsRoot: runsRoot,
-        makeAppRunner: AgentKit.appRunner(model: model),
+        makeAppRunner: AgentAssembly.appRunner(model: model),
         chatCreated: { [unowned self] in session = $0 })
 
     func drive(_ model: ProjectEditorModel, showStatus: @escaping () -> Void) async {}
