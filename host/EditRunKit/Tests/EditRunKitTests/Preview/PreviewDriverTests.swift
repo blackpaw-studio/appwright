@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import Testing
+import AgentKit
 @testable import EditRunKit
 
 @MainActor @Suite struct PreviewDriverTests {

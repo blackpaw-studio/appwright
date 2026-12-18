@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import AgentKit
 @testable import EditRunKit
 
 @MainActor

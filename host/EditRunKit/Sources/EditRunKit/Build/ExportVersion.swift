@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 /// `CFBundleVersion` for an exported app: `N.M`, N the build counter baked into the installed app and M a per-project
 /// export counter, so re-exporting an unchanged build is still newer than the last export and a fresh build always

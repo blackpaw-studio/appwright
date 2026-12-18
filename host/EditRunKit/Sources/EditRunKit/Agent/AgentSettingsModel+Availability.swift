@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 extension AgentSettingsModel {
     /// Whether any provider can serve the agent: a saved key, or a configured custom server (which may need none).

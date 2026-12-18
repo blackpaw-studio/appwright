@@ -1,3 +1,4 @@
+import AgentKit
 import EditRunKit
 
 /// Model IDs the scripted scenes and E2E scenarios record. Demo data only: the app's pickers list what each

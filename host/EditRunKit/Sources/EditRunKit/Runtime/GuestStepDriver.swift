@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 /// Sends the agent's steps to the running guest and collects its answers (P-11), over the capture folder the
 /// on-demand screenshot already uses. One fresh random token names the request: the host writes `req-<token>.act`

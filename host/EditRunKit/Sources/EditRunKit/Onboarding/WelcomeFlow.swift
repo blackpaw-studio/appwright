@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import AgentKit
 
 /// Where the welcome flow's navigation stack goes, and the screens the "Add an API key" sheet pushes.
 public enum WelcomeDestination: Hashable, Sendable {

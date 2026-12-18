@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import AgentKit
 @testable import EditRunKit
 
 /// Checks the bundled guide itself (`host/Resources/DesignGuide`), not the code that serves it.

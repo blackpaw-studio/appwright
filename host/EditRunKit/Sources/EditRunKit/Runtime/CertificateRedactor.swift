@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 /// Scrubs a signing certificate's password and base64 (raw and percent-encoded, as a store's callback
 /// carries it) from free-form text. Every string that reaches a run record or log goes through one.

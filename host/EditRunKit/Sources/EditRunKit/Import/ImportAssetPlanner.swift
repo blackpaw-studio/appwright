@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 /// Decides which tree files become assets and under which names.
 struct ImportAssetPlanner {

@@ -1,3 +1,5 @@
+import AgentKit
+
 /// The file open in the editor, with the previews its text has now.
 public struct PreviewFile: Equatable, Sendable {
     /// Project-relative, as in `PreviewSession.Target`.

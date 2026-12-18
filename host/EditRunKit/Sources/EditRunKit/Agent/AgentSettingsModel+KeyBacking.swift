@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 /// Anthropic's key, held by `AgentSettingsModel`.
 @MainActor

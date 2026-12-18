@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import AgentKit
 @testable import EditRunKit
 
 /// The host half of P-11's steps, against a fake guest that answers in a temporary capture folder on a fake clock.

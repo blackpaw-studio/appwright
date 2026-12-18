@@ -1,5 +1,6 @@
 import GuestCapture
 import Testing
+import AgentKit
 @testable import EditRunKit
 
 /// `osw_log_entry_kept`, the rule GuestDiag.m applies to each OSLogStore entry.

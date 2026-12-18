@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 extension ProjectStore {
     /// The sources `mode` compiles: the app's files, plus `Tests/` for a tests build; a preview build gets

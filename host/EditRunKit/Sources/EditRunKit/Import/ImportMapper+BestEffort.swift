@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 /// Any other Swift repo: every Swift file flattened to the top, assets found by type, the rest counted.
 extension ImportMapper {

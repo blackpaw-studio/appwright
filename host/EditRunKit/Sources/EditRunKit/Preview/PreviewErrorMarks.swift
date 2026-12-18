@@ -1,3 +1,5 @@
+import AgentKit
+
 /// The errors whose lines a preview's failed build may have marked in the editor. Only a build takes a mark away: the pane
 /// also stops listing errors when another file opens (tapping one there does that), when it pauses and when it closes.
 public struct PreviewErrorMarks: Equatable, Sendable {

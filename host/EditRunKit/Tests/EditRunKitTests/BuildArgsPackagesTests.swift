@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import AgentKit
 @testable import EditRunKit
 
 /// The package-build seam hands package modules to `BuildArgs.module` unchanged.

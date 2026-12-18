@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 /// Decides whether a build can reuse the last linked executable instead of compiling.
 public enum BuildReuse {

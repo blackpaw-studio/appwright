@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import AgentActivityModel
+import AgentKit
 
 /// Keeps an agent request alive and visible while the user is away: one continued-processing task per stretch of
 /// work, a Live Activity, and notifications for the moments that need the user. It is also the runner's foreground

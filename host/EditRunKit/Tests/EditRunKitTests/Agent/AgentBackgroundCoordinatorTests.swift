@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 import AgentActivityModel
+import AgentKit
 @testable import EditRunKit
 
 // MARK: Fakes

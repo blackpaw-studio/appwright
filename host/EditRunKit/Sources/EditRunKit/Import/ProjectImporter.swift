@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 /// An import written to a staging folder, not yet a project.
 public struct StagedImport: Sendable {

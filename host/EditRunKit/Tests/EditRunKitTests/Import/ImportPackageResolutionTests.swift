@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import AgentKit
 @testable import EditRunKit
 
 /// Serves `o/good` at 1.0.0; every other package is not found.

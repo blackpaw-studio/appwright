@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 public struct SweepReport: Equatable, Sendable, Codable {
     /// False when the sweep refused to run because a project manifest couldn't be read.

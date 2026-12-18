@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 import ImageIO
 import Testing
+import AgentKit
 @testable import EditRunKit
 
 @MainActor

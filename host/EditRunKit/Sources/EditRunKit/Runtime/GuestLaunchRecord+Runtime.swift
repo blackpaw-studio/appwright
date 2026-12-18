@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 /// The launch outcomes the runtime reports, kept beside the runtime types they read.
 extension GuestLaunchRecord.Outcome {

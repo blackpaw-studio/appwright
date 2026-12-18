@@ -1,4 +1,5 @@
 import AppIntents
+import AgentKit
 import EditRunKit
 import Foundation
 

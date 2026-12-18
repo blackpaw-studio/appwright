@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import AgentKit
 
 public enum PreviewTiming {
     /// From the last edit to the rebuild.

@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import AgentKit
 
 /// Drives one import at a time, from a zip or a GitHub repo, through to a project: fetch, map, stage, ask on a bundle ID
 /// collision, resolve packages and commit. Work folders live under the importer's staging root, so a crash leaves

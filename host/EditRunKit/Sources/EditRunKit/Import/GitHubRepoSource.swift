@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 public enum GitHubImportError: Error, Equatable, LocalizedError {
     case notFound(repo: String, hasToken: Bool)

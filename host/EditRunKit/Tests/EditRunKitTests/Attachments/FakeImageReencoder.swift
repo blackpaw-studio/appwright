@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 @testable import EditRunKit
 
 /// Counts encodes and answers with fixed bytes, so tests don't depend on ImageIO.

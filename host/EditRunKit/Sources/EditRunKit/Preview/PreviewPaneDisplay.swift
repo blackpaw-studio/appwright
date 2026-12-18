@@ -1,3 +1,5 @@
+import AgentKit
+
 /// What the preview pane shows: one status for its header, and whether the guest or a message fills it.
 public struct PreviewPaneDisplay: Equatable, Sendable {
     public enum Status: Equatable, Sendable {

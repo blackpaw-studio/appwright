@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 /// A shared project's `project.json`. Version 1 held only the name, icon and template; version 2 adds every field
 /// import needs to bring the project back as it was. `bundleID` is the base ID (the SideStore team suffix is added at

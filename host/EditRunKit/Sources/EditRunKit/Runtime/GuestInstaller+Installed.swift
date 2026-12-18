@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 /// An installed guest as read back from disk, without reinstalling or compiling anything.
 public struct InstalledApp: Equatable, Sendable {

@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 /// What a build produces. `.tests` compiles the project's `Tests/` folder into the app module and links Swift Testing;
 /// the generated `main` then runs the tests when the launch sets `OSW_TEST_EVENTS`, and the app otherwise.

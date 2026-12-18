@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 /// Serves the running guest's notification calls (P-12). The guest's hook writes `notify-<UUID>.json` into its
 /// capture folder and waits for `notify-<UUID>.reply`; each `scan` answers the requests waiting there.

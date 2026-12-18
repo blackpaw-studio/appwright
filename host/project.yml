@@ -32,6 +32,9 @@ settings:
 packages:
   EditRunKit:
     path: EditRunKit
+  # The agent, its tools and the project model. Absolute so it resolves from any worktree.
+  AgentKit:
+    path: /Users/evan/.leo/agents/agentkit-swift
   Runestone:
     url: https://github.com/simonbs/Runestone
     exactVersion: 0.5.2
@@ -82,7 +85,9 @@ targets:
       - Resources/Assets.xcassets
     dependencies:
       - package: EditRunKit
-      - package: EditRunKit
+      - package: AgentKit
+        product: AgentKit
+      - package: AgentKit
         product: AgentActivityModel
       - target: OnDeviceSwiftActivity
       - package: Runestone
@@ -301,7 +306,7 @@ targets:
       - Shared
       - ActivityUI
     dependencies:
-      - package: EditRunKit
+      - package: AgentKit
         product: AgentActivityModel
       - sdk: SwiftUI.framework
       - sdk: WidgetKit.framework

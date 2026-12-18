@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 /// Counts files a project can't hold by kind. An asset catalog counts once, however many files it has.
 struct ImportSkipCounter {

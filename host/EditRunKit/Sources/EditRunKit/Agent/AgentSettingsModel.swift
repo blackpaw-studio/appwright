@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import AgentKit
 
 /// Non-secret settings: the picked model's ID and provider.
 public protocol AgentPreferenceStoring {

@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import AgentKit
 import EditRunKit
 
 /// What the UI binds to for Build & Run. One model per app; the build itself is serialised by `BuildService`.

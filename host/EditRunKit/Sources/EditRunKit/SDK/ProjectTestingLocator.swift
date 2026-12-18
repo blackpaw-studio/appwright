@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 /// The runtime of the project's own SDK (`ToolchainLayout.testing(for:projectSDK:)`); `projectSDK` reads the project's
 /// SDK version from its build settings, nil when the project can't be read.

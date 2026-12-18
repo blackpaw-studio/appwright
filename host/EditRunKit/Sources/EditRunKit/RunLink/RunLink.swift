@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 /// `<scheme>://run/<projectID>` (`appwright://run/<projectID>` by default, the scheme from `AgentIdentity`): opens a project's last build without rebuilding. Everything else returns nil so it can
 /// fall through to the other link handlers.

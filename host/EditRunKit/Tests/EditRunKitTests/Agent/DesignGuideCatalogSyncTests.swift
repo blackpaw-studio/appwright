@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import AgentKit
 @testable import EditRunKit
 
 /// `host/Resources/DesignGuide/index.json` is the one source of slugs, titles and one-liners. The catalog is generated

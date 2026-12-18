@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 /// Which packages a best-effort import asks for: a parsed `Package.swift`'s direct dependencies (at their pinned
 /// versions when SwiftPM pinned them), else every GitHub pin in a SwiftPM `Package.resolved`.

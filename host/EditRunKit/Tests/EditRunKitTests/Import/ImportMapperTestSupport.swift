@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 @testable import EditRunKit
 
 /// Builds in-memory trees for mapper tests.

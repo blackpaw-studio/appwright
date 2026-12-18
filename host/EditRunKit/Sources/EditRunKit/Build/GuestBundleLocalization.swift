@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 /// The localization half of assembling a guest bundle: compiles the project's string catalogs and works out the
 /// `Info.plist` keys that depend on them.
