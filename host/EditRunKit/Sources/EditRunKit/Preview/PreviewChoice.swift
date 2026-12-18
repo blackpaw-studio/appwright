@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 /// Which `#Preview` of each file the user picked, kept for the session.
 public struct PreviewChoice: Equatable, Sendable {

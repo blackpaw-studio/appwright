@@ -1,3 +1,4 @@
+import AgentKit
 @testable import EditRunKit
 
 /// The Anthropic models tests run on, resolved the way the app resolves them with no list loaded.

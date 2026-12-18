@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 /// What the mapper needs besides the tree.
 public struct ImportContext: Sendable {

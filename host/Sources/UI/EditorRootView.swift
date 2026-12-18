@@ -1,3 +1,4 @@
+import AgentKit
 import EditRunKit
 import SwiftUI
 
@@ -80,7 +81,7 @@ extension EditorEnvironment {
         let store = ProjectStore(root: model.projectsRoot, didChangeProjects: AppShortcutsRefresh.update,
                                 defaultSDKVersion: AppCatalog.defaultSDKVersion)
         let agentSettings = AgentSettings.live()
-        let agent = AgentKit.live(model: model, documents: documents,
+        let agent = AgentAssembly.live(model: model, documents: documents,
                                   background: .live(router: router))
         #if DEBUG
         if let live = AgentLiveScenario.fromLaunchArguments(arguments, environment: ProcessInfo.processInfo.environment,

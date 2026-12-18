@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 /// What a build produces. `.tests` compiles the project's `Tests/` folder into the app module and links Swift Testing;
 /// the generated `main` then runs the tests when the launch sets `OSW_TEST_EVENTS`, and the app otherwise.
@@ -10,11 +11,11 @@ public enum BuildMode: Equatable, Sendable {
     /// The `index`th `#Preview` of `file` (a project file name), counted as `PreviewScanner` does.
     case preview(file: String, index: Int)
 
-    public static let testsFolder = "Tests"
+    public static let testsFolder = ProjectLayout.testsFolder
     /// What the app's own entry point (`@main` or top-level code) is renamed to in a tests build.
     public static let appEntryPoint = "__appwright_app_main"
-    public static let testMainFileName = "__AppwrightTestMain.swift"
-    public static let previewMainFileName = "__AppwrightPreviewMain.swift"
+    public static let testMainFileName = ProjectLayout.testMainFileName
+    public static let previewMainFileName = ProjectLayout.previewMainFileName
     /// Env vars the generated main reads: where to write the JSONL event stream, and an optional filter naming one test
     /// or suite (a name, never a regex: see `GuestTestMain.filterPattern(for:)`).
     public static let eventsEnvironmentKey = "OSW_TEST_EVENTS"

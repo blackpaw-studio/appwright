@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 public struct GitHubImportInputError: Error, Equatable, LocalizedError {
     public let text: String

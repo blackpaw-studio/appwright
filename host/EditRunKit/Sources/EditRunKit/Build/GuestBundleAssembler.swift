@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 /// What went into a guest bundle beside its code, for `result.json`.
 public struct PackagedAssets: Codable, Equatable, Sendable {

@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import AgentKit
 @testable import EditRunKit
 
 /// A temp folder holding `Projects/` (the store root) and, beside it, the importer's staging folder.

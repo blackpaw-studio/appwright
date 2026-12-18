@@ -1,4 +1,5 @@
 #if DEBUG
+import AgentKit
 import EditRunKit
 import Foundation
 import UIKit
@@ -121,7 +122,7 @@ final class AgentChatE2EScenario: ScriptedScenario {
     }
 
     /// The real builder: chats launch through it, one build per request.
-    lazy var kit: AgentKit = AgentKit(
+    lazy var kit: AgentAssembly = AgentAssembly(
         makeBackend: { [unowned self] _, _ in backend },
         makeBuilder: { [unowned self] in
             LaunchSnapshotBuilder(inner: AgentBuildAdapter(model: buildModel)) {
@@ -130,7 +131,7 @@ final class AgentChatE2EScenario: ScriptedScenario {
         },
         launch: {},
         runsRoot: runsRoot,
-        makeAppRunner: AgentKit.appRunner(model: buildModel))
+        makeAppRunner: AgentAssembly.appRunner(model: buildModel))
 
     func drive(_ model: ProjectEditorModel, showStatus: @escaping () -> Void) async {}
 

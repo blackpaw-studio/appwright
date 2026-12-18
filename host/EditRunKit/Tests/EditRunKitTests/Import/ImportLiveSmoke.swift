@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import AgentKit
 @testable import EditRunKit
 
 /// Imports a real public repo over the network, end to end (fetch, map, stage, commit). Opt-in only:

@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import AgentKit
 @testable import EditRunKit
 
 /// A driver on a manual clock, with a compiler and a guest the test finishes by hand. `log` has every save, build,

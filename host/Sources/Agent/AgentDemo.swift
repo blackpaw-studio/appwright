@@ -1,3 +1,4 @@
+import AgentKit
 import EditRunKit
 import Foundation
 
@@ -33,9 +34,9 @@ enum AgentDemo {
 
     @MainActor
     static func kit(_ script: Script, evalScene: UIDemo.Scene? = nil, store: ProjectStore, stub: StubProjectBuilder,
-                    documents: URL, background: BackgroundServices? = nil) -> AgentKit {
+                    documents: URL, background: BackgroundServices? = nil) -> AgentAssembly {
         let eval = evalScene.map(AgentEvalDemo.init)
-        return AgentKit(makeBackend: { _, _ in paced(steps(script), streaming: streaming(script),
+        return AgentAssembly(makeBackend: { _, _ in paced(steps(script), streaming: streaming(script),
                                               typesSlowly: script == .chatStreaming) },
                  makeBuilder: { DemoAgentBuilder(store: store, stub: stub) },
                  launch: {},

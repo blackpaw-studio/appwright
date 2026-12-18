@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import AgentKit
 @testable import EditRunKit
 
 private final class MemoryKeyStore: AgentKeyStoring, @unchecked Sendable {

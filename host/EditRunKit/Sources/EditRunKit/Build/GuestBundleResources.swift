@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 /// Lays out SwiftPM-style resource bundles (`<Package>_<Target>.bundle`) inside a guest `.app`, where the target's
 /// `Bundle.module` accessor looks for them. The files come from untrusted packages, so everything that touches the

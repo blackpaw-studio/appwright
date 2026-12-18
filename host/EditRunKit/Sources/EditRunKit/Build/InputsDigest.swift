@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import AgentKit
 
 /// Everything a build reads that the user controls. Toolchain, SDK build and host version are deliberately absent:
 /// a host update must not mark every exported app stale, and the old build is still a valid app.

@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 import EditRunKit
 
 /// How guest bundle IDs are chosen. `fixed` reuses one ID per sample, so a rebuild replaces the installed

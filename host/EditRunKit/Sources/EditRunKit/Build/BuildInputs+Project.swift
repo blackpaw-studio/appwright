@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 extension ProjectStore {
     /// What a build of `project` would read, without building. A build passes its snapshot `sources` so the digest

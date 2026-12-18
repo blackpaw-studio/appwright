@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 /// Writes zips byte by byte, so tests can make archives `ZipWriter` refuses to: traversal names, symlink modes,
 /// encrypted flags and sizes that lie.

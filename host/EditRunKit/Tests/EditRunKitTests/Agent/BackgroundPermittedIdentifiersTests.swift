@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import AgentKit
 @testable import EditRunKit
 
 /// BGTaskScheduler refuses an identifier the shipped Info.plist doesn't permit. Measured on the iOS 26.5 simulator with a

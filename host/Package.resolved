@@ -1,6 +1,15 @@
 {
-  "originHash" : "d37c43262d5371145141f57ee561f1e0acc30fef2cd21e79cea7c4225a890884",
+  "originHash" : "c29bfdcb8194effda029e8bf2c46ed19fc4e633ecb9b0ab5df3214b6bcd3c44d",
   "pins" : [
+    {
+      "identity" : "agentkit-swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/blackpaw-studio/agentkit-swift.git",
+      "state" : {
+        "revision" : "4da1b6fc467796d03bc4e357137373cfb9a8beb1",
+        "version" : "0.1.0"
+      }
+    },
     {
       "identity" : "runestone",
       "kind" : "remoteSourceControl",
@@ -8,6 +17,15 @@
       "state" : {
         "revision" : "592434a103a4d1ab83e14f87ac6eef569dd7a99d",
         "version" : "0.5.2"
+      }
+    },
+    {
+      "identity" : "swiftsoup",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/scinfu/SwiftSoup.git",
+      "state" : {
+        "revision" : "83ccafb50878ed7ea8886f4a3b107fa4caece252",
+        "version" : "2.14.5"
       }
     },
     {

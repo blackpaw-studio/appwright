@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import AgentActivityModel
+import AgentKit
 
 /// Keeps an agent request alive and visible while the user is away: one continued-processing task per stretch of
 /// work, a Live Activity, and notifications for the moments that need the user. It is also the runner's foreground
@@ -15,7 +16,6 @@ import AgentActivityModel
 @MainActor
 public final class AgentBackgroundCoordinator: AgentForegroundGate {
     public static let notificationsRequestedKey = "agent.notificationsRequested"
-    public static let backgroundUnavailableNote = "Background not available"
     public static let backgroundGrantedNote = "Background task granted"
     public static let backgroundExpiredNote = "Background task expired"
 

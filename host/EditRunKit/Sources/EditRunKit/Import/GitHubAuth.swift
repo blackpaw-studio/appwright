@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 /// The headers a GitHub import sends. The token goes only to `https://api.github.com` on the default port, decided per
 /// hop, so a redirect to codeload (or anywhere else) never carries it.

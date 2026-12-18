@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 public struct ImportReplaceResult: Equatable, Sendable {
     public let project: Project

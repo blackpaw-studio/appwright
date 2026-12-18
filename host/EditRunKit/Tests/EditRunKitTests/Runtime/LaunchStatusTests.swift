@@ -1,4 +1,5 @@
 import Testing
+import AgentKit
 @testable import EditRunKit
 
 @Suite struct LaunchStatusTests {

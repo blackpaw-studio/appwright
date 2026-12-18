@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 import EditRunKit
 import ToolchainKit
 
@@ -286,7 +287,7 @@ struct BuildPipeline: Sendable {
         do {
             plan = try PackageBuildPlan.make(
                 imports: ImportScanner.modules(in: sources.compactMap { try? String(contentsOf: $0, encoding: .utf8) }),
-                packages: packages.inputs, env: env, cacheRoot: packageBuildsRoot)
+                packages: packages.inputs, env: env.packageBuild, cacheRoot: packageBuildsRoot)
         } catch let error as PackageBuildPlanError { return fail(.setupFailed, error.message, module: module) }
         catch { return fail(.setupFailed, error.localizedDescription, module: module) }
         let frontendArgs: [String]

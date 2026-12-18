@@ -1,4 +1,5 @@
 #if DEBUG
+import AgentKit
 import EditRunKit
 import Foundation
 import Observation
@@ -235,7 +236,7 @@ extension PreviewE2E {
         }
     }
 
-    static func scriptedAgent(model: ProjectBuildModel, documents: URL) -> AgentKit {
+    static func scriptedAgent(model: ProjectBuildModel, documents: URL) -> AgentAssembly {
         func call(_ id: String, _ name: String, _ input: KeyValuePairs<String, JSONValue> = [:]) -> ContentBlock {
             let value = JSONValue.object(input.map { JSONValue.Member(key: $0.key, value: $0.value) })
             return .toolUse(id: id, name: name, input: value, rawInput: value.serialized())
@@ -267,9 +268,9 @@ extension PreviewE2E {
             turn(ask("q-other")), turn(call("b3", "build")), done("Built."),
             turn(ask("q-own")), done("Nothing to change."),
         ])
-        return AgentKit(makeBackend: { _, _ in backend }, makeBuilder: { AgentBuildAdapter(model: model) },
+        return AgentAssembly(makeBackend: { _, _ in backend }, makeBuilder: { AgentBuildAdapter(model: model) },
                         launch: { await model.launchLastBuild() }, runsRoot: documents.appendingPathComponent("runs"),
-                        makeAppRunner: AgentKit.appRunner(model: model), makeTestRunner: AgentKit.testRunner(model: model),
+                        makeAppRunner: AgentAssembly.appRunner(model: model), makeTestRunner: AgentAssembly.testRunner(model: model),
                         isPreviewOpen: { model.launcher.appTakeover.hasOpenPane })
     }
 }

@@ -1,5 +1,6 @@
 import Compression
 import Foundation
+import AgentKit
 
 /// Reads a zip's central directory and streams entries out of it: stored and deflate only,
 /// no ZIP64, no encryption, one disk. Every offset and size is bounds-checked, and an entry's

@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 /// What asking the running app for a screenshot came to.
 public enum OnDemandShotResult: Equatable, Sendable {

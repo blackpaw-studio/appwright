@@ -3,6 +3,7 @@ import Foundation
 #if canImport(AppKit)
 import AppKit
 #endif
+import AgentKit
 @testable import EditRunKit
 
 @Suite struct AppSymbolCatalogTests {

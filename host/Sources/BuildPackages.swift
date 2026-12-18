@@ -1,3 +1,4 @@
+import AgentKit
 import EditRunKit
 import Foundation
 import ToolchainKit
@@ -77,7 +78,7 @@ extension BuildPipeline {
     func buildPackages(_ plan: PackageBuildPlan, env: BuildEnvironment, runDirectory: URL, collector: StageCollector,
                        progress: @escaping @Sendable (PackageBuildProgress) -> Void,
                        log: @escaping @Sendable (String) -> Void) -> PackageBuildResult {
-        let runner = PackageBuildRunner(env: env) { step, arguments in
+        let runner = PackageBuildRunner(moduleArguments: env.packageModuleArguments) { step, arguments in
             let stepLog = runDirectory.appendingPathComponent("package-\(step.module).log")
             FileManager.default.createFile(atPath: stepLog.path, contents: nil)
             let stage = Runner.stage("package \(step.module)", args: arguments, logURL: stepLog, log: log) { argc, argv, path in

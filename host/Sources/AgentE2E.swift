@@ -1,4 +1,5 @@
 #if DEBUG
+import AgentKit
 import EditRunKit
 import Foundation
 import UIKit
@@ -261,7 +262,7 @@ final class AgentE2EScenario: ScriptedScenario {
     }
 
     /// The agent's wiring: the scripted backend, the real builder (wrapped to record each build), the real final check.
-    lazy var kit: AgentKit = AgentKit(
+    lazy var kit: AgentAssembly = AgentAssembly(
         makeBackend: { [unowned self] _, _ in
             let scripted = ScriptedBackend(Script.steps, streamsToolInput: true, chunkDelay: Self.typingDelay)
             backend = scripted
@@ -274,7 +275,7 @@ final class AgentE2EScenario: ScriptedScenario {
             await model.launchLastBuild()
         },
         runsRoot: runsRoot,
-        makeAppRunner: AgentKit.appRunner(model: model),
+        makeAppRunner: AgentAssembly.appRunner(model: model),
         chatCreated: { [unowned self] in session = $0 },
         // The real bundled guide (so the resource folder is checked too); docs come from a stub, never the network.
         reference: AgentReference(guide: BundleDesignGuideProvider(),
@@ -1018,7 +1019,7 @@ final class AgentLiveScenario: ScriptedScenario {
     }
 
     /// The real API behind retry, the real builder, the real (final-build-only) launch, and the lowered turn cap.
-    lazy var kit: AgentKit = AgentKit(
+    lazy var kit: AgentAssembly = AgentAssembly(
         makeBackend: { [unowned self] key, model in
             RetryingBackend(inner: ClaudeBackend(apiKey: key, model: model, transport: self.transport))
         },
@@ -1031,14 +1032,14 @@ final class AgentLiveScenario: ScriptedScenario {
         caps: Self.caps,
         makeAppRunner: { [unowned self] builder, runFolder in
             // The real app-check runner, counted by kind: an agent-initiated `run` versus the final check.
-            guard let real = AgentKit.appRunner(model: self.buildModel)(builder, runFolder) else { return nil }
+            guard let real = AgentAssembly.appRunner(model: self.buildModel)(builder, runFolder) else { return nil }
             return { request in
                 if request.isFinal { self.finalChecks += 1 } else { self.appRuns += 1 }
                 return try await real(request)
             }
         },
         chatCreated: { [unowned self] session in self.attend(session) },
-        reference: AgentKit.liveReference())
+        reference: AgentAssembly.liveReference())
 
     // MARK: Answering (-agent-answers you-decide)
 

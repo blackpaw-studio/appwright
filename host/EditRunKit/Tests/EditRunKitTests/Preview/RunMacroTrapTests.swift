@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import AgentKit
 @testable import EditRunKit
 
 /// App and tests builds refuse half-typed code that would crash the compiler or a macro plugin in this process.

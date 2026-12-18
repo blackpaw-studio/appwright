@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import AgentKit
 @testable import EditRunKit
 
 /// Where the compiler's errors land once a preview has been rewritten.
@@ -13,7 +14,7 @@ import Testing
     /// 1-based line and UTF-8 column of `needle`, as the compiler counts them.
     private func position(of needle: String, in text: String) throws -> (line: Int, column: Int) {
         let before = Array(text[..<(try #require(text.range(of: needle))).lowerBound].utf8)
-        return (before.count { $0 == Ascii.newline } + 1, before.count - (before.lastIndex(of: Ascii.newline) ?? -1))
+        return (before.count { $0 == UInt8(ascii: "\n") } + 1, before.count - (before.lastIndex(of: UInt8(ascii: "\n")) ?? -1))
     }
 
     @Test("an error lands on the code that caused it", arguments: [

@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import AgentKit
 @testable import EditRunKit
 
 /// Guest tests (spike): a tests build compiles `Tests/` into the app module and links Swift Testing; an app build never does.

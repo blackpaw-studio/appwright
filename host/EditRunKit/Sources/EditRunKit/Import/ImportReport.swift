@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 /// What an import did besides copying files one to one: renames, skips and warnings. A clean report is not shown.
 public struct ImportReport: Equatable, Sendable {

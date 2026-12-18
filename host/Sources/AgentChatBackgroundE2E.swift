@@ -1,5 +1,6 @@
 #if DEBUG
 import AgentActivityModel
+import AgentKit
 import EditRunKit
 import Foundation
 import UIKit
@@ -74,12 +75,12 @@ final class AgentChatBackgroundE2EScenario: ScriptedScenario {
         Task { await self.run() }
     }
 
-    lazy var kit: AgentKit = AgentKit(
+    lazy var kit: AgentAssembly = AgentAssembly(
         makeBackend: { [unowned self] _, _ in backend },
         makeBuilder: { [unowned self] in SlowBuilder(inner: AgentBuildAdapter(model: buildModel)) },
         launch: {},
         runsRoot: runsRoot,
-        makeAppRunner: AgentKit.appRunner(model: buildModel),
+        makeAppRunner: AgentAssembly.appRunner(model: buildModel),
         background: services)
 
     private lazy var services = BackgroundServices(

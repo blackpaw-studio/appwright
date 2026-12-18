@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 import AgentActivityModel
+import AgentKit
 @testable import EditRunKit
 
 // MARK: Fakes
@@ -425,7 +426,7 @@ private func letItRun() async { for _ in 0..<200 { await Task.yield() } }
         let summary = try await rig.send().value
 
         #expect(summary.outcome == "succeeded")
-        #expect(rig.logged.count == 1 && rig.logged[0].hasPrefix(AgentBackgroundCoordinator.backgroundUnavailableNote))
+        #expect(rig.logged.count == 1 && rig.logged[0].hasPrefix(BackgroundDiagnostics.backgroundUnavailableNote))
         #expect(rig.logged[0].contains("id=studio.blackpaw.appwright.agent.")
                 && rig.logged[0].contains("bundle=studio.blackpaw.appwright") && rig.logged[0].contains("state=foreground"))
         #expect(rig.scheduler.handles.isEmpty)
@@ -502,7 +503,7 @@ private func letItRun() async { for _ in 0..<200 { await Task.yield() } }
 
         #expect(rig.chat.isRunning)
         #expect(rig.logged.count == 3 && rig.logged[1] == AgentBackgroundCoordinator.backgroundExpiredNote + " (app open)"
-                && rig.logged[2].hasPrefix(AgentBackgroundCoordinator.backgroundUnavailableNote) && rig.logged[2].contains("task expired"))
+                && rig.logged[2].hasPrefix(BackgroundDiagnostics.backgroundUnavailableNote) && rig.logged[2].contains("task expired"))
         rig.chat.cancel()
         let summary = try await sending.value
         #expect(!summary.log.contains { $0.kind == .stoppedInBackground })

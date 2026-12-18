@@ -2,11 +2,17 @@
 """Generates DesignGuideCatalog.topics from host/Resources/DesignGuide/index.json, the single source of slugs, titles
 and one-liners. Run after editing index.json; DesignGuideCatalogSyncTests fails when the two drift."""
 import json
+import os
 import pathlib
+import sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
 entries = json.loads((root / "host/Resources/DesignGuide/index.json").read_text())
-out = root / "host/EditRunKit/Sources/EditRunKit/Agent/DesignGuideTopics.generated.swift"
+# The catalog lives in AgentKit: a checkout named agentkit-swift beside this repo, or AGENTKIT_DIR to name another.
+agentkit = pathlib.Path(os.environ.get("AGENTKIT_DIR") or root.parent / "agentkit-swift").expanduser()
+out = agentkit / "Sources/AgentKit/Agent/DesignGuideTopics.generated.swift"
+if not out.parent.is_dir():
+    sys.exit(f"No AgentKit checkout at {agentkit}; set AGENTKIT_DIR to its path.")
 
 
 def literal(text: str) -> str:

@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 public enum BuildPlatform: Sendable {
     case device, simulator

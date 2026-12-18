@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 /// Turns arbitrary file names into names a project accepts, and keeps them unique ignoring case.
 enum ImportNames {

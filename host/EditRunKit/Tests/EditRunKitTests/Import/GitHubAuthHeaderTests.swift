@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import AgentKit
 @testable import EditRunKit
 
 @Suite(.serialized) struct GitHubAuthHeaderTests {
@@ -12,11 +13,11 @@ import Foundation
         GitHubRedirectProtocol.reset()
         let fetcher = URLSessionAssetFetcher(configure: { $0.protocolClasses = [GitHubRedirectProtocol.self] })
         let start = URL(string: "https://api.github.com/repos/o/r/tarball/abc")!
-        let (url, hop) = try await GuardedHops.follow(start, maxBytes: 1 << 20, fetcher: fetcher, resolver: resolver,
-                                                      headers: GitHubAuth.headers(token: "secret-token"))
-        #expect(url.host == "codeload.github.com")
-        guard case .body(let status, _, _, _, _) = hop else { Issue.record("expected a body"); return }
-        #expect(status == 200)
+        // URLProtocol responses carry no peer address, so the fetch ends at the peer check once codeload has answered.
+        await #expect(throws: GuardedFetchError.blocked(.unverifiedPeer("codeload.github.com"))) {
+            try await GuardedFetch(fetcher: fetcher, resolver: resolver)
+                .data(start, maxBytes: 1 << 20, headers: GitHubAuth.headers(token: "secret-token"))
+        }
         let seen = GitHubRedirectProtocol.requests()
         #expect(seen.map(\.host) == ["api.github.com", "codeload.github.com"])
         #expect(seen[0].authorization == "Bearer secret-token")

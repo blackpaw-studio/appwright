@@ -1,4 +1,5 @@
 #if DEBUG
+import AgentKit
 import EditRunKit
 import Foundation
 import UIKit
@@ -88,7 +89,7 @@ final class AgentChatHistoryE2EScenario: ScriptedScenario {
     }
 
     /// The real build pipeline with no app launches: this scenario is about chats, not the guest.
-    lazy var kit: AgentKit = AgentKit(
+    lazy var kit: AgentAssembly = AgentAssembly(
         makeBackend: { [unowned self] _, _ in backend },
         makeBuilder: { [unowned self] in BuildOnly(inner: AgentBuildAdapter(model: buildModel)) },
         launch: {},

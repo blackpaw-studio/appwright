@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 /// Which packaging failures the agent can fix itself, and how they read.
 public enum BuildFailureMapping {

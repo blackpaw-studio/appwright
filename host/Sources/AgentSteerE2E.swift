@@ -1,4 +1,5 @@
 #if DEBUG
+import AgentKit
 import EditRunKit
 import Foundation
 import UIKit
@@ -75,7 +76,7 @@ final class AgentSteerE2EScenario: ScriptedScenario {
     }
 
     /// The real build pipeline with no app launches: this scenario is about steering, not the guest.
-    lazy var kit: AgentKit = AgentKit(
+    lazy var kit: AgentAssembly = AgentAssembly(
         makeBackend: { [unowned self] _, _ in HookedBackend(inner: scripted) { [weak self] n in self?.onRequest(n) } },
         makeBuilder: { [unowned self] in BuildOnly(inner: AgentBuildAdapter(model: buildModel)) },
         launch: {},

@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import AgentKit
 @testable import EditRunKit
 
 /// A GitHub fetch that writes `files` under the work directory and returns them as the repo root.

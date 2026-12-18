@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 /// One tile on the Apps home screen: a project whose guest is installed.
 public struct HomeApp: Equatable, Sendable, Identifiable {

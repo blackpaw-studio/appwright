@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 /// A driven sequence as the run report sees it. The host appends one `shot` of its own after the agent's steps to
 /// capture the final screen; this splits that capture off from the agent's steps.

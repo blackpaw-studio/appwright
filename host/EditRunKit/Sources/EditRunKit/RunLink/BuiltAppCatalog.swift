@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 /// One app as the Open App intent sees it.
 public struct BuiltApp: Equatable, Sendable, Identifiable {

@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 /// Maps an import tree to a project plan and a report. Pure: every read goes through the tree.
 public enum ImportMapper {

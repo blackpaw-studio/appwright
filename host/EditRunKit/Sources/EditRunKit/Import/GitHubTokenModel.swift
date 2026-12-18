@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import AgentKit
 
 /// The optional GitHub personal access token, used only to import private repos. The token lives in `store` (the
 /// Keychain in the app); `token()` reads it each time, so an import always uses the current one.

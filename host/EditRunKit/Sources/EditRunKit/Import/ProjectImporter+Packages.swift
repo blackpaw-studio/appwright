@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 extension ProjectImporter {
     /// Adds the plan's packages to the staged project, one at a time, through the anonymous package source. A package

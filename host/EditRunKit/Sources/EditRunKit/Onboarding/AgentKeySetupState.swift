@@ -1,4 +1,5 @@
 import Foundation
+import AgentKit
 
 /// What the agent step (and the "Add an API key" sheet) shows. A chat pinned to a provider needs that provider's key:
 /// a key or a Settings model for another provider can't help it, so the sheet only finishes once that key is saved.
