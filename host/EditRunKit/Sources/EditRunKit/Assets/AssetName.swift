@@ -67,7 +67,7 @@ public enum AssetName {
     }
 
     /// ASCII only, checked by hand so there is no regex dependency.
-    static func isPlainName(_ name: String) -> Bool {
+    public static func isPlainName(_ name: String) -> Bool {
         let scalars = Array(name.unicodeScalars)
         guard (1...maxLength).contains(scalars.count) else { return false }
         func alnum(_ s: Unicode.Scalar) -> Bool {

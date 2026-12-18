@@ -100,7 +100,7 @@ public enum AgentActivityMapping {
         }
     }
 
-    static func truncated(_ text: String) -> String {
+    public static func truncated(_ text: String) -> String {
         guard text.utf8.count > maxLineBytes else { return text }
         let ellipsis = "…"
         var budget = maxLineBytes - ellipsis.utf8.count

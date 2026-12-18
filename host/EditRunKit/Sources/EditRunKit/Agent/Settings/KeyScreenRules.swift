@@ -54,9 +54,15 @@ public struct KeyScreenSpec: Equatable, Sendable {
     /// What the "Remove Key" confirmation says will change.
     public let removeMessage: String
     /// What the secret is called in the screen's buttons: "key", or "token".
-    public var noun = "key"
+    public var noun: String
     /// "Key" or "Token", for titles and buttons.
     public var titleNoun: String { noun.prefix(1).uppercased() + noun.dropFirst() }
+
+    public init(title: String, fieldLabel: String, keysURL: URL, supportsCheck: Bool, host: String, footer: String,
+                removeMessage: String, noun: String = "key") {
+        self.title = title; self.fieldLabel = fieldLabel; self.keysURL = keysURL; self.supportsCheck = supportsCheck
+        self.host = host; self.footer = footer; self.removeMessage = removeMessage; self.noun = noun
+    }
 
     public static func `for`(_ kind: KeyScreenKind) -> KeyScreenSpec {
         switch kind {

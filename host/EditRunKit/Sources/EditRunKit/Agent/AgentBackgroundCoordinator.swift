@@ -15,7 +15,6 @@ import AgentActivityModel
 @MainActor
 public final class AgentBackgroundCoordinator: AgentForegroundGate {
     public static let notificationsRequestedKey = "agent.notificationsRequested"
-    public static let backgroundUnavailableNote = "Background not available"
     public static let backgroundGrantedNote = "Background task granted"
     public static let backgroundExpiredNote = "Background task expired"
 

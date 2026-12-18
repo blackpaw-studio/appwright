@@ -13,12 +13,15 @@ public enum BackgroundIdentifiers {
 
 /// The log line for a background request the system didn't take, with what a device run needs to tell why.
 public enum BackgroundDiagnostics {
+    /// Opens every refusal line, so a device log search finds them.
+    public static let backgroundUnavailableNote = "Background not available"
+
     public static func refusalLine(error: any Error, identifier: String, bundleID: String?, isForeground: Bool) -> String {
         line(detail: describe(error), identifier: identifier, bundleID: bundleID, isForeground: isForeground)
     }
 
-    static func line(detail: String, identifier: String, bundleID: String?, isForeground: Bool) -> String {
-        "\(AgentBackgroundCoordinator.backgroundUnavailableNote): \(detail) [id=\(identifier) bundle=\(bundleID ?? "nil") "
+    public static func line(detail: String, identifier: String, bundleID: String?, isForeground: Bool) -> String {
+        "\(backgroundUnavailableNote): \(detail) [id=\(identifier) bundle=\(bundleID ?? "nil") "
             + "state=\(isForeground ? "foreground" : "background")]"
     }
 

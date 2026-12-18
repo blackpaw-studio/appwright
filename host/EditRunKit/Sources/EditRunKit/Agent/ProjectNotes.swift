@@ -4,7 +4,7 @@ import Foundation
 /// The build never sees the file, and a new chat starts knowing it because every request's message carries it.
 public struct ProjectNotes: Sendable {
     public static let maxBytes = 4096
-    static let fileName = "notes.md"
+    public static let fileName = "notes.md"
 
     public enum Error: Swift.Error, Equatable, LocalizedError {
         case tooLarge(bytes: Int)

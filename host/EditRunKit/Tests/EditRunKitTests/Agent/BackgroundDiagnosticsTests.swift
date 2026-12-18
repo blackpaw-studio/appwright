@@ -17,7 +17,7 @@ import Testing
         let error = NSError(domain: "BGTaskSchedulerErrorDomain", code: 3, userInfo: [NSLocalizedDescriptionKey: "not permitted"])
         let line = BackgroundDiagnostics.refusalLine(error: error, identifier: "a.b.agent.x.1", bundleID: "a.b", isForeground: true)
 
-        #expect(line.hasPrefix(AgentBackgroundCoordinator.backgroundUnavailableNote))
+        #expect(line.hasPrefix(BackgroundDiagnostics.backgroundUnavailableNote))
         #expect(line.contains("BGTaskSchedulerErrorDomain 3: not permitted"))
         #expect(line.contains("id=a.b.agent.x.1") && line.contains("bundle=a.b") && line.contains("state=foreground"))
     }

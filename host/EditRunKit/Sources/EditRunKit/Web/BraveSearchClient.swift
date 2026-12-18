@@ -109,7 +109,7 @@ public struct BraveSearchClient: WebSearching, CustomStringConvertible, CustomDe
     }
 
     /// Visible ASCII only, so no stray whitespace or control character reaches a header value.
-    static func isWellFormed(_ token: String) -> Bool {
+    public static func isWellFormed(_ token: String) -> Bool {
         token.unicodeScalars.allSatisfy { (0x21...0x7E).contains($0.value) }
     }
 

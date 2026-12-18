@@ -31,7 +31,7 @@ public struct PackageManagerError: Error, Equatable, Sendable {
     public let message: String
     public init(_ message: String) { self.message = message }
 
-    static func describing(_ error: any Error) -> PackageManagerError {
+    public static func describing(_ error: any Error) -> PackageManagerError {
         switch error {
         case let e as PackageManagerError: e
         case let e as PackageSourceError: PackageManagerError(e.message)

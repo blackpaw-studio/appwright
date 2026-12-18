@@ -56,7 +56,7 @@ public final class ActivityUpdateCoalescer {
         cancelTimer?(); cancelTimer = nil; pending = nil
     }
 
-    static func isTerminal(_ phase: AgentActivityState.Phase) -> Bool {
+    public static func isTerminal(_ phase: AgentActivityState.Phase) -> Bool {
         switch phase {
         case .done, .failed, .stopped: true
         default: false

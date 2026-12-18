@@ -79,18 +79,20 @@ enum GzipInflater {
 }
 
 /// CRC-32 (IEEE, reflected), table built once.
-struct GzipCRC32 {
+public struct GzipCRC32 {
     private static let table: [UInt32] = (0..<256).map { n in
         (0..<8).reduce(UInt32(n)) { c, _ in c & 1 == 1 ? 0xEDB8_8320 ^ (c >> 1) : c >> 1 }
     }
     private var state = ~UInt32(0)
-    var value: UInt32 { ~state }
+    public var value: UInt32 { ~state }
 
-    mutating func update(_ bytes: UnsafeRawBufferPointer) {
+    public init() {}
+
+    public mutating func update(_ bytes: UnsafeRawBufferPointer) {
         for byte in bytes { state = Self.table[Int((state ^ UInt32(byte)) & 0xFF)] ^ (state >> 8) }
     }
 
-    mutating func update(_ bytes: [UInt8], count: Int) {
+    public mutating func update(_ bytes: [UInt8], count: Int) {
         for i in 0..<count { state = Self.table[Int((state ^ UInt32(bytes[i])) & 0xFF)] ^ (state >> 8) }
     }
 }

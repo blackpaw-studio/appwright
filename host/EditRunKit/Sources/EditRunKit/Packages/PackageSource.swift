@@ -86,11 +86,11 @@ public enum PackageURL {
         return PackageIdentity(owner: parts[0], repo: repo)
     }
 
-    static func isOwner(_ s: String) -> Bool {
+    public static func isOwner(_ s: String) -> Bool {
         s.count <= 39 && !s.hasPrefix("-") && !s.hasSuffix("-") && s.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") }
     }
 
-    static func isRepo(_ s: String) -> Bool {
+    public static func isRepo(_ s: String) -> Bool {
         s.count <= 100 && s != "." && s != ".." && !s.lowercased().hasSuffix(".git")
             && s.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" || $0 == ".") }
     }

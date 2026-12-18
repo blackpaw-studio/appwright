@@ -10,7 +10,7 @@ public enum AgentStepStatus: String, Codable, Equatable, Sendable, CaseIterable 
     /// The guest answered with something unreadable or a status it doesn't have.
     case noAnswer
 
-    static let guestStatuses: Set<AgentStepStatus> = [.ok, .stale, .notFound, .noEffect]
+    public static let guestStatuses: Set<AgentStepStatus> = [.ok, .stale, .notFound, .noEffect]
 }
 
 /// A `shot` step's picture: the PNG the guest drew and what the screenshot pipeline made of it.

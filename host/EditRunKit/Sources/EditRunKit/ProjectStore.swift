@@ -5,7 +5,7 @@ public struct ProjectStore {
     public static let manifestName = "project.json"
     public static let lastBuildName = "last-build.json"
     public static let lastLaunchName = "last-launch.json"
-    static let bundlePrefix = "studio.blackpaw.guest.p"
+    public static let bundlePrefix = "studio.blackpaw.guest.p"
 
     public let root: URL
     private let makeUUID: () -> UUID
@@ -53,7 +53,7 @@ public struct ProjectStore {
     }
 
     /// The bundle ID a project with this id gets: the prefix and the id's first 8 hex digits.
-    static func bundleID(for id: UUID) -> String {
+    public static func bundleID(for id: UUID) -> String {
         bundlePrefix + id.uuidString.replacingOccurrences(of: "-", with: "").prefix(8).lowercased()
     }
 
@@ -430,13 +430,13 @@ public struct ProjectStore {
             .filter { $0.hasSuffix(".swift") && !$0.hasPrefix(".") }
     }
 
-    static func validName(_ name: String) throws -> String {
+    public static func validName(_ name: String) throws -> String {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { throw ProjectStoreError.emptyName }
         return trimmed
     }
 
-    static func validateFileName(_ name: String, existing: [String]) throws {
+    public static func validateFileName(_ name: String, existing: [String]) throws {
         let stem = name.dropLast(".swift".count)
         guard name.hasSuffix(".swift"), !stem.isEmpty,
               !name.hasPrefix("."), !name.contains("/"), !name.contains(".."),
