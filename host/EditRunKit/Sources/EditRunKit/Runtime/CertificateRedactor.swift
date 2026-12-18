@@ -2,7 +2,7 @@ import Foundation
 
 /// Scrubs a signing certificate's password and base64 (raw and percent-encoded, as a store's callback
 /// carries it) from free-form text. Every string that reaches a run record or log goes through one.
-public struct CertificateRedactor: Equatable, Sendable {
+public struct CertificateRedactor: Equatable, Sendable, SecretRedacting {
     /// Longest first, so a password that is a substring of the base64 can't leave a partial match.
     private let secrets: [String]
 

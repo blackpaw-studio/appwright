@@ -4,22 +4,19 @@ import Foundation
 /// launch timings plus how the guest ended.
 ///
 /// Invariant: the encoded record never contains the signing certificate or its password. `detail` is
-/// free-form (errors are kept verbatim), so it can only be set through a `CertificateRedactor`.
+/// free-form (errors are kept verbatim), so it can only be set through a `SecretRedacting` (the host's
+/// `CertificateRedactor`).
+/// Scrubs secrets from free-form text before it reaches a run record or log.
+public protocol SecretRedacting: Sendable {
+    func redact(_ text: String) -> String
+}
+
 public struct GuestLaunchRecord: Codable, Equatable, Sendable {
     public enum Runtime: String, Codable, Sendable { case embedded, stub }
 
     public enum Outcome: String, Codable, Sendable {
         case launched, stopped, crashed, replaced, launchFailed
         case signFailed, signatureRejected, certificateMissing, extensionMissing
-
-        public init(_ reason: GuestSession.ExitReason) {
-            switch reason {
-            case .stopped: self = .stopped
-            case .crashed: self = .crashed
-            case .replaced: self = .replaced
-            case .launchFailed: self = .launchFailed
-            }
-        }
 
         /// The outcome for an error string `LCAppInfo` reports from signing. It uses two fixed keys for certificate
         /// problems (none stored, or the signature was rejected after signing, e.g. a rotated or revoked
@@ -41,15 +38,6 @@ public struct GuestLaunchRecord: Codable, Equatable, Sendable {
                 self = .signatureRejected
             } else {
                 return nil
-            }
-        }
-
-        /// nil when preflight passed.
-        public init?(_ preflight: LaunchPreflight.Result) {
-            switch preflight {
-            case .ok: return nil
-            case .certificateMissing: self = .certificateMissing
-            case .extensionMissing: self = .extensionMissing
             }
         }
     }
@@ -77,7 +65,7 @@ public struct GuestLaunchRecord: Codable, Equatable, Sendable {
     public var crash: GuestCrashSummary?
 
     public init(runtime: Runtime, build: Int, outcome: Outcome, detail: String? = nil, source: Source = .build,
-                redactor: CertificateRedactor) {
+                redactor: any SecretRedacting) {
         self.runtime = runtime
         self.build = build
         self.source = source
@@ -104,7 +92,7 @@ public struct GuestLaunchRecord: Codable, Equatable, Sendable {
         crash = try c.decodeIfPresent(GuestCrashSummary.self, forKey: .crash)
     }
 
-    public mutating func setDetail(_ text: String?, redactor: CertificateRedactor) {
+    public mutating func setDetail(_ text: String?, redactor: any SecretRedacting) {
         detail = text.map(redactor.redact)
     }
 
@@ -116,16 +104,5 @@ public struct GuestLaunchRecord: Codable, Equatable, Sendable {
 
     public static func decode(_ data: Data) throws -> GuestLaunchRecord {
         try JSONDecoder().decode(GuestLaunchRecord.self, from: data)
-    }
-}
-
-extension GuestSession.ExitReason {
-    /// The message that goes with the outcome, if any.
-    public var detail: String? {
-        switch self {
-        case .crashed(let lastError): lastError
-        case .launchFailed(let message): message
-        case .stopped, .replaced: nil
-        }
     }
 }
