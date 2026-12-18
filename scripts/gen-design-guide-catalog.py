@@ -4,12 +4,15 @@ and one-liners. Run after editing index.json; DesignGuideCatalogSyncTests fails 
 import json
 import os
 import pathlib
+import sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
 entries = json.loads((root / "host/Resources/DesignGuide/index.json").read_text())
-# The catalog lives in AgentKit; set AGENTKIT_DIR to write into another checkout of it.
-agentkit = pathlib.Path(os.environ.get("AGENTKIT_DIR", "~/.leo/agents/agentkit-swift")).expanduser()
+# The catalog lives in AgentKit: a checkout named agentkit-swift beside this repo, or AGENTKIT_DIR to name another.
+agentkit = pathlib.Path(os.environ.get("AGENTKIT_DIR") or root.parent / "agentkit-swift").expanduser()
 out = agentkit / "Sources/AgentKit/Agent/DesignGuideTopics.generated.swift"
+if not out.parent.is_dir():
+    sys.exit(f"No AgentKit checkout at {agentkit}; set AGENTKIT_DIR to its path.")
 
 
 def literal(text: str) -> str:
