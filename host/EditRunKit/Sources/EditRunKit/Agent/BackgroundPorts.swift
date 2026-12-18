@@ -29,9 +29,9 @@ public enum BackgroundAvailability: Equatable, Sendable {
 
 /// The chat's note for an install whose background runs can't work.
 public enum AgentBackgroundNote {
-    public static func text(for availability: BackgroundAvailability) -> String? {
+    public static func text(for availability: BackgroundAvailability, identity: AgentIdentity = AgentIdentity()) -> String? {
         guard availability == .registrationRefused else { return nil }
-        return "Background runs aren't available with this install. Keep Appwright open while the agent works."
+        return "Background runs aren't available with this install. Keep \(identity.appName) open while the agent works."
     }
 }
 

@@ -26,20 +26,17 @@ enum AppwrightIdentityPins {
 }
 
 @Suite struct AgentIdentityPinTests {
-    /// `host/`, for the two literals that live where this module can't call them.
+    /// `host/`, for the app's Keychain stores, which this module can't call.
     private static let hostDir = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .deletingLastPathComponent().deletingLastPathComponent()
 
     @Test func agentLinksUseTheAppwrightSchemeAndAgentHost() throws {
-        #expect(AgentDeepLink.scheme == AppwrightIdentityPins.linkScheme)
-        #expect(AgentDeepLink.host == AppwrightIdentityPins.linkHost)
         let id = try #require(UUID(uuidString: "00000000-0000-0000-0000-000000000001"))
         #expect(AgentDeepLink.url(projectID: id).absoluteString == "appwright://agent/00000000-0000-0000-0000-000000000001")
     }
 
     @Test func backgroundTasksFallBackToTheAppwrightPrefix() {
-        #expect(BackgroundIdentifiers.fallbackPrefix == AppwrightIdentityPins.backgroundTaskFallbackPrefix)
         #expect(BackgroundIdentifiers.prefix(bundleID: nil) == AppwrightIdentityPins.backgroundTaskFallbackPrefix)
     }
 
@@ -48,20 +45,30 @@ enum AppwrightIdentityPins {
     }
 
     @Test func assetDownloadsIdentifyAsAppwright() {
-        #expect(URLSessionAssetFetcher.userAgent == AppwrightIdentityPins.webUserAgent)
+        let request = URLSessionAssetFetcher.makeRequest(URL(string: "https://example.com/a.png")!)
+        #expect(request.value(forHTTPHeaderField: "User-Agent") == AppwrightIdentityPins.webUserAgent)
     }
 
-    /// The logger is private to the context guard, so its source is the pin until S3 builds it from the identity.
-    @Test func theContextGuardLogsUnderTheAppwrightSubsystem() throws {
-        let source = try String(contentsOf: Self.hostDir.appendingPathComponent(
-            "EditRunKit/Sources/EditRunKit/Agent/AgentRunner+ContextGuard.swift"), encoding: .utf8)
-        #expect(source.contains("Logger(subsystem: \"\(AppwrightIdentityPins.logSubsystem)\", category: \"context-guard\")"))
+    @MainActor @Test func theContextGuardLogsUnderTheAppwrightSubsystem() throws {
+        let store = ProjectStore(root: FileManager.default.temporaryDirectory.appendingPathComponent("Pin-\(UUID().uuidString)"))
+        let project = try store.create(name: "T")
+        let executor = ProjectToolExecutor(store: store, projectID: project.id, builder: PinBuilder(), isKnownSymbol: { _ in true })
+        let runner = AgentRunner(backend: ScriptedBackend([]), executor: executor, model: .opus)
+        #expect(runner.identity.logSubsystem == AppwrightIdentityPins.logSubsystem)
+        #expect(AgentRunner.guardLogCategory == "context-guard")
     }
 
-    /// The app's Keychain stores aren't visible to this module; their source is the pin until S3 derives them.
-    @Test func theAppsKeychainServicesAreTheSevenPinned() throws {
+    /// The app's Keychain stores derive their services from `AgentIdentity()` (whose output `AgentIdentityTests`
+    /// checks against all 7 pins). The app has no unit-test target, so its source is the check that it asks for the
+    /// 7 pinned names and nothing else: a misspelt name would lose the keys earlier builds saved.
+    @Test func theAppsKeychainStoresAskForTheSevenPinnedNames() throws {
         let source = try String(contentsOf: Self.hostDir.appendingPathComponent("Sources/Agent/KeychainKeyStore.swift"), encoding: .utf8)
-        let services = source.matches(of: #/service: "([^"]+)"/#).map { String($0.output.1) }
-        #expect(services.sorted() == AppwrightIdentityPins.keychainServices.values.sorted())
+        let names = source.matches(of: #/service: identity\.keychainService\("([^"]+)"\)/#).map { String($0.output.1) }
+        #expect(names.sorted() == AppwrightIdentityPins.keychainServices.keys.sorted())
+        #expect(!source.contains("service: \""), "a literal service bypasses the identity")
     }
+}
+
+private struct PinBuilder: AgentBuilding {
+    func build(projectID: UUID) async -> AgentBuildResult { .succeeded }
 }

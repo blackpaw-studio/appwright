@@ -4,10 +4,9 @@ import Foundation
 /// own bundle ID, and a re-signed install (SideStore and AltStore append the team ID) has a different bundle ID than the build,
 /// so the prefix comes from the running bundle.
 public enum BackgroundIdentifiers {
-    public static let fallbackPrefix = "studio.blackpaw.appwright.agent."
-
-    public static func prefix(bundleID: String?) -> String {
-        guard let id = bundleID?.trimmingCharacters(in: .whitespaces), !id.isEmpty else { return fallbackPrefix }
+    /// `identity.backgroundTaskFallbackPrefix` only when the bundle ID is unknown.
+    public static func prefix(bundleID: String?, identity: AgentIdentity = AgentIdentity()) -> String {
+        guard let id = bundleID?.trimmingCharacters(in: .whitespaces), !id.isEmpty else { return identity.backgroundTaskFallbackPrefix }
         return "\(id).agent."
     }
 }

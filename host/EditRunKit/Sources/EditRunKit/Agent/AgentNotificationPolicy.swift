@@ -26,13 +26,16 @@ public struct AgentNotificationPolicy: Sendable {
     public static let connectionLostBody = "Lost the connection. Open the app to continue"
     public let projectID: UUID
     public let projectName: String
+    public let identity: AgentIdentity
 
-    public init(projectID: UUID, projectName: String) { self.projectID = projectID; self.projectName = projectName }
+    public init(projectID: UUID, projectName: String, identity: AgentIdentity = AgentIdentity()) {
+        self.projectID = projectID; self.projectName = projectName; self.identity = identity
+    }
 
     public func decide(_ event: AgentNotificationEvent, appIsForeground: Bool) -> AgentNotification? {
         guard !appIsForeground, let body = body(for: event) else { return nil }
         return AgentNotification(title: projectName, body: body, threadID: projectID.uuidString,
-                                 deepLink: AgentDeepLink.url(projectID: projectID))
+                                 deepLink: AgentDeepLink.url(projectID: projectID, identity: identity))
     }
 
     private func body(for event: AgentNotificationEvent) -> String? {

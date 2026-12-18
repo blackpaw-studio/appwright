@@ -6,17 +6,19 @@ import Security
 /// while the device is unlocked and never migrated off it. This is the only place the app persists a key. It never
 /// logs or prints one.
 struct KeychainKeyStore: AgentKeyStoring {
+    /// Appwright's identity names every service; the strings match what earlier builds saved under.
+    private static let identity = AgentIdentity()
     /// The Anthropic key. Its identity predates the Brave key, so keys saved by earlier builds keep working.
-    static let anthropic = KeychainKeyStore(service: "studio.blackpaw.appwright.anthropic", account: "api-key")
+    static let anthropic = KeychainKeyStore(service: identity.keychainService("anthropic"), account: "api-key")
     /// The user's own Brave Search key, behind `web_search`.
-    static let braveSearch = KeychainKeyStore(service: "studio.blackpaw.appwright.brave-search", account: "api-key")
-    static let openAI = KeychainKeyStore(service: "studio.blackpaw.appwright.openai", account: "api-key")
-    static let deepSeek = KeychainKeyStore(service: "studio.blackpaw.appwright.deepseek", account: "api-key")
-    static let openRouter = KeychainKeyStore(service: "studio.blackpaw.appwright.openrouter", account: "api-key")
+    static let braveSearch = KeychainKeyStore(service: identity.keychainService("brave-search"), account: "api-key")
+    static let openAI = KeychainKeyStore(service: identity.keychainService("openai"), account: "api-key")
+    static let deepSeek = KeychainKeyStore(service: identity.keychainService("deepseek"), account: "api-key")
+    static let openRouter = KeychainKeyStore(service: identity.keychainService("openrouter"), account: "api-key")
     /// The optional GitHub personal access token, used only to import private repos.
-    static let gitHub = KeychainKeyStore(service: "studio.blackpaw.appwright.github", account: "token")
+    static let gitHub = KeychainKeyStore(service: identity.keychainService("github"), account: "token")
     /// The custom endpoint's key, when its server needs one.
-    static let custom = KeychainKeyStore(service: "studio.blackpaw.appwright.custom", account: "api-key")
+    static let custom = KeychainKeyStore(service: identity.keychainService("custom"), account: "api-key")
 
     /// Each model provider's key.
     static func provider(_ provider: ModelProvider) -> KeychainKeyStore {

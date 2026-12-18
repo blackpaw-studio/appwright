@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// Turns `appwright://agent/<id>` links, notification taps and a waiting run's need for the sheet into "show this
+/// Turns agent links (`appwright://agent/<id>` by default), notification taps and a waiting run's need for the sheet into "show this
 /// project's agent sheet". The request stays until the project screen consumes it, so a link that arrives at launch
 /// (before any view exists) isn't lost.
 ///
@@ -18,13 +18,14 @@ public final class AgentDeepLinkRouter {
 
     public private(set) var request: Request?
     @ObservationIgnored private var serial = 0
+    @ObservationIgnored private let identity: AgentIdentity
 
-    public init() {}
+    public init(identity: AgentIdentity = AgentIdentity()) { self.identity = identity }
 
     /// True when `url` was an agent link (handled here); false lets the caller try other handlers.
     @discardableResult
     public func handle(_ url: URL) -> Bool {
-        guard let id = AgentDeepLink.projectID(from: url) else { return false }
+        guard let id = AgentDeepLink.projectID(from: url, identity: identity) else { return false }
         post(id, navigates: true)
         return true
     }

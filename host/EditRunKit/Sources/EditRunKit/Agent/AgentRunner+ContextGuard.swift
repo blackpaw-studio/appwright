@@ -9,7 +9,8 @@ extension AgentRunner {
     static let trimPercent = 80
     static let fullPercent = 95
     nonisolated static let contextFullMessage = "This chat is too long to continue. Start a new chat to keep working on this project."
-    private static let guardLog = Logger(subsystem: "studio.blackpaw.appwright", category: "context-guard")
+    /// The guard's log category, under the identity's subsystem (`guardLog`).
+    static let guardLogCategory = "context-guard"
 
     enum GuardDecision: Equatable { case none, trim, full }
 
@@ -40,7 +41,7 @@ extension AgentRunner {
         guard let usage = progress.log.last(where: { if case .turnUsage = $0.kind { true } else { false } }),
               case .turnUsage(_, let last, _) = usage.kind,
               (last.context + last.output) * 100 >= window * Self.trimPercent else { return }
-        Self.guardLog.notice("Resumed a request past \(Self.trimPercent)% of the context window; its trim was not kept.")
+        guardLog.notice("Resumed a request past \(Self.trimPercent)% of the context window; its trim was not kept.")
     }
 }
 

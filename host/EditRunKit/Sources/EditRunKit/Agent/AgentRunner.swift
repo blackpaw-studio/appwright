@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import os
 
 /// The agent's own web access, apart from the guest app's network. `search` is nil until the user adds a Brave key.
 public struct AgentWeb: Sendable {
@@ -214,7 +215,12 @@ public final class AgentRunner {
     @ObservationIgnored let prefix: AgentPrefix
     /// The system prompt as sent: the prefix's, plus `noImagesLine` for a model without image input. The model is fixed
     /// for a thread, so this stays the same on every request.
-    var system: String { model.supportsImages ? prefix.system : prefix.system + Self.noImagesLine }
+    var system: String { model.supportsImages ? prefix.system : prefix.system + promptConfig.noImagesLine }
+    /// The app's names; the context guard logs under its subsystem.
+    @ObservationIgnored let identity: AgentIdentity
+    /// The app's prompt text beyond the frozen prefix: the seed's lead and the no-images line.
+    @ObservationIgnored let promptConfig: AgentPromptConfig
+    @ObservationIgnored let guardLog: Logger
     nonisolated public static let noImagesLine = "\n\nThis model can't see images: screenshots and attached images aren't sent to you. "
         + "The run tool still runs the app and returns its text and screen summary."
     /// Requests ask the API to drop unverifiable thinking blocks up front: set by the thread, or once a turn needed it.
@@ -249,8 +255,11 @@ public final class AgentRunner {
                 foregroundGate: (any AgentForegroundGate)? = nil, assets: (any AssetDownloading)? = nil,
                 web: AgentWeb? = nil, requestStart: Int = 0, prefix: AgentPrefix = .current,
                 dropsMismatchedThinking: Bool = false, attachments: AttachmentExpander? = nil,
-                screenshots: ScreenshotExpander? = nil, test: AgentTestHandler? = nil) {
+                screenshots: ScreenshotExpander? = nil, test: AgentTestHandler? = nil,
+                identity: AgentIdentity = AgentIdentity(), prompt: AgentPromptConfig = AgentPromptConfig()) {
         self.runTests = test
+        self.identity = identity; self.promptConfig = prompt
+        self.guardLog = Logger(subsystem: identity.logSubsystem, category: Self.guardLogCategory)
         self.attachments = attachments; self.screenshotExpander = screenshots
         self.web = web; self.requestStart = requestStart
         self.prefix = prefix; self.dropsMismatchedThinking = dropsMismatchedThinking
@@ -330,7 +339,7 @@ public final class AgentRunner {
             messages = thread
         } else {
             messages = [AgentMessage(role: .user, content: [.text(Self.seed(
-                prompt, files: executor.fileNames(), approvedDomains: executor.approvedDomains()))])]
+                prompt, files: executor.fileNames(), approvedDomains: executor.approvedDomains(), lead: promptConfig.seedLead))])]
         }
         var state = loopSnapshot
         var resuming = pause
@@ -791,8 +800,9 @@ public final class AgentRunner {
         }
     }
 
-    static func seed(_ prompt: String, files: [String], approvedDomains: [String]) -> String {
-        let listing = "Build this iOS app:\n\n\(prompt)\n\nThe project currently contains these files:\n"
+    static func seed(_ prompt: String, files: [String], approvedDomains: [String],
+                     lead: String = AgentPromptConfig().seedLead) -> String {
+        let listing = "\(lead)\n\n\(prompt)\n\nThe project currently contains these files:\n"
             + files.map { "- \($0)" }.joined(separator: "\n")
         return [listing, AgentChatMessage.approvedDomainsLine(for: approvedDomains)].compactMap { $0 }.joined(separator: "\n\n")
     }

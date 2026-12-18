@@ -4,7 +4,6 @@ import Foundation
 /// never followed here (the 3xx reaches the downloader so every hop is re-checked), the body is streamed as it
 /// arrives, and the peer address comes from the transaction metrics.
 public final class URLSessionAssetFetcher: AssetFetching, @unchecked Sendable {
-    public static let userAgent = "Appwright/1 (+https://github.com/blackpaw-studio/appwright)"
     public static let timeout: TimeInterval = 60
     public static let anyType = "*/*"
 
@@ -20,7 +19,9 @@ public final class URLSessionAssetFetcher: AssetFetching, @unchecked Sendable {
         return configuration
     }
 
-    public static func makeRequest(_ url: URL, timeout: TimeInterval = timeout, accept: String = anyType) -> URLRequest {
+    /// `userAgent` is the app's `AgentIdentity.webUserAgent`.
+    public static func makeRequest(_ url: URL, timeout: TimeInterval = timeout, accept: String = anyType,
+                                   userAgent: String = AgentIdentity().webUserAgent) -> URLRequest {
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalAndRemoteCacheData, timeoutInterval: timeout)
         request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
         request.setValue(accept, forHTTPHeaderField: "Accept")
@@ -35,13 +36,15 @@ public final class URLSessionAssetFetcher: AssetFetching, @unchecked Sendable {
 
     private let timeout: TimeInterval
     private let accept: String
+    private let userAgent: String
     private let configure: @Sendable (URLSessionConfiguration) -> Void
 
     /// `timeout` bounds each request and the whole transfer; `accept` is the Accept header. `configure` adjusts the
-    /// session configuration (tests install a stub protocol).
+    /// session configuration (tests install a stub protocol). Requests identify as `identity.webUserAgent`.
     public init(timeout: TimeInterval = URLSessionAssetFetcher.timeout, accept: String = URLSessionAssetFetcher.anyType,
+                identity: AgentIdentity = AgentIdentity(),
                 configure: @escaping @Sendable (URLSessionConfiguration) -> Void = { _ in }) {
-        self.timeout = timeout; self.accept = accept; self.configure = configure
+        self.timeout = timeout; self.accept = accept; self.userAgent = identity.webUserAgent; self.configure = configure
     }
 
     public func get(_ url: URL) async throws -> AssetHop { try await get(url, maxBytes: Int.max) }
@@ -54,7 +57,7 @@ public final class URLSessionAssetFetcher: AssetFetching, @unchecked Sendable {
         configure(configuration)
         let session = URLSession(configuration: configuration, delegate: delegate, delegateQueue: nil)
         defer { session.finishTasksAndInvalidate() }
-        var request = Self.makeRequest(url, timeout: timeout, accept: accept)
+        var request = Self.makeRequest(url, timeout: timeout, accept: accept, userAgent: userAgent)
         for (field, value) in headers { request.setValue(value, forHTTPHeaderField: field) }
         let task = session.dataTask(with: request)
         return try await withTaskCancellationHandler {

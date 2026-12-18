@@ -113,6 +113,9 @@ public final class AgentChat {
     @ObservationIgnored private let screenshotExpander: ScreenshotExpander?
     /// What a new thread (or a pre-snapshot one) starts with; the thread keeps it from then on.
     @ObservationIgnored private let currentPrefix: @Sendable () -> AgentPrefix
+    /// The app's names and prompt, handed to every runner this chat makes.
+    @ObservationIgnored let identity: AgentIdentity
+    @ObservationIgnored private let promptConfig: AgentPromptConfig
     @ObservationIgnored let snapshots: AgentSnapshotStore
     @ObservationIgnored private let archive: AgentChatArchive
     @ObservationIgnored private let threadURL: URL
@@ -142,15 +145,16 @@ public final class AgentChat {
                 persist: ((AgentThread) throws -> Void)? = nil,
                 runApp: AgentRunHandler? = nil, reference: AgentReference? = nil,
                 foregroundGate: (any AgentForegroundGate)? = nil, assets: (any AssetDownloading)? = nil,
-                web: AgentWeb? = nil, packages: (any AgentPackageManaging)? = nil, prefix: @escaping @Sendable () -> AgentPrefix = { .current },
+                web: AgentWeb? = nil, packages: (any AgentPackageManaging)? = nil, prefix: (@Sendable () -> AgentPrefix)? = nil,
                 imageReencoder: any ImageReencoding = ImageIOReencoder(), screenshotStore: (any ScreenshotStore)? = nil,
-                test: AgentTestHandler? = nil) {
+                test: AgentTestHandler? = nil, identity: AgentIdentity = AgentIdentity(), prompt: AgentPromptConfig = AgentPromptConfig()) {
         self.runTests = test
+        self.identity = identity; self.promptConfig = prompt
         self.screenshotExpander = screenshotStore.map(ScreenshotExpander.init(store:))
         self.attachmentExpander = AttachmentExpander(store: store.attachmentStore(for: projectID), reencoder: imageReencoder)
         self.web = web
         self.packages = packages
-        self.currentPrefix = prefix
+        self.currentPrefix = prefix ?? { AgentPrefix.current(webSearch: false, prompt: prompt) }
         self.runApp = runApp; self.reference = reference; self.foregroundGate = foregroundGate; self.assets = assets
         let url = Self.threadURL(store: store, projectID: projectID)
         self.store = store; self.projectID = projectID; self.builder = builder; self.makeBackend = backend; self.resolveModel = resolveModel
@@ -343,7 +347,8 @@ public final class AgentChat {
             onCheckpoint: { [weak self] messages in self?.checkpoint(messages) },
             runApp: runApp, reference: reference, foregroundGate: foregroundGate, assets: assets,
             web: web, requestStart: requestStart, prefix: thread.prefix ?? currentPrefix(), dropsMismatchedThinking: thread.dropsMismatchedThinking,
-            attachments: attachmentExpander, screenshots: screenshotExpander, test: runTests)
+            attachments: attachmentExpander, screenshots: screenshotExpander, test: runTests,
+            identity: identity, prompt: promptConfig)
     }
 
     /// Cancels the running request, or, when the chat was reloaded mid-ask or mid-pause and has no runner, closes the

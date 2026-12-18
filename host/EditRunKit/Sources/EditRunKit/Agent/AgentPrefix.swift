@@ -15,9 +15,11 @@ public struct AgentPrefix: Equatable, Sendable {
     /// What this build offers a new thread. Without the iOS SDK, `build` and `run` are left out and the prompt says why.
     /// `web_search` and its prompt lines are in only when `webSearch` is true, which
     /// the caller decides from whether a Brave key exists at the moment the chat starts.
+    /// The text comes from the app's `prompt`; the default is Appwright's.
     public static func current(webSearch: Bool, buildAvailable: Bool = true,
-                               build: AgentPrompt.BuildContext = .unspecified) -> AgentPrefix {
-        AgentPrefix(system: AgentPrompt.system(webSearch: webSearch, build: build) + (buildAvailable ? "" : AgentPrompt.buildUnavailableNote),
+                               build: AgentPrompt.BuildContext = .unspecified,
+                               prompt: AgentPromptConfig = AgentPromptConfig()) -> AgentPrefix {
+        AgentPrefix(system: prompt.system(webSearch, build) + (buildAvailable ? "" : prompt.buildUnavailableNote),
                     tools: AgentTools.specs(webSearch: webSearch, buildAvailable: buildAvailable))
     }
 }

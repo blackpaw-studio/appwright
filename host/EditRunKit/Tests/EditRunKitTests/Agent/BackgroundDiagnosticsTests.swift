@@ -10,7 +10,7 @@ import Testing
 
     @Test(arguments: [nil, "", "  "] as [String?])
     func aMissingBundleIDFallsBackToTheStockPrefix(bundleID: String?) {
-        #expect(BackgroundIdentifiers.prefix(bundleID: bundleID) == BackgroundIdentifiers.fallbackPrefix)
+        #expect(BackgroundIdentifiers.prefix(bundleID: bundleID) == AgentIdentity().backgroundTaskFallbackPrefix)
     }
 
     @Test func aRefusalLineCarriesTheErrorTheIdentifierTheBundleIDAndTheAppState() {
