@@ -356,16 +356,19 @@ private func message(_ result: Result<ToolCall, ToolInputError>) -> String? {
         }
     }
 
+    /// Every tool of every web-search × build variant, in order, as `name|strict|description|schema`; `strict` is
+    /// whether the Anthropic request sends it strict. Record with `GOLDEN_RECORD=1 swift test --filter theToolSpecsAreUnchanged`.
     @Test func theToolSpecsAreUnchanged() throws {
-        let url = try #require(Bundle.module.url(forResource: "tool-specs-golden", withExtension: "txt", subdirectory: "Fixtures"))
-        let golden = try String(contentsOf: url, encoding: .utf8).split(separator: "\n").map(String.init)
-        #expect(golden.count == 14)
-        for line in golden {
-            let parts = line.split(separator: "|", maxSplits: 2, omittingEmptySubsequences: false).map(String.init)
-            let spec = try #require(AgentTools.specs(webSearch: true).first { $0.name == parts[0] })
-            #expect(spec.description == parts[1])
-            #expect(spec.inputSchema.serialized() == parts[2], "\(parts[0]) spec changed")
+        let sections = GoldenFile.combinations.map { c in
+            let specs = AgentTools.specs(webSearch: c.webSearch, buildAvailable: c.buildAvailable)
+            let strict = ClaudeRequest.strictToolIndices(specs)
+            let lines = specs.enumerated().map { index, spec in
+                [spec.name, String(strict.contains(index)), spec.description.replacingOccurrences(of: "\n", with: "\\n"),
+                 spec.inputSchema.serialized()].joined(separator: "|")
+            }
+            return (title: GoldenFile.title(webSearch: c.webSearch, buildAvailable: c.buildAvailable), body: lines.joined(separator: "\n"))
         }
+        try GoldenFile.check(GoldenFile.sections(sections), against: "tool-specs-golden.txt")
     }
 
     @Test func testTakesAnOptionalFilterOfOneTo256Characters() {
