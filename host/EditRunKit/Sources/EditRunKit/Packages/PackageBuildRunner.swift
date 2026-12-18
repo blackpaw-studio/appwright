@@ -28,10 +28,13 @@ public enum PackageBuildResult: Equatable, Sendable {
 public struct PackageBuildRunner: Sendable {
     public typealias Compile = @Sendable (_ step: PackageBuildStep, _ arguments: [String]) -> PackageCompileOutput
 
-    private let env: BuildEnvironment
+    private let moduleArguments: PackageModuleArguments
     private let compile: Compile
 
-    public init(env: BuildEnvironment, compile: @escaping Compile) { self.env = env; self.compile = compile }
+    /// `moduleArguments` builds each Swift step's argv (the host's compiler flags); `compile` runs it.
+    public init(moduleArguments: @escaping PackageModuleArguments, compile: @escaping Compile) {
+        self.moduleArguments = moduleArguments; self.compile = compile
+    }
 
     public func run(_ plan: PackageBuildPlan, progress: (PackageBuildProgress) -> Void) -> PackageBuildResult {
         let fm = FileManager.default
@@ -51,7 +54,7 @@ public struct PackageBuildRunner: Sendable {
                     if let bundle = step.resourceBundle {
                         try bundle.accessorSource.write(to: step.directory.appendingPathComponent(ResourceAccessor.fileName), atomically: true, encoding: .utf8)
                     }
-                    let output = compile(step, try step.arguments(env: env))
+                    let output = compile(step, try step.arguments(moduleArguments))
                     guard output.exitCode == 0 else { return failed(step, output) }
                     guard fm.fileExists(atPath: step.moduleFile.path), fm.fileExists(atPath: step.objectFile.path) else {
                         return failed(step, PackageCompileOutput(exitCode: 0, log: "The compiler didn't produce \(step.module)'s module and object."))

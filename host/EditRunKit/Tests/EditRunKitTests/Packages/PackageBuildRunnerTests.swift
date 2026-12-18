@@ -2,10 +2,9 @@ import Foundation
 import Testing
 @testable import EditRunKit
 
-private let env = BuildEnvironment(
-    triple: "arm64-apple-ios\(testMinOS)", sdk: "/sdk", resourceDir: "/res", moduleCachePath: "/cache",
-    pluginServerPath: "/fw/p.dylib", pluginPath: "/fw", linkPlatform: "2", minOS: testMinOS, sdkVersion: "18.0",
-    clangRuntime: "/res/clang_rt.a", compilerID: "swiftlang-test")
+private let env = PackageBuildEnvironment(triple: "arm64-apple-ios\(testMinOS)", sdk: "/sdk", resourceDir: "/res",
+                                          moduleCachePath: "/cache", compilerID: "swiftlang-test", sdkVersion: "18.0")
+private let moduleArguments: PackageModuleArguments = { ["-module-name", $0.moduleName] }
 private let swiftFile = "public let x = 1\n"
 
 private final class Recorder: @unchecked Sendable {
@@ -48,7 +47,7 @@ private func planFixture(tag: String = "1.0.0") throws -> PackageBuildPlan {
     @Test func compilesEachSwiftStepInOrderAndWritesTheShimMap() throws {
         let plan = try planFixture()
         let recorder = Recorder()
-        let result = PackageBuildRunner(env: env, compile: recorder.compile).run(plan, progress: recorder.report)
+        let result = PackageBuildRunner(moduleArguments: moduleArguments, compile: recorder.compile).run(plan, progress: recorder.report)
         #expect(result == .built(compiled: ["_Shims", "Core", "Kit"], reused: []))
         #expect(recorder.modules == ["Core", "Kit"], "a shim is never given to the compiler")
         let shim = plan.steps.first { $0.kind == .headerOnlyC }!
@@ -61,16 +60,16 @@ private func planFixture(tag: String = "1.0.0") throws -> PackageBuildPlan {
     @Test func progressNamesThePackageAndCountsOnlyWorkThatRuns() throws {
         let plan = try planFixture()
         let recorder = Recorder()
-        _ = PackageBuildRunner(env: env, compile: recorder.compile).run(plan, progress: recorder.report)
+        _ = PackageBuildRunner(moduleArguments: moduleArguments, compile: recorder.compile).run(plan, progress: recorder.report)
         #expect(recorder.progress == ["Kit Core 1/2", "Kit Kit 2/2"], "the shim is bookkeeping, not a compile")
     }
 
     @Test func aSecondRunReusesEverythingAndNeverCompiles() throws {
         let plan = try planFixture()
         let first = Recorder()
-        _ = PackageBuildRunner(env: env, compile: first.compile).run(plan, progress: { _ in })
+        _ = PackageBuildRunner(moduleArguments: moduleArguments, compile: first.compile).run(plan, progress: { _ in })
         let second = Recorder()
-        let result = PackageBuildRunner(env: env, compile: second.compile).run(plan, progress: second.report)
+        let result = PackageBuildRunner(moduleArguments: moduleArguments, compile: second.compile).run(plan, progress: second.report)
         #expect(second.modules.isEmpty)
         #expect(second.progress.isEmpty)
         #expect(result == .built(compiled: [], reused: ["_Shims", "Core", "Kit"]))
@@ -80,19 +79,19 @@ private func planFixture(tag: String = "1.0.0") throws -> PackageBuildPlan {
         let plan = try planFixture()
         let recorder = Recorder()
         recorder.failing = "Core"
-        let result = PackageBuildRunner(env: env, compile: recorder.compile).run(plan, progress: { _ in })
+        let result = PackageBuildRunner(moduleArguments: moduleArguments, compile: recorder.compile).run(plan, progress: { _ in })
         guard case .failed(let step, let exitCode, let log) = result else { Issue.record("\(result)"); return }
         #expect(step.module == "Core" && exitCode == 1 && log.contains("boom"))
         #expect(recorder.modules == ["Core"], "Kit never ran")
         #expect(!FileManager.default.fileExists(atPath: step.marker.path))
         // The next run retries it rather than treating the half-written directory as built.
         recorder.failing = nil
-        #expect(PackageBuildRunner(env: env, compile: recorder.compile).run(plan, progress: { _ in }) == .built(compiled: ["Core", "Kit"], reused: ["_Shims"]))
+        #expect(PackageBuildRunner(moduleArguments: moduleArguments, compile: recorder.compile).run(plan, progress: { _ in }) == .built(compiled: ["Core", "Kit"], reused: ["_Shims"]))
     }
 
     @Test func aCompileThatSucceedsWithoutProducingFilesIsAFailure() throws {
         let plan = try planFixture()
-        let result = PackageBuildRunner(env: env, compile: { _, _ in PackageCompileOutput(exitCode: 0, log: "") }).run(plan, progress: { _ in })
+        let result = PackageBuildRunner(moduleArguments: moduleArguments, compile: { _, _ in PackageCompileOutput(exitCode: 0, log: "") }).run(plan, progress: { _ in })
         guard case .failed(let step, _, let log) = result else { Issue.record("\(result)"); return }
         #expect(step.module == "Core")
         #expect(log.contains("didn't produce"))
@@ -114,7 +113,7 @@ private func planFixture(tag: String = "1.0.0") throws -> PackageBuildPlan {
             manifest: manifest, products: ["Kit"], dependencies: [])
         let plan = try PackageBuildPlan.make(imports: ["Kit"], packages: [package], env: env, cacheRoot: try makeScratchDirectory())
         let recorder = Recorder()
-        let result = PackageBuildRunner(env: env, compile: recorder.compile).run(plan, progress: recorder.report)
+        let result = PackageBuildRunner(moduleArguments: moduleArguments, compile: recorder.compile).run(plan, progress: recorder.report)
         #expect(result == .built(compiled: ["Kit"], reused: []))
         #expect(recorder.accessorsSeenAtCompile == ["Kit"])
     }

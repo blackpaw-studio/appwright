@@ -68,10 +68,16 @@ public struct PackageBuildStep: Equatable, Sendable {
     public var moduleMap: URL { directory.appendingPathComponent("module.modulemap") }
     public var marker: URL { directory.appendingPathComponent(".complete") }
 
-    /// The frontend argv for a Swift step: one call emits the module and the object.
-    public func arguments(env: BuildEnvironment) throws -> [String] {
-        try BuildArgs.module(sources: sources, moduleName: module, swiftVersion: swiftVersion, settings: settings + clangFlags,
-                             importPaths: importPaths, env: env, objectOut: objectFile.path, moduleOut: moduleFile.path)
+    /// What a Swift step's compile takes.
+    public var compile: PackageModuleCompile {
+        PackageModuleCompile(sources: sources, moduleName: module, swiftVersion: swiftVersion, settings: settings + clangFlags,
+                             importPaths: importPaths, objectOut: objectFile.path, moduleOut: moduleFile.path)
+    }
+
+    /// The frontend argv for a Swift step: one call emits the module and the object. A shim has nothing to compile.
+    public func arguments(_ moduleArguments: PackageModuleArguments) throws -> [String] {
+        guard !sources.isEmpty else { throw PackageBuildStepError.noSources }
+        return try moduleArguments(compile)
     }
 }
 
@@ -102,7 +108,7 @@ extension PackageBuildPlan {
     private struct Closure { let products: [String]; let validated: ValidatedClosure }
 
     /// Plans the modules the app's `imports` reach through the pinned `packages`. Nothing imported means no steps.
-    public static func make(imports: Set<String>, packages: [PackageBuildInput], env: BuildEnvironment,
+    public static func make(imports: Set<String>, packages: [PackageBuildInput], env: PackageBuildEnvironment,
                             cacheRoot: URL, accessorSource: @escaping @Sendable (String) -> String = ResourceAccessor.source(bundleName:)) throws -> PackageBuildPlan {
         let byID = Dictionary(packages.map { ($0.identity, $0) }, uniquingKeysWith: { first, _ in first })
         var wanted: [PackageIdentity: [String]] = [:]
@@ -203,7 +209,7 @@ extension PackageBuildPlan {
     }
 
     private static func steps(for order: [Node], closures: [PackageIdentity: Closure], byID: [PackageIdentity: PackageBuildInput],
-                              env: BuildEnvironment, cacheRoot: URL,
+                              env: PackageBuildEnvironment, cacheRoot: URL,
                               accessorSource: (String) -> String) throws -> [PackageBuildStep] {
         var built: [Node: PackageBuildStep] = [:]
         var modules: [String: String] = [:]

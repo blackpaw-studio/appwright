@@ -2,10 +2,10 @@ import Foundation
 import Testing
 @testable import EditRunKit
 
-private let env = BuildEnvironment(
-    triple: "arm64-apple-ios\(testMinOS)", sdk: "/sdk", resourceDir: "/res", moduleCachePath: "/cache",
-    pluginServerPath: "/fw/p.dylib", pluginPath: "/fw", linkPlatform: "2", minOS: testMinOS, sdkVersion: "18.0",
-    clangRuntime: "/res/clang_rt.a", compilerID: "swiftlang-test")
+private let env = PackageBuildEnvironment(triple: "arm64-apple-ios\(testMinOS)", sdk: "/sdk", resourceDir: "/res",
+                                          moduleCachePath: "/cache", compilerID: "swiftlang-test", sdkVersion: "18.0")
+/// Echoes a compile's settings, so a test sees what reached the host's argv builder.
+private let echoSettings: PackageModuleArguments = { $0.settings }
 private let cacheRoot = URL(fileURLWithPath: "/cache/PackageBuilds-sim")
 private let swiftFile = "public let x = 1\n"
 
@@ -83,19 +83,18 @@ private func plan(_ imports: Set<String>, _ packages: [PackageBuildInput]) throw
         #expect(p.digestSalt == p.steps.map(\.key))
     }
 
-    @Test func compileArgumentsEmitModuleAndObjectInOneCallInTheManifestsLanguageMode() throws {
+    @Test func theCompileEmitsModuleAndObjectInTheManifestsLanguageMode() throws {
         let step = try plan(["TallyKit"], [tally()]).steps[0]
-        let args = try step.arguments(env: env)
-        func value(_ flag: String) -> String? { args.firstIndex(of: flag).flatMap { args[$0 + 1] } }
-        #expect(value("-emit-module-path") == step.moduleFile.path)
-        #expect(args.suffix(2) == ["-o", step.objectFile.path])
-        #expect(value("-module-name") == "TallyKit")
-        #expect(value("-swift-version") == "5")
+        #expect(step.compile.moduleOut == step.moduleFile.path)
+        #expect(step.compile.objectOut == step.objectFile.path)
+        #expect(step.compile.moduleName == "TallyKit")
+        #expect(step.compile.swiftVersion == 5)
+        #expect(step.compile.sources == step.sources)
     }
 
     @Test func swiftSettingsFlagsReachTheCompile() throws {
         let p = try plan(["TallyKit"], [tally(flag: #", swiftSettings: [.define("FANCY")]"#)])
-        #expect(try p.steps[0].arguments(env: env).contains("-DFANCY"))
+        #expect(try p.steps[0].arguments(echoSettings).contains("-DFANCY"))
     }
 
     // MARK: cache keys
@@ -119,10 +118,8 @@ private func plan(_ imports: Set<String>, _ packages: [PackageBuildInput]) throw
     @Test func aToolchainChangeChangesTheKey() throws {
         let packages = try [tally()]
         let a = try PackageBuildPlan.make(imports: ["TallyKit"], packages: packages, env: env, cacheRoot: cacheRoot).steps[0].key
-        let newer = BuildEnvironment(
-            triple: env.triple, sdk: env.sdk, resourceDir: env.resourceDir, moduleCachePath: env.moduleCachePath,
-            pluginServerPath: env.pluginServerPath, pluginPath: env.pluginPath, linkPlatform: env.linkPlatform,
-            minOS: env.minOS, sdkVersion: env.sdkVersion, clangRuntime: env.clangRuntime, compilerID: "swiftlang-newer")
+        let newer = PackageBuildEnvironment(triple: env.triple, sdk: env.sdk, resourceDir: env.resourceDir,
+                                            moduleCachePath: env.moduleCachePath, compilerID: "swiftlang-newer", sdkVersion: env.sdkVersion)
         let b = try PackageBuildPlan.make(imports: ["TallyKit"], packages: packages, env: newer, cacheRoot: cacheRoot).steps[0].key
         #expect(a != b)
     }
@@ -130,10 +127,8 @@ private func plan(_ imports: Set<String>, _ packages: [PackageBuildInput]) throw
     @Test func anotherSDKVersionChangesTheKey() throws {
         let packages = try [tally()]
         let a = try PackageBuildPlan.make(imports: ["TallyKit"], packages: packages, env: env, cacheRoot: cacheRoot).steps[0].key
-        let other = BuildEnvironment(
-            triple: env.triple, sdk: env.sdk, resourceDir: env.resourceDir, moduleCachePath: env.moduleCachePath,
-            pluginServerPath: env.pluginServerPath, pluginPath: env.pluginPath, linkPlatform: env.linkPlatform,
-            minOS: env.minOS, sdkVersion: env.sdkVersion + ".1", clangRuntime: env.clangRuntime, compilerID: env.compilerID)
+        let other = PackageBuildEnvironment(triple: env.triple, sdk: env.sdk, resourceDir: env.resourceDir,
+                                            moduleCachePath: env.moduleCachePath, compilerID: env.compilerID, sdkVersion: env.sdkVersion + ".1")
         let b = try PackageBuildPlan.make(imports: ["TallyKit"], packages: packages, env: other, cacheRoot: cacheRoot).steps[0].key
         #expect(a != b)
     }
@@ -180,16 +175,16 @@ private func plan(_ imports: Set<String>, _ packages: [PackageBuildInput]) throw
         let dir = p.steps[0].directory.path
         let flags = ["-Xcc", "-fmodule-map-file=\(dir)/module.modulemap", "-Xcc", "-I\(dir)"]
         func contains(_ args: [String]) -> Bool { args.indices.contains { $0 + 3 < args.count && Array(args[$0...($0 + 3)]) == flags } }
-        #expect(try contains(p.steps[1].arguments(env: env)), "the target that imports the shim")
-        #expect(try contains(p.steps[2].arguments(env: env)), "a package that only imports RealModule")
+        #expect(try contains(p.steps[1].arguments(echoSettings)), "the target that imports the shim")
+        #expect(try contains(p.steps[2].arguments(echoSettings)), "a package that only imports RealModule")
         #expect(contains(p.appClangFlags), "the app's own compile")
-        #expect(throws: BuildArgsError.noSources, "a shim has nothing to compile") { try p.steps[0].arguments(env: env) }
+        #expect(throws: PackageBuildStepError.noSources, "a shim has nothing to compile") { try p.steps[0].arguments(echoSettings) }
     }
 
     @Test func modulesWithoutShimsGetNoClangFlags() throws {
         let p = try plan(["WordKit"], [word(), tally()])
         #expect(p.appClangFlags.isEmpty)
-        #expect(try !p.steps[2].arguments(env: env).contains("-Xcc"))
+        #expect(try !p.steps[2].arguments(echoSettings).contains("-Xcc"))
     }
 
     // MARK: errors
