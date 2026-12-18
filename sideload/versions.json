@@ -1,6 +1,15 @@
 [
   {
     "version": "1.0",
+    "buildVersion": "58",
+    "date": "2026-12-18T21:25:45Z",
+    "localizedDescription": "Fixes CommonCrypto/CryptoKit imports (#6). The agent now comes from the shared AgentKit package.",
+    "downloadURL": "ipa/Appwright-1.0-58.ipa",
+    "size": 63505443,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "1.0",
     "buildVersion": "57",
     "date": "2026-12-16T22:49:47Z",
     "localizedDescription": "Fix: agent sheet opens after creating an app from a prompt. Agent chat keeps each chat's unsent draft.",
@@ -33,15 +42,6 @@
     "localizedDescription": "Several iOS SDKs, iOS 27.3, What's New, and Swift Testing tests on device (checkpoint)",
     "downloadURL": "ipa/Appwright-1.0-53.ipa",
     "size": 63149950,
-    "minOSVersion": "17.0"
-  },
-  {
-    "version": "1.0",
-    "buildVersion": "49",
-    "date": "2026-12-13T01:10:47Z",
-    "localizedDescription": "Open a .p12 from Files or the share sheet to import it; the certificate picker accepts mislabelled files; iCloud certificates download before import.",
-    "downloadURL": "ipa/Appwright-1.0-49.ipa",
-    "size": 62520869,
     "minOSVersion": "17.0"
   }
 ]
