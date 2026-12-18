@@ -300,7 +300,7 @@ public struct ProjectStore {
             throw ProjectStoreError.testNameClash(path.path)
         }
         guard !TestsRules.declaresMain(contents) else { throw ProjectStoreError.testHasMain(path.path) }
-        let folder = directory(id).appendingPathComponent(BuildMode.testsFolder, isDirectory: true)
+        let folder = directory(id).appendingPathComponent(ProjectLayout.testsFolder, isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try Data(contents.utf8).write(to: folder.appendingPathComponent(name), options: .atomic)
     }
@@ -316,10 +316,10 @@ public struct ProjectStore {
 
     /// The project's test files as `Tests/<name>.swift`, sorted. Read from the folder: the manifest doesn't list them.
     public func testFiles(of id: UUID) throws -> [String] {
-        let folder = directory(id).appendingPathComponent(BuildMode.testsFolder, isDirectory: true)
+        let folder = directory(id).appendingPathComponent(ProjectLayout.testsFolder, isDirectory: true)
         guard FileManager.default.fileExists(atPath: folder.path) else { return [] }
-        return try swiftFiles(in: folder).filter { (try? ProjectPath("\(BuildMode.testsFolder)/\($0)")) != nil }
-            .sorted().map { "\(BuildMode.testsFolder)/\($0)" }
+        return try swiftFiles(in: folder).filter { (try? ProjectPath("\(ProjectLayout.testsFolder)/\($0)")) != nil }
+            .sorted().map { "\(ProjectLayout.testsFolder)/\($0)" }
     }
 
     /// Makes the project exactly `sources`: writes every file, removes `.swift` files not listed, and saves the
@@ -355,19 +355,15 @@ public struct ProjectStore {
     }
 
     /// Copies the project's files into `destination` and returns the copies in `fileOrder` order.
-    /// A tests build also copies `Tests/*.swift` into `destination/Tests/`, after the app's files. For a preview
-    /// build this is `snapshotPreview`'s files.
-    public func snapshotSources(of id: UUID, to destination: URL, mode: BuildMode = .app) throws -> [URL] {
-        if case .preview(let file, let index) = mode {
-            return try snapshotPreview(of: id, to: destination, file: file, index: index).urls
-        }
+    /// With `includeTests` (a tests build) it also copies `Tests/*.swift` into `destination/Tests/`, after the app's files.
+    public func snapshotSources(of id: UUID, to destination: URL, includeTests: Bool = false) throws -> [URL] {
         let app = try copySources(load(id).fileOrder, of: id, to: destination)
-        guard mode.isTests else { return try PreviewSnapshot.rejectingHalfTyped(app, in: destination) }
+        guard includeTests else { return try PreviewSnapshot.rejectingHalfTyped(app, in: destination) }
         let fm = FileManager.default
-        let testsDir = directory(id).appendingPathComponent(BuildMode.testsFolder)
+        let testsDir = directory(id).appendingPathComponent(ProjectLayout.testsFolder)
         guard fm.fileExists(atPath: testsDir.path) else { return try PreviewSnapshot.rejectingHalfTyped(app, in: destination) }
-        try fm.createDirectory(at: destination.appendingPathComponent(BuildMode.testsFolder), withIntermediateDirectories: true)
-        let all = try app + copySources(swiftFiles(in: testsDir).sorted().map { "\(BuildMode.testsFolder)/\($0)" }, of: id, to: destination)
+        try fm.createDirectory(at: destination.appendingPathComponent(ProjectLayout.testsFolder), withIntermediateDirectories: true)
+        let all = try app + copySources(swiftFiles(in: testsDir).sorted().map { "\(ProjectLayout.testsFolder)/\($0)" }, of: id, to: destination)
         return try PreviewSnapshot.rejectingHalfTyped(all, in: destination)
     }
 
@@ -447,7 +443,7 @@ public struct ProjectStore {
               !name.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) })
         else { throw ProjectStoreError.invalidFileName(name) }
         // The tests build writes its generated main under this name; an app file of it would be dropped silently.
-        if name.caseInsensitiveCompare(BuildMode.testMainFileName) == .orderedSame { throw ProjectStoreError.invalidFileName(name) }
+        if name.caseInsensitiveCompare(ProjectLayout.testMainFileName) == .orderedSame { throw ProjectStoreError.invalidFileName(name) }
         if existing.contains(where: { $0.caseInsensitiveCompare(name) == .orderedSame }) {
             throw ProjectStoreError.duplicateFileName(name)
         }

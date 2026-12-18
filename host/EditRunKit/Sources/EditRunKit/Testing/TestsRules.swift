@@ -17,7 +17,7 @@ public enum TestsRules {
     public static func mapDiagnostics(_ diagnostics: [Diagnostic]) -> [Diagnostic] {
         diagnostics.map { diagnostic in
             guard diagnostic.severity == .error, let file = diagnostic.file,
-                  file.hasPrefix(BuildMode.testsFolder + "/"), diagnostic.message.contains("at the top level") else { return diagnostic }
+                  file.hasPrefix(ProjectLayout.testsFolder + "/"), diagnostic.message.contains("at the top level") else { return diagnostic }
             return Diagnostic(file: file, line: diagnostic.line, column: diagnostic.column, severity: .error,
                               message: topLevelCodeMessage, notes: diagnostic.notes)
         }

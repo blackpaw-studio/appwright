@@ -529,7 +529,7 @@ public enum ToolValidator {
 
     /// A plain Swift file name (letters, digits and underscores), or exactly `Tests/` and one.
     static func isValidFileName(_ name: String) -> Bool {
-        let prefix = BuildMode.testsFolder + "/"
+        let prefix = ProjectLayout.testsFolder + "/"
         return name.hasPrefix(prefix) ? isPlainSwiftName(String(name.dropFirst(prefix.count))) : isPlainSwiftName(name)
     }
 

@@ -46,7 +46,7 @@ enum PreviewSnapshot {
         guard blocks.indices.contains(index) else { throw PreviewSnapshotError.previewMissing(file: file) }
         let rewrite = PreviewRewriter.rewrite(source, blocks: blocks)
         try rewrite.text.write(to: target, atomically: true, encoding: .utf8)
-        let main = directory.appendingPathComponent(BuildMode.previewMainFileName)
+        let main = directory.appendingPathComponent(ProjectLayout.previewMainFileName)
         try GuestPreviewMain.source(index: index).write(to: main, atomically: true, encoding: .utf8)
         return PreviewSources(urls: snapshot + [main], rewrite: rewrite)
     }

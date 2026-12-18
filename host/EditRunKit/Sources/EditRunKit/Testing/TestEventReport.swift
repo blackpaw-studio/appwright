@@ -98,6 +98,6 @@ public struct TestEventReport: Equatable, Sendable {
         let path = (source["filePath"] as? String) ?? (source["fileID"] as? String) ?? "?"
         let url = URL(fileURLWithPath: path)
         let folder = url.deletingLastPathComponent().lastPathComponent
-        return folder == BuildMode.testsFolder ? "\(folder)/\(url.lastPathComponent)" : url.lastPathComponent
+        return folder == ProjectLayout.testsFolder ? "\(folder)/\(url.lastPathComponent)" : url.lastPathComponent
     }
 }

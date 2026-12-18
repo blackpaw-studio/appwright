@@ -93,7 +93,7 @@ public enum SourceArchive {
 
     /// `Tests/<name>.swift`, each a plain file: a link or anything else there fails the share, as elsewhere.
     static func testEntries(dir: URL, under folder: String) throws -> [ZipWriter.Entry] {
-        let tests = dir.appendingPathComponent(BuildMode.testsFolder)
+        let tests = dir.appendingPathComponent(ProjectLayout.testsFolder)
         guard let names = try? FileManager.default.contentsOfDirectory(atPath: tests.path) else { return [] }
         var entries: [ZipWriter.Entry] = []
         for name in names.sorted() where name.hasSuffix(".swift") {
@@ -106,7 +106,7 @@ public enum SourceArchive {
             case .typeRegular: break
             default: throw SourceArchiveError.notPlainFile
             }
-            guard let path = try? ProjectPath("\(BuildMode.testsFolder)/\(name)"), path.isTest else { continue }
+            guard let path = try? ProjectPath("\(ProjectLayout.testsFolder)/\(name)"), path.isTest else { continue }
             entries.append(.file("\(folder)/\(path.path)", url: url, executable: false))
         }
         return entries

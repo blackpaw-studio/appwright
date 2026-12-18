@@ -6,7 +6,7 @@ import Foundation
 public struct EvalOracle: Equatable, Sendable {
     /// One suite name for every oracle: the filter the eval runs, unlikely to clash with an agent's own types.
     public static let suiteName = "AppwrightEvalOracle"
-    public static let path = "\(BuildMode.testsFolder)/\(suiteName).swift"
+    public static let path = "\(ProjectLayout.testsFolder)/\(suiteName).swift"
 
     public let path: String
     public let source: String
