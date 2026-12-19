@@ -11,11 +11,22 @@ import Testing
 
     private static let minOS = "26.1"
 
-    init() throws { dir = try TempDir("buildenv") }
+    init() throws {
+        dir = try TempDir("buildenv")
+        let resourceDir = dir.url.appendingPathComponent("App.app/ResourceDir")
+        try FileManager.default.createDirectory(at: resourceDir, withIntermediateDirectories: true)
+        let archive = try (Data("!<arch>\nruntime".utf8) as NSData).compressed(using: .lzfse) as Data
+        for name in ["libclang_rt.ios.a", "libclang_rt.iossim.a"] {
+            try archive.write(to: resourceDir.appendingPathComponent("\(name).lzfse"))
+        }
+    }
+
+    private var runtimeCache: URL { dir.url.appendingPathComponent("Caches") }
 
     private func layout() -> ToolchainLayout {
         ToolchainLayout(resources: resources, frameworks: resources.appendingPathComponent("Frameworks"),
-                        sdks: SDKLocator(sdkRoot: sdkRoot, bundleResources: resources, catalog: SDKCatalog.Catalog(pins: [pin])))
+                        sdks: SDKLocator(sdkRoot: sdkRoot, bundleResources: resources, catalog: SDKCatalog.Catalog(pins: [pin])),
+                        runtimeCache: runtimeCache)
     }
 
     private func environment(_ platform: BuildPlatform) throws -> BuildEnvironment {
@@ -50,6 +61,8 @@ import Testing
         #expect(env.sdk == bundled.path)
         #expect(env.triple == "arm64-apple-ios\(Self.minOS)-simulator")
         #expect(env.clangRuntime.hasSuffix("libclang_rt.iossim.a"))
+        #expect(env.clangRuntime.hasPrefix(runtimeCache.path))   // the extracted copy, not the read-only bundle
+        #expect(FileManager.default.fileExists(atPath: env.clangRuntime))
     }
 
     @Test func theResolvedTargetCapsThePhoneAtTheDownloadedSDK() throws {
@@ -83,7 +96,8 @@ import Testing
             dirs.append(installed)
         }
         let layout = ToolchainLayout(resources: resources, frameworks: resources.appendingPathComponent("Frameworks"),
-                                     sdks: SDKLocator(sdkRoot: sdkRoot, bundleResources: resources, catalog: SDKCatalog.Catalog(pins: pins)))
+                                     sdks: SDKLocator(sdkRoot: sdkRoot, bundleResources: resources, catalog: SDKCatalog.Catalog(pins: pins)),
+                                     runtimeCache: runtimeCache)
         return (layout, dirs[0], dirs[1])
     }
 
@@ -130,13 +144,19 @@ import Testing
         dir = try TempDir("testing-runtime")
         try FileManager.default.createDirectory(at: bundled.appendingPathComponent("Testing.framework"), withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: resources.appendingPathComponent("SDK/iphonesimulator"), withIntermediateDirectories: true)
+        let resourceDir = resources.appendingPathComponent("ResourceDir")
+        try FileManager.default.createDirectory(at: resourceDir, withIntermediateDirectories: true)
+        let archive = try (Data("!<arch>\nruntime".utf8) as NSData).compressed(using: .lzfse) as Data
+        try archive.write(to: resourceDir.appendingPathComponent("libclang_rt.iossim.a.lzfse"))
     }
+
+    private var runtimeCache: URL { dir.url.appendingPathComponent("Caches") }
 
     private func layout(pin: SDKCatalog.Pin?) -> ToolchainLayout {
         ToolchainLayout(resources: resources, frameworks: resources.appendingPathComponent("Frameworks"),
                         sdks: SDKLocator(sdkRoot: dir.url.appendingPathComponent("SDK"), bundleResources: resources,
                                          catalog: SDKCatalog.Catalog(pins: [])),
-                        testingPin: pin)
+                        runtimeCache: runtimeCache, testingPin: pin)
     }
 
     private func testsEnvironment(_ layout: ToolchainLayout, projectSDK: String) throws -> BuildEnvironment {

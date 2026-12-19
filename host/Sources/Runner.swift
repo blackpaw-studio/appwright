@@ -165,9 +165,16 @@ struct Runner: Sendable {
         // Spike 2b: LiveContainer adds load commands to the guest (LC_ID_DYLIB, rpaths, its
         // TweakLoader), so leave header room. Ad-hoc sign on both targets so ZSign re-signs
         // an existing LC_CODE_SIGNATURE like any App Store binary instead of adding one.
+        // The compiler runtime ships compressed (no raw `ar` archive in the IPA) and is unpacked before the link.
+        let clangRuntime: String
+        do { clangRuntime = try ClangRuntimeStore(bundled: resources.appendingPathComponent("ResourceDir"), cache: caches)
+            .path(for: config.clangRT).path } catch {
+            log("linker runtime: \(error.localizedDescription)")
+            clangRuntime = "\(res)/\(config.clangRT)"   // absent: the link fails and the log says why
+        }
         var linkArgs = ["-arch", "arm64", "-platform_version", config.linkPlatform, resolved.minOS, resolved.sdkVersion,
                         "-syslibroot", sdk, "-L\(sdk)/usr/lib/swift", "-rpath", "/usr/lib/swift",
-                        object, "-lSystem", "\(res)/\(config.clangRT)", "-fixup_chains",
+                        object, "-lSystem", clangRuntime, "-fixup_chains",
                         "-headerpad_max_install_names", "-adhoc_codesign", "-o", output]
 
         let availableAtStart = Memory.available()

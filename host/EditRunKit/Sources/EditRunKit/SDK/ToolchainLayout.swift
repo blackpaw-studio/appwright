@@ -15,13 +15,19 @@ public struct ToolchainLayout: Sendable {
     public let sdks: SDKLocator
     /// The Swift Testing component's pin: tests run only for projects on its SDK version. Nil: no test support.
     public let testingPin: SDKCatalog.Pin?
+    /// Unpacks the compressed compiler runtime the link line needs (the IPA carries no raw `ar` archive).
+    public let clangRuntime: ClangRuntimeStore
 
-    public init(resources: URL, frameworks: URL, sdks: SDKLocator, testingPin: SDKCatalog.Pin? = SDKCatalog.testing) {
+    public init(resources: URL, frameworks: URL, sdks: SDKLocator, runtimeCache: URL,
+                testingPin: SDKCatalog.Pin? = SDKCatalog.testing) {
         self.resources = resources
         self.frameworks = frameworks
         self.sdks = sdks
         self.testingPin = testingPin
+        clangRuntime = ClangRuntimeStore(bundled: resources.appendingPathComponent(Self.resourceDirName), cache: runtimeCache)
     }
+
+    static let resourceDirName = "ResourceDir"
 
     /// The SDK for a platform. On device `projectSDK` picks the version (nil: the newest installed); the simulator
     /// SDK is bundled and has no versions, so it ignores it.
@@ -40,11 +46,13 @@ public struct ToolchainLayout: Sendable {
         return GuestTarget.resolve(platform: platform, deviceOS: deviceOS, sdkVersion: installed)
     }
 
-    /// The compile and link environment; throws `SDKLocatorError.notInstalled` without the SDK.
+    /// The compile and link environment; throws `SDKLocatorError.notInstalled` without the SDK. The compiler runtime is
+    /// extracted here, so it is ready before any link; `-resource-dir` stays the read-only bundle folder.
     public func environment(platform: BuildPlatform, minOS: String, sdkVersion: String, projectSDK: String? = nil,
                             moduleCache: URL, compilerID: String) throws -> BuildEnvironment {
         let device = platform == .device
-        let res = resources.appendingPathComponent("ResourceDir").path
+        let res = resources.appendingPathComponent(Self.resourceDirName).path
+        let runtime = try clangRuntime.path(for: device ? "libclang_rt.ios.a" : "libclang_rt.iossim.a")
         let testingDir: URL? = if let projectSDK, case .installed(let dir) = testing(for: platform, projectSDK: projectSDK) {
             dir
         } else { nil }
@@ -53,7 +61,7 @@ public struct ToolchainLayout: Sendable {
             sdk: try sdkPath(for: platform, projectSDK: projectSDK), resourceDir: res, moduleCachePath: moduleCache.path,
             pluginServerPath: frameworks.appendingPathComponent("libSwiftInProcPluginServer.dylib").path,
             pluginPath: frameworks.path, linkPlatform: device ? "ios" : "ios-simulator", minOS: minOS, sdkVersion: sdkVersion,
-            clangRuntime: "\(res)/\(device ? "libclang_rt.ios.a" : "libclang_rt.iossim.a")", compilerID: compilerID,
+            clangRuntime: runtime.path, compilerID: compilerID,
             testingFrameworksPath: testingDir?.path, testingSupportPaths: testingDir.map(Self.testingSupportFiles) ?? [])
     }
 

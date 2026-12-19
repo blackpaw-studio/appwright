@@ -64,7 +64,7 @@ struct BuildPaths: Sendable {
     /// Where the iOS SDK comes from: downloaded into Application Support, or bundled in dev builds.
     let sdks: SDKLocator
 
-    var toolchain: ToolchainLayout { ToolchainLayout(resources: resources, frameworks: frameworks, sdks: sdks) }
+    var toolchain: ToolchainLayout { ToolchainLayout(resources: resources, frameworks: frameworks, sdks: sdks, runtimeCache: caches) }
 
     /// Whether any SDK for this target is installed.
     var isSDKInstalled: Bool { (try? toolchain.sdkPath(for: Self.target.platform)) != nil }
