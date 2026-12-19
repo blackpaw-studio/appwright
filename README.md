@@ -137,7 +137,7 @@ I'd love to see what you make with Appwright: a tiny utility, a game, something 
 
 Appwright is licensed under the [GNU Affero General Public License v3.0](LICENSE). It embeds the [LiveContainer](https://github.com/LiveContainer/LiveContainer) runtime, which is AGPL-3.0, so the combined app is AGPL-3.0-only. The corresponding source for every release is this repository.
 
-Third-party components keep their own licences: LiveContainer, zsign, litehook, OpenSSL, Runestone, SwiftSoup, swift-syntax, tree-sitter, cmark-gfm, and the Swift and LLVM projects. They are listed in [NOTICE](NOTICE), with their licence texts in `third-party-licenses/` and `vendor/LiveContainer/LICENSES/`.
+Third-party components keep their own licences: AgentKit (Apache-2.0), LiveContainer, zsign, litehook, OpenSSL, Runestone, SwiftSoup, swift-syntax, tree-sitter, cmark-gfm, and the Swift and LLVM projects. They are listed in [NOTICE](NOTICE), with their licence texts in `third-party-licenses/` and `vendor/LiveContainer/LICENSES/`.
 
 Apple's iOS SDK is not part of Appwright. You download it from Apple under Apple's own licence.
 

@@ -71,6 +71,10 @@ LLVM and lld — Apache-2.0 with LLVM Exceptions
   https://github.com/llvm/llvm-project (the Swift project's fork)
   Copyright (c) LLVM Project contributors.
   License: third-party-licenses/LLVM-LICENSE.txt
+AgentKit — Apache-2.0
+  https://github.com/blackpaw-studio/agentkit-swift (the agent, its tools and the project model, extracted from Appwright).
+  Copyright 2026 Blackpaw Studio.
+  License: third-party-licenses/AgentKit-LICENSE
 cmark-gfm — BSD-2-Clause (and MIT parts, see the file)
   https://github.com/swiftlang/swift-cmark
   Copyright (c) 2014 John MacFarlane.

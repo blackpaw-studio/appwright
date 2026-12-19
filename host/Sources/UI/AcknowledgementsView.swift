@@ -17,6 +17,7 @@ struct AcknowledgementsView: View {
             ("zsign", "zsign (MIT)", "zsign-LICENSE", nil, vendored),
             ("openssl", "OpenSSL (Apache-2.0)", "OpenSSL-LICENSE", "txt", vendored),
             ("litehook", "litehook (MIT)", "litehook-LICENSE", nil, vendored),
+            ("agentkit", "AgentKit (Apache-2.0)", "AgentKit-LICENSE", nil, others),
             ("runestone", "Runestone (MIT)", "Runestone-LICENSE", nil, others),
             ("swiftsoup", "SwiftSoup (MIT)", "SwiftSoup-LICENSE", nil, others),
             ("tsl", "TreeSitterLanguages (MIT)", "TreeSitterLanguages-LICENSE", nil, others),
