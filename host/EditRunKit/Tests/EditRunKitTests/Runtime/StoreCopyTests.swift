@@ -8,11 +8,6 @@ import Testing
         #expect(StoreCopy.storeName(.sideStore) == "SideStore")
     }
 
-    @Test func reinstallHintNamesTheDetectedStoreOrBoth() {
-        #expect(StoreCopy.reinstallHint(nil) == "Reinstall Appwright from SideStore or AltStore")
-        #expect(StoreCopy.reinstallHint(.sideStore) == "Reinstall Appwright from SideStore")
-    }
-
     @Test func shareHintNamesTheStore() {
         #expect(StoreCopy.shareHint(.altStore).contains("Share → AltStore"))
         #expect(StoreCopy.shareHint(.sideStore).contains("Share → SideStore"))
@@ -52,7 +47,14 @@ import Testing
     @Test func blockedLaunchCopyNamesTheStore() {
         #expect(StoreCopy.signatureRejectedHint(.altStore) == "The signing certificate was rejected. Import it again from AltStore.")
         #expect(StoreCopy.signatureRejectedHint(nil).contains("SideStore or AltStore"))
-        #expect(StoreCopy.runtimeMissingHint(nil) == "The app runtime is missing. Reinstall Appwright from SideStore or AltStore.")
+    }
+
+    @Test func runtimeMissingCopyExplainsExtensionsWithoutNamingAStore() {
+        let hint = StoreCopy.runtimeMissingHint
+        #expect(hint.contains("extension"))
+        #expect(hint.contains("LiveContainer"))
+        #expect(hint.contains("reinstall"))
+        for store in ["SideStore", "AltStore"] { #expect(!hint.contains(store)) }
     }
 
     @Test func exportSheetCopyNamesTheStoreOrStaysNeutral() {

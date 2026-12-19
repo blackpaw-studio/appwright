@@ -79,7 +79,7 @@ struct PipelineNoticeView: View {
         switch outcome {
         case .certificateMissing: "No signing certificate. \(StoreCopy.importCertificateHint(store))"
         case .signatureRejected: StoreCopy.signatureRejectedHint(store)
-        case .extensionMissing: StoreCopy.runtimeMissingHint(store)
+        case .extensionMissing: StoreCopy.runtimeMissingHint
         default: "Couldn't launch the app\(detail.map { ": \($0)" } ?? ".")"
         }
     }

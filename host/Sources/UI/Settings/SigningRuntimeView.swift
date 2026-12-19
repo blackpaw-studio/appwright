@@ -144,7 +144,7 @@ struct SigningRuntimeView: View {
             } header: {
                 Text("Runtime")
             } footer: {
-                Text("\(StoreCopy.reinstallHint(snapshot.installingStore)) to add the app runtime.")
+                Text(StoreCopy.runtimeMissingHint)
             }
         }
     }
