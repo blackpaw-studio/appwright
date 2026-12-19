@@ -1,4 +1,4 @@
-"""Every committed SDK index must carry the files `import CommonCrypto` / `import CryptoKit` / `import libxml2` need.
+"""Every committed SDK index must carry the files `import CommonCrypto` / `import CryptoKit` / `import libxml2` / `import AppIntents` & co. need.
 
 Issue #6: the slice is built from files traced during sample compiles, and no sample imported those
 modules, so on device `import CommonCrypto` failed with "no such module". This reads the committed
@@ -34,6 +34,24 @@ REQUIRED = {
 }
 
 
+# Issue #10: broad framework coverage. Every one needs its link input (.tbd) and a compile input: a Swift
+# framework its swiftinterface, a C/ObjC one its modulemap. Overlays are the `_A_B` cross-import frameworks.
+FW = "System/Library/Frameworks"
+SWIFT_FRAMEWORKS = ["AppIntents", "WidgetKit", "StoreKit", "HealthKit", "ActivityKit", "GameKit", "PDFKit",
+                    "_AppIntents_SwiftUI", "_AppIntents_UIKit", "_StoreKit_SwiftUI"]
+C_FRAMEWORKS = ["CoreBluetooth", "AppIntentsTypeSupport"]
+WIDE = {
+    **{f: [f"{FW}/{f}.framework/{f}.tbd",
+           f"{FW}/{f}.framework/Modules/{f}.swiftmodule/arm64e-apple-ios.swiftinterface"] for f in SWIFT_FRAMEWORKS},
+    **{f: [f"{FW}/{f}.framework/{f}.tbd", f"{FW}/{f}.framework/Modules/module.modulemap",
+           f"{FW}/{f}.framework/Headers/{f}.h"] for f in C_FRAMEWORKS},
+    "AppIntents crossimports": [f"{FW}/AppIntents.framework/Modules/AppIntents.swiftcrossimport/{o}.swiftoverlay"
+                                for o in ("SwiftUI", "UIKit")],
+    "UniformTypeIdentifiers": ["usr/lib/swift/libswiftUniformTypeIdentifiers.tbd",
+                               "usr/lib/swift/UniformTypeIdentifiers.swiftmodule/arm64e-apple-ios.swiftinterface"],
+}
+
+
 def index_paths(path: Path) -> set[str]:
     return {e["path"] for e in json.loads(path.read_text())["entries"]}
 
@@ -46,6 +64,14 @@ class IndexCoverageTests(unittest.TestCase):
         for index in SDK_INDEXES:
             paths = index_paths(index)
             for module, required in REQUIRED.items():
+                for rel in required:
+                    with self.subTest(index=index.name, module=module, path=rel):
+                        self.assertTrue(rel in paths, f"{index.name} lacks {rel}")
+
+    def test_every_sdk_index_has_the_wide_framework_set(self):
+        for index in SDK_INDEXES:
+            paths = index_paths(index)
+            for module, required in WIDE.items():
                 for rel in required:
                     with self.subTest(index=index.name, module=module, path=rel):
                         self.assertTrue(rel in paths, f"{index.name} lacks {rel}")

@@ -20,7 +20,11 @@ OUT="$WORK/out"; VERIFY_WT="$WORK/verify-wt"
 trap 'git -C "$REPO" worktree remove --force "$VERIFY_WT" 2>/dev/null || true' EXIT
 
 echo "== build indexes from $URL"
-PREV="$HERE/$(python3 -I "$HERE/pins.py" read iphoneos resourceName).json"
+# Plan from the requested release's own index when one is committed (a forced rebuild of an indexed version, e.g.
+# --version 27.2 while 27.3 is pinned), else from the pinned one. Planning a rebuild from a newer release's entries
+# would report every file the newer SDK added as missing and every changed one as changed.
+PREV="$HERE/iphoneos-$SDK_VERSION.json"
+[ -f "$PREV" ] && [ -f "${PREV%.json}-paths.txt" ] || PREV="$HERE/$(python3 -I "$HERE/pins.py" read iphoneos resourceName).json"
 "${NO_TOKENS[@]}" python3 -I "$HERE/build_all.py" --xip "$URL" --url "$URL" --from-index "$PREV" --prev-paths "${PREV%.json}-paths.txt" --extra-paths "$HERE/extra-paths.txt" --out-dir "$OUT" \
   --report "$WORK/report.json" > "$WORK/build.json"
 SDK_JSON="$OUT/iphoneos-$SDK_VERSION.json"; TESTING_JSON="$OUT/iphoneos-$SDK_VERSION-testing.json"
