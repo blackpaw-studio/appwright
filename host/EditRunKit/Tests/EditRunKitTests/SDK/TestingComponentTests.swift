@@ -22,6 +22,10 @@ import Testing
         sdkPin = SDKCatalog.Pin(sdkName: "iphoneos", sdkVersion: "99.0", indexSHA256: try SDKFixture.indexSHA256(), resourceName: "sample-index")
         testingPin = SDKCatalog.Pin(sdkName: "iphoneos", sdkVersion: "99.0", indexSHA256: try SDKFixture.testingIndexSHA256(),
                                     resourceName: "sample-testing-index")
+        let resourceDir = bundle.appendingPathComponent("ResourceDir")
+        try FileManager.default.createDirectory(at: resourceDir, withIntermediateDirectories: true)
+        let archive = try (Data("!<arch>\nruntime".utf8) as NSData).compressed(using: .lzfse) as Data
+        try archive.write(to: resourceDir.appendingPathComponent("libclang_rt.ios.a.lzfse"))
     }
 
     private func installer(_ transport: any RangeTransport, testing: Bool = true) throws -> SDKInstaller {
@@ -37,7 +41,8 @@ import Testing
     }
 
     private func layout() -> ToolchainLayout {
-        ToolchainLayout(resources: bundle, frameworks: bundle.appendingPathComponent("Frameworks"), sdks: locator(), testingPin: testingPin)
+        ToolchainLayout(resources: bundle, frameworks: bundle.appendingPathComponent("Frameworks"), sdks: locator(),
+                        runtimeCache: bundle.appendingPathComponent("Caches"), testingPin: testingPin)
     }
 
     @Test func aDownloadInstallsTheSDKAndItsTestingBesideIt() async throws {

@@ -20,7 +20,11 @@ mkdir -p "$FW"
 rsync -a "$PLUGINS/" "$FW/"
 codesign -f -s "${EXPANDED_CODE_SIGN_IDENTITY:--}" "$FW"/*.dylib
 rsync -a --delete --exclude 'libclang_rt.*' "$DIST/resource-dir/" "$DEST/ResourceDir/"
-cp "$DIST/resource-dir/libclang_rt.ios.a" "$DEST/ResourceDir/"
+# The compiler runtimes are `ar` archives; a raw one in the IPA trips third-party signers that treat every file as
+# Mach-O (issue #11). Ship them lzfse-compressed: ClangRuntimeStore unpacks them to Caches before the first link.
+pack_clang_rt() { compression_tool -encode -a lzfse -i "$DIST/resource-dir/$1" -o "$DEST/ResourceDir/$1.lzfse"; }
+rm -f "$DEST/ResourceDir/"libclang_rt.*.a   # the rsync above excludes them, so a stale raw copy would survive
+pack_clang_rt libclang_rt.ios.a
 mkdir -p "$DEST/SDKIndex"
 # The pinned indexes (SDKCatalog.swift is the one place their names live).
 INDEX_NAMES="$(python3 -I "$ROOT/scripts/sdk-index/pins.py" resources)"  # fails the build on an unreadable pin
@@ -46,8 +50,8 @@ else
   rm -rf "$DEST/Testing"
 fi
 if [ "${PLATFORM_NAME:-}" = iphonesimulator ]; then
-  cp "$DIST/resource-dir/libclang_rt.iossim.a" "$DEST/ResourceDir/"
+  pack_clang_rt libclang_rt.iossim.a
   rsync -a --delete "$DIST/slice/iphonesimulator/" "$DEST/SDK/iphonesimulator/"
 else
-  rm -rf "$DEST/SDK/iphonesimulator" "$DEST/ResourceDir/libclang_rt.iossim.a"
+  rm -rf "$DEST/SDK/iphonesimulator" "$DEST/ResourceDir/libclang_rt.iossim.a.lzfse"
 fi

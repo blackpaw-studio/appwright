@@ -8,6 +8,7 @@ import Foundation
     static let pin = SDKCatalog.Pin(sdkName: "iphoneos", sdkVersion: "99.0", indexSHA256: String(repeating: "b", count: 64), resourceName: "t")
     static let layout = ToolchainLayout(resources: URL(fileURLWithPath: "/nonexistent"), frameworks: URL(fileURLWithPath: "/nonexistent"),
                                         sdks: SDKLocator(sdkRoot: URL(fileURLWithPath: "/nonexistent"), bundleResources: URL(fileURLWithPath: "/nonexistent")),
+                                        runtimeCache: URL(fileURLWithPath: "/nonexistent"),
                                         testingPin: pin)
 
     @Test func aProjectWhoseSDKHasNoTestingIsUnavailableAndNamesBothSDKs() async throws {

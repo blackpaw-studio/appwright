@@ -64,7 +64,7 @@ struct BuildPaths: Sendable {
     /// Where the iOS SDK comes from: downloaded into Application Support, or bundled in dev builds.
     let sdks: SDKLocator
 
-    var toolchain: ToolchainLayout { ToolchainLayout(resources: resources, frameworks: frameworks, sdks: sdks) }
+    var toolchain: ToolchainLayout { ToolchainLayout(resources: resources, frameworks: frameworks, sdks: sdks, runtimeCache: caches) }
 
     /// Whether any SDK for this target is installed.
     var isSDKInstalled: Bool { (try? toolchain.sdkPath(for: Self.target.platform)) != nil }
@@ -282,7 +282,7 @@ struct BuildPipeline: Sendable {
             return fail(.setupFailed, "Snapshot failed: \(error.localizedDescription)", module: module)
         }
         let env: BuildEnvironment
-        do { env = try buildEnvironment(projectSDK: projectSDK, moduleCache: { ModuleCachePath.url(caches: paths.caches, target: target.rawValue, sdkVersion: $0) }) } catch { return fail(.setupFailed, Self.sdkMissingMessage, module: module) }
+        do { env = try buildEnvironment(projectSDK: projectSDK, moduleCache: { ModuleCachePath.url(caches: paths.caches, target: target.rawValue, sdkVersion: $0) }) } catch { return fail(.setupFailed, BuildSetupMessage.text(for: error, sdkMissing: Self.sdkMissingMessage), module: module) }
         let plan: PackageBuildPlan
         do {
             plan = try PackageBuildPlan.make(
