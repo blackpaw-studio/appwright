@@ -15,3 +15,23 @@ System/Library/Frameworks/LocalAuthentication.framework/LocalAuthentication.tbd
 System/Library/Frameworks/LocalAuthentication.framework/Headers/*
 System/Library/Frameworks/LocalAuthentication.framework/Modules/module.modulemap
 System/Library/Frameworks/LocalAuthentication.framework/Modules/LocalAuthentication.swiftmodule/*.swiftinterface
+#
+# Issue #10: `import AppIntents` (and every other public framework) must work in user projects. The slice is
+# traced from sample compiles, so frameworks no sample imported never entered the first indexes (231 of 308 public
+# frameworks were absent from 27.3). Broad globs instead of a per-framework list: compile inputs (Headers,
+# modulemaps, swiftinterfaces, cross-import overlays incl. the `_A_B` overlay frameworks) and link inputs (.tbd) of
+# every public framework. Not PrivateFrameworks. No .swiftdoc / Support/ / resources: Swift loads the swiftinterface.
+# Pairs with samples/frameworks-wide.swift, which makes future slices trace the commonly used ones.
+System/Library/Frameworks/*.framework/*.tbd
+System/Library/Frameworks/*.framework/Headers/*
+System/Library/Frameworks/*.framework/Modules/module*.modulemap
+System/Library/Frameworks/*.framework/Modules/*.swiftmodule/*.swiftinterface
+System/Library/Frameworks/*.framework/Modules/*.swiftcrossimport/*
+# Swift runtime-library modules (UniformTypeIdentifiers & co.) and the libswift*.tbd they link against.
+usr/lib/swift/*.tbd
+usr/lib/swift/*.swiftmodule/*.swiftinterface
+usr/lib/swift/*.swiftmodule/module*.modulemap
+usr/lib/swift/*.modulemap
+# C/Swift modules shipped as usr/include dirs that public frameworks import.
+usr/include/Spatial/*
+usr/include/AppleArchive/*
