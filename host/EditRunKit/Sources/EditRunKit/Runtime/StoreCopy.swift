@@ -51,9 +51,8 @@ public enum StoreCopy {
         "The signing certificate was rejected. Import it again from \(storeName(store))."
     }
 
-    public static func runtimeMissingHint(_ store: SigningStore?) -> String {
-        "The app runtime is missing. \(reinstallHint(store))."
-    }
+    /// Names no store: the usual cause is a signer that strips app extensions, whichever installer it is.
+    public static let runtimeMissingHint = "Appwright's runtime extension is missing. Your installer or signer must keep app extensions (turn off any option that removes them), then reinstall Appwright. It can't run inside LiveContainer."
 
     public static let exportTitle = "Export IPA"
 

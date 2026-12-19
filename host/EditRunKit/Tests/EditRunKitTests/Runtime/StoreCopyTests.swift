@@ -52,7 +52,14 @@ import Testing
     @Test func blockedLaunchCopyNamesTheStore() {
         #expect(StoreCopy.signatureRejectedHint(.altStore) == "The signing certificate was rejected. Import it again from AltStore.")
         #expect(StoreCopy.signatureRejectedHint(nil).contains("SideStore or AltStore"))
-        #expect(StoreCopy.runtimeMissingHint(nil) == "The app runtime is missing. Reinstall Appwright from SideStore or AltStore.")
+    }
+
+    @Test func runtimeMissingCopyExplainsExtensionsWithoutNamingAStore() {
+        let hint = StoreCopy.runtimeMissingHint
+        #expect(hint.contains("extension"))
+        #expect(hint.contains("LiveContainer"))
+        #expect(hint.contains("reinstall"))
+        for store in ["SideStore", "AltStore"] { #expect(!hint.contains(store)) }
     }
 
     @Test func exportSheetCopyNamesTheStoreOrStaysNeutral() {
