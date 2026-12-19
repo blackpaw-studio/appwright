@@ -6,10 +6,6 @@ public enum StoreCopy {
         store?.displayName ?? "SideStore or AltStore"
     }
 
-    public static func reinstallHint(_ store: SigningStore?) -> String {
-        "Reinstall Appwright from \(storeName(store))"
-    }
-
     public static func shareHint(_ store: SigningStore?) -> String {
         "Open it in Files, then Share → \(storeName(store)), or long-press → Open with \(storeName(store))."
     }
@@ -52,7 +48,7 @@ public enum StoreCopy {
     }
 
     /// Names no store: the usual cause is a signer that strips app extensions, whichever installer it is.
-    public static let runtimeMissingHint = "Appwright's runtime extension is missing. Your installer or signer must keep app extensions (turn off any option that removes them), then reinstall Appwright. It can't run inside LiveContainer."
+    public static let runtimeMissingHint = "Appwright's runtime extension is missing. Use an installer or signer that keeps app extensions, then reinstall Appwright. Appwright can't run inside LiveContainer."
 
     public static let exportTitle = "Export IPA"
 

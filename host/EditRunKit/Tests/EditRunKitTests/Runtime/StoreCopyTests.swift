@@ -8,11 +8,6 @@ import Testing
         #expect(StoreCopy.storeName(.sideStore) == "SideStore")
     }
 
-    @Test func reinstallHintNamesTheDetectedStoreOrBoth() {
-        #expect(StoreCopy.reinstallHint(nil) == "Reinstall Appwright from SideStore or AltStore")
-        #expect(StoreCopy.reinstallHint(.sideStore) == "Reinstall Appwright from SideStore")
-    }
-
     @Test func shareHintNamesTheStore() {
         #expect(StoreCopy.shareHint(.altStore).contains("Share → AltStore"))
         #expect(StoreCopy.shareHint(.sideStore).contains("Share → SideStore"))
