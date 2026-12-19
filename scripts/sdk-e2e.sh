@@ -9,6 +9,8 @@
 #         reference slice: skip the byte diff and instead compile the samples against the installed SDK
 #   XIP_URL env: install from this remote .xip (Apple's host) instead of a local server; needs the cookie in
 #         $COOKIE_ENV (default APPLE_DOWNLOAD_COOKIE), so run it under scripts/sdk-index/with-apple-cookie
+#   SDK_VERSION env: install and compile this cataloged version (its index, SDKFetchE2E --version) instead of the
+#         newest pin; build_verify.sh sets it so a forced older release is verified against its own index
 #   OUT   env: install dir (default: a fresh temp dir, deleted afterwards unless KEEP=1)
 #   PROFILE env: device (default: the iPhone's 2 runs at once, 8 MB requests) or mac (4 runs, one request each)
 #   FRONTEND_KIT env: the unpacked frontend kit (fetch_frontend_kit.sh); the samples then compile with the app's own
@@ -27,7 +29,15 @@ XIP="${1:-$MAIN/downloads/Xcode_27.2.xip}"
 SLICE="${2:-${SLICE:-$MAIN/work/dist/slice/iphoneos}}"
 XIP_URL="${XIP_URL:-}"
 COOKIE_ENV="${COOKIE_ENV:-APPLE_DOWNLOAD_COOKIE}"
-INDEX="$REPO/scripts/sdk-index/$(python3 -I "$REPO/scripts/sdk-index/pins.py" read iphoneos resourceName).json"
+SDK_VERSION="${SDK_VERSION:-}"
+if [ -n "$SDK_VERSION" ]; then
+  INDEX="$REPO/scripts/sdk-index/iphoneos-$SDK_VERSION.json"
+  VERSION_ARGS=(--version "$SDK_VERSION")
+else
+  INDEX="$REPO/scripts/sdk-index/$(python3 -I "$REPO/scripts/sdk-index/pins.py" read iphoneos resourceName).json"
+  VERSION_ARGS=()
+fi
+[ -r "$INDEX" ] || { echo "error: no index at $INDEX" >&2; exit 2; }
 OUT="${OUT:-$(mktemp -d "${TMPDIR:-/tmp}/sdk-e2e.XXXXXX")}"
 STATS="$OUT/.server-stats.json"
 if [ -n "$XIP_URL" ]; then
@@ -70,7 +80,7 @@ fi
 
 echo "== install into $OUT"
 START=$(python3 -c 'import time; print(time.time())')
-/usr/bin/time -l "${FETCH_ENV[@]}" "$TOOL" "${XIP_ARGS[@]}" --index "$INDEX" --out "$OUT" \
+/usr/bin/time -l "${FETCH_ENV[@]}" "$TOOL" "${XIP_ARGS[@]}" --index "$INDEX" ${VERSION_ARGS[@]+"${VERSION_ARGS[@]}"} --out "$OUT" \
   --profile "${PROFILE:-device}" ${CONCURRENCY:+--concurrency "$CONCURRENCY"} ${WINDOW_MB:+--window-mb "$WINDOW_MB"} \
   2> "$OUT/.time.txt"
 END=$(python3 -c 'import time; print(time.time())')
@@ -93,7 +103,7 @@ fi
 # the linker is always Xcode's. Without a kit the compile falls back to Xcode's frontend so the log still shows
 # what breaks, but the toolchain report records "unavailable" and the PR is a draft.
 if [ "$SLICE" = - ]; then
-  SDK_VERSION="$(python3 -I "$REPO/scripts/sdk-index/pins.py" read iphoneos sdkVersion)"
+  SDK_VERSION="${SDK_VERSION:-$(python3 -I "$REPO/scripts/sdk-index/pins.py" read iphoneos sdkVersion)}"
   KIT_ENV=(); VERIFIER=unavailable; KIT_REASON="${FRONTEND_KIT_ERROR:-no frontend kit was given to verify}"
   if [ -n "${FRONTEND_KIT:-}" ] && [ -x "$FRONTEND_KIT/bin/swift-frontend" ] && [ -d "$FRONTEND_KIT/resource-dir" ]; then
     VERIFIER=app; KIT_REASON=""
