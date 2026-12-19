@@ -21,7 +21,7 @@ System/Library/Frameworks/LocalAuthentication.framework/Modules/LocalAuthenticat
 # frameworks were absent from 27.3). Broad globs instead of a per-framework list: compile inputs (Headers,
 # modulemaps, swiftinterfaces, cross-import overlays incl. the `_A_B` overlay frameworks) and link inputs (.tbd) of
 # every public framework. Not PrivateFrameworks. No .swiftdoc / Support/ / resources: Swift loads the swiftinterface.
-# Pairs with samples/frameworks-wide.swift, which makes future slices trace the commonly used ones.
+# Pairs with samples/wide.swift, which makes future slices trace the commonly used ones.
 System/Library/Frameworks/*.framework/*.tbd
 System/Library/Frameworks/*.framework/Headers/*
 System/Library/Frameworks/*.framework/Modules/module*.modulemap
