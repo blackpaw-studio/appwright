@@ -20,7 +20,7 @@ while IFS= read -r -d '' f; do
       bad=$((bad + 1)); continue ;;
   esac
   [ -s "$f" ] || continue
-  if [ "$(head -c 8 "$f")" = '!<arch>' ]; then   # $(...) drops the trailing newline of the 8-byte magic
+  if [ "$(head -c 8 "$f" | xxd -p)" = 213c617263683e0a ]; then   # "!<arch>\n"
     echo "NOT SIGNABLE: ${f#"$DIR"/}: ar archive (ship it compressed)"
     bad=$((bad + 1)); continue
   fi
