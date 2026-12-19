@@ -282,7 +282,7 @@ struct BuildPipeline: Sendable {
             return fail(.setupFailed, "Snapshot failed: \(error.localizedDescription)", module: module)
         }
         let env: BuildEnvironment
-        do { env = try buildEnvironment(projectSDK: projectSDK, moduleCache: { ModuleCachePath.url(caches: paths.caches, target: target.rawValue, sdkVersion: $0) }) } catch { return fail(.setupFailed, Self.sdkMissingMessage, module: module) }
+        do { env = try buildEnvironment(projectSDK: projectSDK, moduleCache: { ModuleCachePath.url(caches: paths.caches, target: target.rawValue, sdkVersion: $0) }) } catch { return fail(.setupFailed, BuildSetupMessage.text(for: error, sdkMissing: Self.sdkMissingMessage), module: module) }
         let plan: PackageBuildPlan
         do {
             plan = try PackageBuildPlan.make(

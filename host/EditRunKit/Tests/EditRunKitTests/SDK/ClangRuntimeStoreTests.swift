@@ -86,3 +86,32 @@ import Testing
         #expect(throws: ClangRuntimeStore.Failure.corrupt(name)) { try store.path(for: name) }
     }
 }
+
+/// A build-environment failure only tells the user to get the SDK when the SDK is what's missing.
+@Suite struct BuildSetupMessageTests {
+    private let sdkAdvice = "Get the iOS SDK."
+
+    @Test func aMissingSDKGetsTheSDKAdvice() {
+        #expect(BuildSetupMessage.text(for: SDKLocatorError.notInstalled("iphoneos"), sdkMissing: sdkAdvice) == sdkAdvice)
+    }
+
+    @Test func aRuntimeFailureKeepsItsOwnMessage() {
+        let text = BuildSetupMessage.text(for: ClangRuntimeStore.Failure.corrupt("libclang_rt.ios.a"), sdkMissing: sdkAdvice)
+        #expect(text.contains("libclang_rt.ios.a"))
+        #expect(!text.contains("SDK"))
+    }
+
+    @Test func anUnwritableCacheTellsTheUserToFreeSpace() throws {
+        let dir = try TempDir("clangrt-unwritable")
+        let bundled = dir.url.appendingPathComponent("ResourceDir")
+        try FileManager.default.createDirectory(at: bundled, withIntermediateDirectories: true)
+        let packed = try (Data("!<arch>\nx".utf8) as NSData).compressed(using: .lzfse) as Data
+        try packed.write(to: bundled.appendingPathComponent("libclang_rt.ios.a.lzfse"))
+        let blocker = dir.url.appendingPathComponent("Caches")
+        try Data().write(to: blocker)   // a file where the cache folder should be: every write under it fails
+        let store = ClangRuntimeStore(bundled: bundled, cache: blocker)
+        #expect(throws: ClangRuntimeStore.Failure.unwritable("libclang_rt.ios.a")) { try store.path(for: "libclang_rt.ios.a") }
+        let text = BuildSetupMessage.text(for: ClangRuntimeStore.Failure.unwritable("libclang_rt.ios.a"), sdkMissing: sdkAdvice)
+        #expect(text.lowercased().contains("free up"))
+    }
+}

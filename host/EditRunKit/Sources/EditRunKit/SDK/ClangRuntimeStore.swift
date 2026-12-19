@@ -12,11 +12,14 @@ public struct ClangRuntimeStore: Sendable {
     public enum Failure: Error, Equatable, LocalizedError {
         case missing(String)
         case corrupt(String)
+        /// The unpacked copy couldn't be written (full disk, unwritable cache).
+        case unwritable(String)
 
         public var errorDescription: String? {
             switch self {
             case .missing(let name): "this build of Appwright is missing its linker runtime (\(name))"
             case .corrupt(let name): "the bundled linker runtime (\(name)) couldn't be unpacked"
+            case .unwritable(let name): "couldn't save the linker runtime (\(name)); free up some space on this device and try again"
             }
         }
     }
@@ -53,14 +56,14 @@ public struct ClangRuntimeStore: Sendable {
         }
         guard let archive = try? (packed as NSData).decompressed(using: .lzfse) as Data,
               archive.starts(with: Self.arMagic) else { throw Failure.corrupt(name) }
-        try fm.createDirectory(at: directory, withIntermediateDirectories: true)
         let temp = directory.appendingPathComponent("\(name)\(Self.tempMarker)\(UUID().uuidString)")
         do {
+            try fm.createDirectory(at: directory, withIntermediateDirectories: true)
             try archive.write(to: temp)
             _ = try fm.replaceItemAt(target, withItemAt: temp)
         } catch {
             try? fm.removeItem(at: temp)
-            throw error
+            throw Failure.unwritable(name)
         }
         prune(root, keeping: fingerprint, fileManager: fm)
         return target
