@@ -1,6 +1,15 @@
 [
   {
     "version": "1.0",
+    "buildVersion": "59",
+    "date": "2026-12-20T02:36:03Z",
+    "localizedDescription": "Every public iOS framework in the SDK index, including AppIntents, StoreKit and Intents. AgentKit 0.1.2.",
+    "downloadURL": "ipa/Appwright-1.0-59.ipa",
+    "size": 63934941,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "1.0",
     "buildVersion": "58",
     "date": "2026-12-18T21:25:45Z",
     "localizedDescription": "Fixes CommonCrypto/CryptoKit imports (#6). The agent now comes from the shared AgentKit package.",
@@ -33,15 +42,6 @@
     "localizedDescription": "Live previews: preview pane (first build)",
     "downloadURL": "ipa/Appwright-1.0-54.ipa",
     "size": 63251355,
-    "minOSVersion": "17.0"
-  },
-  {
-    "version": "1.0",
-    "buildVersion": "53",
-    "date": "2026-12-15T02:57:53Z",
-    "localizedDescription": "Several iOS SDKs, iOS 27.3, What's New, and Swift Testing tests on device (checkpoint)",
-    "downloadURL": "ipa/Appwright-1.0-53.ipa",
-    "size": 63149950,
     "minOSVersion": "17.0"
   }
 ]
