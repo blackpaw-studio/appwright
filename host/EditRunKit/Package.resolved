@@ -1,15 +1,6 @@
 {
-  "originHash" : "6f99d59ccc0e3ed85833645f676a894f5a61e65528bb6ce306163cea8416fb39",
+  "originHash" : "96e16277ea71ec65d86d01a3c964c88a8058bc1a289d03f5504f167c98103c27",
   "pins" : [
-    {
-      "identity" : "agentkit-swift",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/blackpaw-studio/agentkit-swift.git",
-      "state" : {
-        "revision" : "72a010c67edfb1265f8786b71d245422fc088f75",
-        "version" : "0.1.2"
-      }
-    },
     {
       "identity" : "swiftsoup",
       "kind" : "remoteSourceControl",
