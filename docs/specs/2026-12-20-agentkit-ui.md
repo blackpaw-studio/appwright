@@ -38,6 +38,15 @@ Host slots, as `@ViewBuilder` generic parameters with `EmptyView` defaults:
 
 The chat view does not present itself. The host puts it in a sheet, overlay or window. Appwright's sheet shell (close button, settings/add-key sheets) stays in Appwright.
 
+**Navigation.** The top-level chat view owns its `NavigationStack`, so its header bar, toolbar slot and More menu work in any container, including a bare overlay `UIWindow`. Hosts must not wrap it in another `NavigationStack`. The host passes the leading close/dismiss control in through the toolbar slot.
+
+**Feature switches.** `AgentChatFeatures` is an option set on the view; the default is all on. It hides:
+- the chat list, along with New Chat and Chats in the More menu;
+- the model picker; the model badge stays read-only;
+- the network-approval card, which is then auto-denied as today when unapproved.
+
+SelfEditing uses a single thread with a fixed model, so it turns off the chat list and the model picker.
+
 Stays in Appwright: `AgentPromptSheet` (new-app prompt), `BuildContract`/`BuildSession`/`BuildStatusView`, `PipelineNoticeView`, `AgentCheckBanner`, and the sheet shell. Each plugs in through the slots or `AgentChatHost`.
 
 ## User bubble shows what the user typed
@@ -45,6 +54,8 @@ Stays in Appwright: `AgentPromptSheet` (new-app prompt), `BuildContract`/`BuildS
 - A sent user message displays only the request's `prompt`.
 - The context added by `AgentChatMessage.compose` (file list, changed-files note, attachments text, notes) is still sent to the model but never shown in the bubble.
 - Sent attachments still show as chips.
+- Bubbles are matched to their request exactly, by message identity, not by text or substring. After an interrupted send, two requests can share one trailing user message, and each still shows its own prompt.
+- Messages that carry only context are never shown as user bubbles. This covers the answer and resume paths (`AgentChat.swift:313`, `:488`), which create a user message holding only the changed-files note or the continue note. They are hidden. If AgentKit has no request-to-message link to match on, AgentKit gains a minimal, additive one; the plan defines it.
 - This applies in both apps, and it is the only intended visible change in Appwright.
 
 ## Theming
@@ -56,12 +67,18 @@ Stays in Appwright: `AgentPromptSheet` (new-app prompt), `BuildContract`/`BuildS
 
 1. Appwright, built against the AgentKitUI branch, matches today in before/after screenshots of every chat state in the existing screenshot/scenario harness. The only visual difference allowed is the user bubble change.
 2. Both suites are green: Appwright's, and agentkit-swift's including the existing tool-spec golden test. sdk-e2e passes and an IPA builds.
-3. A minimal host compiles in Swift 6 complete strict concurrency for iOS 26 with no AgentKitUI or AgentKit concurrency warnings. The host is a test target or Ouroboros's demo, and it uses its own `AgentChat` plus both slots.
+3. A minimal host compiles in Swift 6 complete strict concurrency for iOS 26 with no AgentKitUI or AgentKit concurrency warnings. The host is a test target in agentkit-swift, so this check doesn't depend on another repo. It:
+   - uses its own `AgentChat`;
+   - fills both slots;
+   - turns off the chat list and the model picker;
+   - shows the chat without an enclosing `NavigationStack`.
+   
+   Moving SelfEditing onto AgentKitUI is a separate Ouroboros change after the tag.
 4. Tests:
-   - unit tests for the bubble text (prompt only);
+   - unit tests for the bubble text: prompt only, exact per-request matching after an interrupted send, and context-only messages hidden;
    - unit tests for `AgentChatViewModel` state transitions moved from Appwright's existing session tests;
    - a check that `AgentKit` has no dependency on `AgentKitUI`.
-5. Ouroboros reviews the spec against its requirements before Evan approves.
+5. Ouroboros reviewed this spec against its requirements on 2026-12-20; its 4 additions are folded in.
 
 ## Rollout
 
@@ -71,7 +88,7 @@ Stays in Appwright: `AgentPromptSheet` (new-app prompt), `BuildContract`/`BuildS
 
 ## Out of scope
 
-- Changing core AgentKit behavior, tools or prompts.
+- Changing core AgentKit behavior, tools or prompts. The only AgentKit change allowed is the additive request-to-message link, if needed.
 - macOS UI support beyond compiling.
 - Localization.
 - Redesigning the chat.
