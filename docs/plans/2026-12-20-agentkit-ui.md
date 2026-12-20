@@ -119,8 +119,8 @@ The spec is the source of truth. Line refs are as of agentkit-swift 0.1.2 (72a01
 - Verify: the step 4 iOS 26 build-for-testing grep is empty, and `heavy xcodebuild test -scheme agentkit-swift-Package -destination 'platform=iOS Simulator,name=<iOS 26 device>' -only-testing AgentKitUIHostTests` passes. Commit.
 
 **9. Appwright: local dependency (config, no TDD).**
-- `host/project.yml`: `packages.AgentKit: { path: /Users/evan/.leo/agents/agentkit-swift }`, and add the `AgentKitUI` product to `OnDeviceSwift`.
-- `host/EditRunKit/Package.swift`: `.package(path: "/Users/evan/.leo/agents/agentkit-swift")`.
+- `host/project.yml`: `packages.AgentKit: { path: ../agentkit-swift }`, and add the `AgentKitUI` product to `OnDeviceSwift`.
+- `host/EditRunKit/Package.swift`: `.package(path: "../agentkit-swift")`.
 - The paths are absolute so Leo worktrees resolve. Both places switch together, or SwiftPM reports a package identity conflict.
 - Commit as `chore: DEV ONLY local agentkit path`.
 - Verify: `cd host && xcodegen`, `cd EditRunKit && swift test`, then the step 1 Debug build.

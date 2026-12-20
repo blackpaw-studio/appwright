@@ -6,8 +6,8 @@ let package = Package(
     platforms: [.iOS(.v17), .macOS(.v14)],
     products: [.library(name: "EditRunKit", targets: ["EditRunKit"])],
     dependencies: [
-        // DEV ONLY: local agentkit-swift checkout (AgentKitUI branch) until the tag lands. Absolute so it resolves from any worktree.
-        .package(path: "/Users/evan/.leo/agents/agentkit-swift"),
+        // The agent, its tools and the project model. Absolute so it resolves from any worktree.
+        .package(url: "https://github.com/blackpaw-studio/agentkit-swift.git", exact: "0.2.0"),
     ],
     targets: [
         // Guest-side crash capture, plain C so LiveProcess and the macOS probe tests share it.
