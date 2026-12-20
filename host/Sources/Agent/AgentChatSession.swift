@@ -46,8 +46,6 @@ final class AgentChatSession: AgentChatHost {
     /// Sends `prompt` as a new request (no files). Returns whether it started.
     @discardableResult
     func send(_ prompt: String) -> Bool { model.send(prompt, staged: []) }
-    /// Where this chat's screenshots are stored, for the feed's thumbnails.
-    var screenshotStore: any ScreenshotStore { RunsScreenshotStore(root: deps.runsRoot) }
 
     /// Whether requests can keep running in the background on this install, once a request has found out.
     private(set) var backgroundAvailability = BackgroundAvailability.unknown
@@ -55,6 +53,11 @@ final class AgentChatSession: AgentChatHost {
     private(set) var recordError: String?
     /// The chat asked for Settings (a failed request that points at it); the sheet shell presents it and clears this.
     var isSettingsRequested = false
+    /// The chat needs a key for its next request; the sheet shell presents "Add an API key" and clears this. Closing the
+    /// sheet by any route also clears the model's `needsKey`, so the next keyless send raises it again.
+    var isAddKeyRequested = false {
+        didSet { if !isAddKeyRequested { model?.needsKey = false } }
+    }
 
     weak var editor: (any AgentEditorHooks)?
     /// Where the launch of the latest build stands (set by the sheet shell from its builder), for the line under the
@@ -267,6 +270,7 @@ final class AgentChatSession: AgentChatHost {
     func hasKey(for ref: ModelRef) -> Bool { deps.loadKey(ref.provider) != nil }
     var canOpenSettings: Bool { true }
     func openSettings() { isSettingsRequested = true }
+    func requestAPIKey(for provider: ModelProvider) { isAddKeyRequested = true }
 
     // MARK: AgentChatHost: what the chat shows
 
