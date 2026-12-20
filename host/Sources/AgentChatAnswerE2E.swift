@@ -106,7 +106,7 @@ final class AgentChatAnswerE2EScenario: ScriptedScenario {
         let replies = thread.requests.map { thread.reply(for: $0) }
         check(replies.first == Self.reply, "request 1's reply wasn't the agent's final message")
         check(replies.last == Self.summary, "request 2's reply wasn't the agent's summary")
-        check(session.lastError == nil, "session error: \(session.lastError ?? "")")
+        check(session.model.lastError == nil, "session error: \(session.model.lastError ?? "")")
         try? FileManager.default.copyItem(at: AgentChat.threadURL(store: store, projectID: project.id),
                                           to: output.appendingPathComponent("thread.json"))
         finish(reasons: reasons, outcomes: outcomes)
@@ -131,7 +131,7 @@ final class AgentChatAnswerE2EScenario: ScriptedScenario {
             guard ContinuousClock.now < deadline else { throw Failure("timed out waiting for \"\(prompt)\"") }
             try? await Task.sleep(for: Self.poll)
         }
-        if let error = session.lastError { throw Failure("the request \"\(prompt)\" failed: \(error)") }
+        if let error = session.model.lastError { throw Failure("the request \"\(prompt)\" failed: \(error)") }
     }
 
     private func fileHashes(_ project: Project) throws -> [String: String] {

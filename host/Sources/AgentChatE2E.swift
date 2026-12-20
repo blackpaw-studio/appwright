@@ -158,11 +158,11 @@ final class AgentChatE2EScenario: ScriptedScenario {
 
         session.send(Self.prompts[0])
         try await wait(Self.timeout, "request 1's questions") { session.pendingAsk != nil }
-        session.answer(Self.firstAnswers)
+        session.model.answer(Self.firstAnswers)
         // The agent then asks for the domain, and the scripted user allows it.
         try await wait(Self.timeout, "request 1's network approval") { session.pendingAsk?.approval != nil }
         let shownCard = session.pendingAsk?.approval
-        session.answer([AgentAnswer(questionID: RequestNetworkAccess.questionID, choice: RequestNetworkAccess.allow)])
+        session.model.answer([AgentAnswer(questionID: RequestNetworkAccess.questionID, choice: RequestNetworkAccess.allow)])
         // The run, then the final check: two launches, the app left open.
         try await finishedRequest(session, expectedLaunches: 2)
         let appOpenAfterOne = isAppOpen(project)
@@ -201,15 +201,15 @@ final class AgentChatE2EScenario: ScriptedScenario {
         launchCountsAtLaunchRequest = phase1.launchCountsAtLaunchRequest
         guard let project = try? store.load(phase1.projectID) else { throw Timeout(what: "the project saved by phase 1") }
         let session = kit.makeChat(project: project, store: store, settings: settings)
-        session.load()
+        session.model.load()
         let resumed = session.pendingAsk?.toolUseID == "a2"
 
-        session.answer(Self.secondAnswers)
+        session.model.answer(Self.secondAnswers)
         try await finishedRequest(session, expectedLaunches: 1)
         let appOpenAfterTwo = isAppOpen(project)
         let afterTwo = try fileState(project)
 
-        session.undo()
+        session.model.undo()
         let afterUndo = try fileState(project)
         let url = AgentChat.threadURL(store: store, projectID: project.id)
         try? FileManager.default.copyItem(at: url, to: output.appendingPathComponent("thread.json"))
@@ -220,7 +220,7 @@ final class AgentChatE2EScenario: ScriptedScenario {
             threadMessagesAfterRequest1: try load("thread-after-1.json")?.messages ?? [],
             secondRequestFirstSend: try load("second-first-send.json")?.messages, persistedThread: persisted,
             launchCount: launchOffset + probe.launchCount, launchCountsAtLaunchRequest: launchCountsAtLaunchRequest,
-            sessionLastError: session.lastError, iconAfterRequest1: phase1.iconAfterRequest1, nameAfterRequest1: phase1.nameAfterRequest1,
+            sessionLastError: session.model.lastError, iconAfterRequest1: phase1.iconAfterRequest1, nameAfterRequest1: phase1.nameAfterRequest1,
             questions: .init(expectedAnswers: [Self.firstAnswers, Self.secondAnswers],
                              threadAtKill: try load("thread-at-kill.json"),
                              firstSendAfterResume: backend.requests.first?.messages, resumedFromPendingAsk: resumed),

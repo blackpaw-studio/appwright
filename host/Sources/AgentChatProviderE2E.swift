@@ -113,7 +113,7 @@ final class AgentChatProviderE2EScenario: ScriptedScenario {
         checkMessages(sent, check)
         let cost = thread.requests.last?.costUSD
         check((cost ?? 0) > 0, "the request wasn't priced")
-        check(session.lastError == nil, "session error: \(session.lastError ?? "")")
+        check(session.model.lastError == nil, "session error: \(session.model.lastError ?? "")")
         try? FileManager.default.copyItem(at: AgentChat.threadURL(store: store, projectID: project.id),
                                           to: output.appendingPathComponent("thread.json"))
         for (index, request) in sent.enumerated() {
@@ -188,7 +188,7 @@ final class AgentChatProviderE2EScenario: ScriptedScenario {
             guard ContinuousClock.now < deadline else { throw Failure("timed out waiting for \"\(prompt)\"") }
             try? await Task.sleep(for: Self.poll)
         }
-        if let error = session.lastError { throw Failure("the request failed: \(error)") }
+        if let error = session.model.lastError { throw Failure("the request failed: \(error)") }
     }
 
     private func finish(reasons: [String], outcomes: [String], cost: Double?) {

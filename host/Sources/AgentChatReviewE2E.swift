@@ -88,26 +88,26 @@ final class AgentChatReviewE2EScenario: ScriptedScenario {
         try await sendAndWait(session, Self.question)
         try await sendAndWait(session, Self.change)
         let reviewed = try require(session.chat.thread?.requests.last, "the change request")
-        let buttonBefore = Self.name(session.reviewState(of: reviewed))
+        let buttonBefore = Self.name(session.model.reviewState(of: reviewed))
         let filesBefore = try fileHashes(project)
         let callsBeforeReview = backend.requests.count
 
-        session.review(reviewed.index)
-        try await waitUntil("the review to finish") { !session.isReviewing }
+        session.model.review(requestIndex: reviewed.index)
+        try await waitUntil("the review to finish") { !session.model.isReviewing }
         let filesAfter = try fileHashes(project)
         let afterReview = try require(session.chat.thread?.requests.last, "the reviewed request")
         let findings = afterReview.review?.findings ?? []
-        let buttonAfter = Self.name(session.reviewState(of: afterReview))
+        let buttonAfter = Self.name(session.model.reviewState(of: afterReview))
         let reloaded = try AgentThreadCodec.decode(AgentThreadCodec.read(from: AgentChat.threadURL(store: store, projectID: project.id)))
         let reviewerRequest = try require(backend.requests.dropFirst(callsBeforeReview).first, "the reviewer's first request")
         let reviewerText = reviewerRequest.messages.flatMap(\.content).compactMap { block -> String? in
             if case .text(let text) = block { text } else { nil }
         }.joined(separator: "\n")
-        if let error = session.reviewErrors[reviewed.index] { throw Failure("the review failed: \(error)") }
+        if let error = session.model.reviewErrors[reviewed.index] { throw Failure("the review failed: \(error)") }
 
         // Deselect the finding about the accessibility label; Fix these sends the other one.
         let keptPosition = try require(findings.firstIndex { $0.problem == Self.keptProblem }, "the kept finding")
-        session.fixReviewFindings(of: afterReview, selected: [keptPosition])
+        session.model.fixReviewFindings(of: afterReview, selected: [keptPosition])
         try await waitUntil("the fix request to finish") { !session.isRunning }
         let thread = try require(session.chat.thread, "the thread")
 
@@ -120,7 +120,7 @@ final class AgentChatReviewE2EScenario: ScriptedScenario {
             filesBeforeReview: filesBefore, filesAfterReview: filesAfter,
             fixPrompt: thread.requests.count > 2 ? thread.requests[2].prompt : nil,
             keptProblem: Self.keptProblem, droppedProblem: Self.droppedProblem, intent: Self.change,
-            sessionLastError: session.lastError)
+            sessionLastError: session.model.lastError)
         try? FileManager.default.copyItem(at: AgentChat.threadURL(store: store, projectID: project.id),
                                           to: output.appendingPathComponent("thread.json"))
         finish(observation, reasons: [])
@@ -158,7 +158,7 @@ final class AgentChatReviewE2EScenario: ScriptedScenario {
     private func sendAndWait(_ session: AgentChatSession, _ prompt: String) async throws {
         session.send(prompt)
         try await waitUntil("\"\(prompt)\"") { !session.isRunning }
-        if let error = session.lastError { throw Failure("the request \"\(prompt)\" failed: \(error)") }
+        if let error = session.model.lastError { throw Failure("the request \"\(prompt)\" failed: \(error)") }
     }
 
     private func fileHashes(_ project: Project) throws -> [String: String] {

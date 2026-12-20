@@ -1,4 +1,5 @@
 import AgentKit
+import AgentKitUI
 import EditRunKit
 import SwiftUI
 
@@ -64,6 +65,7 @@ struct AgentPromptSheet: View {
         .navigationDestination(isPresented: $isPickingModel) {
             ModelPickerView(settings: settings, mode: .chat, selected: settings.model, onPick: settings.select)
         }
+        .environment(\.attachmentFileImporter, .copying)
         .onAppear { isFocused = true }
         .onDisappear { attachments.discard() }
     }

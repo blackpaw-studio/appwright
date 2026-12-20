@@ -77,7 +77,7 @@ struct CheckpointsSheet: View {
                                    description: Text("One is saved before every agent request. Save your own with the + button."))
         } else {
             List {
-                if let error = session.lastError { Text(error).font(.footnote).foregroundStyle(.red) }
+                if let error = session.model.lastError { Text(error).font(.footnote).foregroundStyle(.red) }
                 ForEach(checkpoints) { checkpoint in row(checkpoint) }
             }
             .listStyle(.insetGrouped)

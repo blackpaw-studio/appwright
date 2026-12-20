@@ -112,7 +112,7 @@ struct ProjectView: View {
             .onAppear {
                 env.builder.flushPendingEdits = { model.flush() }
                 chat.editor = model
-                chat.load()
+                chat.model.load()
                 model.refreshAssets()
                 showAgentIfRequested(env.router.request)
             }
@@ -483,10 +483,10 @@ struct ProjectView: View {
         agentDetent = demo.large ? .large : .medium
         isShowingAgent = true
         if let prompt = demo.prompt { chat.send(prompt) }
-        if !demo.steers.isEmpty { Task { await chat.steerWhenRunning(demo.steers, fromTurn: demo.steersFromTurn) } }
+        if !demo.steers.isEmpty { Task { await chat.model.steerWhenRunning(demo.steers, fromTurn: demo.steersFromTurn) } }
         if demo.presetsAnswers {
-            chat.load()
-            chat.answerDraft = AgentChatDemo.exampleDraft()
+            chat.model.load()
+            chat.model.answerDraft = AgentChatDemo.exampleDraft()
         }
     }
 

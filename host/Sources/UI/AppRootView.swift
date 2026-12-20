@@ -1,4 +1,5 @@
 import AgentKit
+import AgentKitUI
 import EditRunKit
 import SwiftUI
 
@@ -152,7 +153,7 @@ struct AppRootView: View {
     /// The run bar's screenshot: into the project's chat draft, then back to the editor with that chat open. Nothing is sent.
     private func attachScreenshot(_ png: Data, to id: UUID, launcher: GuestLauncher) -> IncomingAttachments.Outcome {
         guard let project = try? env.store.load(id) else { return .failed }
-        let outcome = env.agentChats.session(for: project).receiveScreenshot(png)
+        let outcome = env.agentChats.session(for: project).model.receiveScreenshot(png)
         guard outcome == .queued else { return outcome }
         launcher.back()
         openAgent(id)
@@ -174,7 +175,7 @@ struct AppRootView: View {
     private func startBackgroundChatDemo() {
         guard let demo = env.scenario?.backgroundChat, let project = try? env.store.load(demo.projectID) else { return }
         let session = env.agentChats.session(for: project)
-        session.load()
+        session.model.load()
         if let prompt = demo.prompt { session.send(prompt) }
     }
 

@@ -100,7 +100,8 @@ struct AgentAssembly {
     func makeChat(project: Project, store: ProjectStore, settings: AgentSettingsModel) -> AgentChatSession {
         let session = AgentChatSession(project: project, dependencies: .init(
             makeBackend: makeBackend, builder: makeBuilder(), isKnownSymbol: isKnownSymbol, store: store, runsRoot: runsRoot,
-            loadKey: { settings.loadKey(for: $0) }, selectedModel: { settings.model },
+            loadKey: { settings.loadKey(for: $0) }, makeModelPicker: { settings.picker($0, current: $1) },
+            selectedModel: { settings.model },
             resolveModel: { settings.resolve($0, $1) },
             launch: launch, isPreviewOpen: isPreviewOpen, setIdleTimerDisabled: { UIApplication.shared.isIdleTimerDisabled = $0 },
             makeAppRunner: makeAppRunner, makeTestRunner: makeTestRunner, reference: reference, assets: assets, web: web, packages: packages, hasSearchKey: hasSearchKey,

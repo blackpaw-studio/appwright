@@ -395,7 +395,7 @@ struct ProjectListView: View {
             let project = try env.store.create(name: name, isAutomaticName: true)
             reload()
             let session = env.agentChats.session(for: project)
-            if !session.send(prompt, staged: staged) { errorMessage = session.lastError }
+            if !session.model.send(prompt, staged: staged) { errorMessage = session.model.lastError }
             onStartAgent(project.id)
         } catch {
             errorMessage = error.localizedDescription
