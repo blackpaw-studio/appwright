@@ -176,7 +176,7 @@ final class AgentE2EScenario: ScriptedScenario {
     private func sampleLiveWrite() async {
         let deadline = ContinuousClock.now + Self.timeout
         while ContinuousClock.now < deadline {
-            if let live = session?.stream.liveWrite, let name = live.name {
+            if let live = session?.model.stream.liveWrite, let name = live.name {
                 if !sawLiveCards.contains(name) { sawLiveCards.append(name) }
                 // Marked once the card has a few lines on it, so the capture has something to show.
                 if !markedLiveCard, live.lineCount >= Self.liveShotLines {
@@ -1068,7 +1068,7 @@ final class AgentLiveScenario: ScriptedScenario {
         // The runner counts a round before it asks, so the pending checkpoint already includes this one.
         let round = pending?.progress.askRounds ?? asks.count + 1
         asks.append(AskRecord(round: round, count: batch.questions.count, beforeFirstWrite: !wroteFiles))
-        session.answer(batch.questions.map { AgentAnswer(questionID: $0.id, youDecide: true) })
+        session.model.answer(batch.questions.map { AgentAnswer(questionID: $0.id, youDecide: true) })
     }
 
     func drive(_ model: ProjectEditorModel, showStatus: @escaping () -> Void) async {}

@@ -124,9 +124,9 @@ final class AgentChatHistoryE2EScenario: ScriptedScenario {
         try AgentThreadCodec.encode(threadA).write(to: output.appendingPathComponent("thread-a-after-2.json"))
         try await wait(Self.timeout, "chat A's title") { session.chat.activeMeta?.title != nil }
 
-        session.newChat()
-        guard session.lastError == nil, session.chats.map(\.id) == [chatAID] else {
-            throw Failure("New Chat: \(session.lastError ?? "chat A isn't the only archived chat")")
+        session.model.newChat()
+        guard session.model.lastError == nil, session.model.chats.map(\.id) == [chatAID] else {
+            throw Failure("New Chat: \(session.model.lastError ?? "chat A isn't the only archived chat")")
         }
         try await sendAndWait(session, Self.promptB)
         let chatBID = try require(session.chat.chatID, "chat B's id")
@@ -149,10 +149,10 @@ final class AgentChatHistoryE2EScenario: ScriptedScenario {
         let threadA = try AgentThreadCodec.decode(Data(contentsOf: output.appendingPathComponent("thread-a-after-2.json")))
         let project = try require(try? store.load(phase1.projectID), "the project saved by phase 1")
         let session = kit.makeChat(project: project, store: store, settings: settings)
-        session.load()
+        session.model.load()
         guard session.chat.chatID == phase1.chatBID else { throw Failure("after the relaunch the active chat isn't B") }
 
-        session.reopen(phase1.chatAID)
+        session.model.reopen(phase1.chatAID)
         let filesBeforeA3 = try fileState(project)
         try await sendAndWait(session, Self.promptA3)
         let filesAfterA3 = try fileState(project)
@@ -161,11 +161,11 @@ final class AgentChatHistoryE2EScenario: ScriptedScenario {
         let first = backend.requests.first
         let outcomesA = session.chat.thread?.requests.map(\.outcome) ?? []
 
-        session.undo()
+        session.model.undo()
         let filesAfterUndo = try fileState(project)
         try? FileManager.default.copyItem(at: url, to: output.appendingPathComponent("thread.json"))
 
-        let chats = session.chats.map { entry in
+        let chats = session.model.chats.map { entry in
             AgentChatHistoryE2EVerdict.Chat(id: entry.id, title: entry.meta.title, titleSource: entry.meta.titleSource,
                                             requestCount: entry.meta.requestCount, isCurrent: entry.isCurrent)
         }
@@ -177,7 +177,7 @@ final class AgentChatHistoryE2EScenario: ScriptedScenario {
             filesAfterUndo: filesAfterUndo, threadAfterA2: threadA, activeThreadAfterA3: activeThread,
             thirdRequestFirstSend: first?.messages, thirdRequestSystem: first?.system,
             archivedB: archivedObservation(of: phase1.chatBID, project: project), expectedBMessageCount: phase1.bMessageCount,
-            sessionLastError: session.lastError)
+            sessionLastError: session.model.lastError)
         write(observation, extra: [], titles: chats.map { $0.title ?? "-" }, backendRequests: phase1.backendRequests + backend.requests.count)
         FileManager.default.createFile(atPath: output.appendingPathComponent("DONE").path, contents: Data())
     }
@@ -206,7 +206,7 @@ final class AgentChatHistoryE2EScenario: ScriptedScenario {
     private func sendAndWait(_ session: AgentChatSession, _ prompt: String) async throws {
         session.send(prompt)
         try await wait(Self.timeout, "the request \"\(prompt)\" to finish") { !session.isRunning }
-        if let error = session.lastError { throw Failure("the request \"\(prompt)\" failed: \(error)") }
+        if let error = session.model.lastError { throw Failure("the request \"\(prompt)\" failed: \(error)") }
     }
 
     private func wait(_ limit: Duration, _ what: String, until condition: () -> Bool) async throws {

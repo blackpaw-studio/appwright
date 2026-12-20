@@ -8,9 +8,9 @@ import UIKit
 /// `AgentChatSession` with a `ScriptedBackend`, the real tools and the real `BuildService`. No network and no key.
 ///
 /// Phase 1: one request writes a counter and builds it, then its next model call fails (a scripted HTTP 500). The card
-/// would show Retry (`session.retryableRequest`). The scenario saves the thread and writes `PARKED`; the shell script
+/// would show Retry (`session.model.retryableRequest`). The scenario saves the thread and writes `PARKED`; the shell script
 /// kills the app and relaunches it with `-agent-chat-retry-e2e-resume`.
-/// Phase 2: the relaunched app loads the chat, finds the failed request still retryable and calls `session.retry()`,
+/// Phase 2: the relaunched app loads the chat, finds the failed request still retryable and calls `session.model.retry()`,
 /// the action the Retry button runs. The retried call must carry the very messages the failed one sent, the build is
 /// not redone, and the request finishes as the same request (index 0, one prompt, counters accumulated).
 /// Results: `Documents/agent-chat-retry-e2e/agent-chat-retry-e2e.json`, then `DONE`.
@@ -102,7 +102,7 @@ final class AgentChatRetryE2EScenario: ScriptedScenario {
         try await wait("the request to fail") { !session.isRunning }
         let thread = try require(session.chat.thread, "the thread")
         let summary = try require(thread.requests.last, "the failed request's summary")
-        let phase1 = Phase1(projectID: project.id, outcome: summary.outcome, isRetryable: session.retryableRequest != nil,
+        let phase1 = Phase1(projectID: project.id, outcome: summary.outcome, isRetryable: session.model.retryableRequest != nil,
                             usageInput: summary.usage.input, fileHashes: try fileHashes(project))
         try JSONEncoder().encode(phase1).write(to: output.appendingPathComponent("phase1.json"))
         try AgentThreadCodec.encode(thread).write(to: output.appendingPathComponent("thread-after-failure.json"))
@@ -116,9 +116,9 @@ final class AgentChatRetryE2EScenario: ScriptedScenario {
         let failedThread = try AgentThreadCodec.decode(Data(contentsOf: output.appendingPathComponent("thread-after-failure.json")))
         let project = try require(try? store.load(phase1.projectID), "the project saved by phase 1")
         let session = kit.makeChat(project: project, store: store, settings: settings)
-        session.load()
-        let retryableAfterRelaunch = session.retryableRequest?.index
-        session.retry()
+        session.model.load()
+        let retryableAfterRelaunch = session.model.retryableRequest?.index
+        session.model.retry()
         let isRunningRightAway = session.isRunning
         try await wait("the retried request to finish") { !session.isRunning }
 
@@ -139,8 +139,8 @@ final class AgentChatRetryE2EScenario: ScriptedScenario {
               "the prompt was sent more than once")
         check(summary.usage.input > phase1.usageInput, "the counters didn't keep accumulating")
         check(try fileHashes(project) == phase1.fileHashes, "the retry changed files the first attempt had already written")
-        check(session.retryableRequest == nil, "Retry is still offered after the request succeeded")
-        check(session.lastError == nil, "session error: \(session.lastError ?? "")")
+        check(session.model.retryableRequest == nil, "Retry is still offered after the request succeeded")
+        check(session.model.lastError == nil, "session error: \(session.model.lastError ?? "")")
         try? FileManager.default.copyItem(at: AgentChat.threadURL(store: store, projectID: project.id),
                                           to: output.appendingPathComponent("thread.json"))
         finish(summary.outcome, reasons: reasons, afterFailure: phase1.outcome)

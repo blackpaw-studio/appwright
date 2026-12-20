@@ -1,5 +1,6 @@
 #if DEBUG
 import AgentKit
+import AgentKitUI
 import EditRunKit
 import SwiftUI
 

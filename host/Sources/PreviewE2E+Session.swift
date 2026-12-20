@@ -72,7 +72,7 @@ extension PreviewE2E {
         func turn(_ label: String, _ prompt: String) async {
             let launches = launcher.previewLaunchCount, mark = harness.trace.count, appLaunches = probe.launchCount
             var closed = false, ran: Set<String> = []
-            check("\(label): it starts", chat.send(prompt), chat.lastError ?? "")
+            check("\(label): it starts", chat.send(prompt), chat.model.lastError ?? "")
             // Counted as the request ends, not when a poll notices: the refresh after it starts at once.
             var during: (launches: Int, builds: Int)?
             withObservationTracking { _ = chat.isRunning } onChange: {
@@ -85,7 +85,7 @@ extension PreviewE2E {
                 if launcher.agentCheck != nil { ran.insert("check") }
                 return !chat.isRunning
             }
-            check("\(label): it finishes", ended && chat.lastError == nil, chat.lastError ?? "\(String(describing: chat.outcomeSummary?.title))")
+            check("\(label): it finishes", ended && chat.model.lastError == nil, chat.model.lastError ?? "\(String(describing: chat.model.outcomeSummary?.title))")
             check("\(label): no preview launches or builds during it", during.map { $0 == (0, 0) } == true, "\(String(describing: during))")
             check("\(label): the pane stays open under its app check", !closed && ran.contains("check"), "closed \(closed), saw \(ran)")
             let checked = probe.launchCount - appLaunches
@@ -146,9 +146,9 @@ extension PreviewE2E {
         let name = Self.projectName + " Other"
         for stale in workspace.store.list().projects where stale.name == name { try workspace.store.delete(stale.id) }
         let other = env.agentChats.session(for: try workspace.store.create(name: name))
-        check("an agent in another project: it starts", other.send(Self.prompts[2]), other.lastError ?? "")
+        check("an agent in another project: it starts", other.send(Self.prompts[2]), other.model.lastError ?? "")
         let asks = await Self.wait(60) { other.pendingAsk != nil }
-        check("an agent in another project: it asks, its request still live", asks && other.isRunning, other.lastError ?? "")
+        check("an agent in another project: it asks, its request still live", asks && other.isRunning, other.model.lastError ?? "")
         // The refresh its parking starts, if the pane had paused for it.
         try? await Task.sleep(for: Self.quiet)
         let edited = await previews { editor.textChanged(editor.selectedText + "\n// while another agent waits\n", in: Self.file) }
@@ -156,10 +156,10 @@ extension PreviewE2E {
               "\(edited), \(driver.state.notice ?? "no notice")")
 
         let launches = launcher.previewLaunchCount, mark = harness.trace.count
-        other.answer(Self.answers)
+        other.model.answer(Self.answers)
         check("an agent in another project: the preview pauses when it goes on", await Self.wait(10, every: .milliseconds(10)) { driver.state.isAgentWorking }, "")
         let ended = await Self.wait(300) { !other.isRunning }
-        check("an agent in another project: it finishes", ended && other.lastError == nil, other.lastError ?? "")
+        check("an agent in another project: it finishes", ended && other.model.lastError == nil, other.model.lastError ?? "")
         try? await Task.sleep(for: Self.quiet)
         let after = (launcher.previewLaunchCount - launches, harness.trace.previewCount(.started, since: mark))
         check("an agent in another project: one preview launch after it", after == (1, 1), "\(after)")
@@ -169,8 +169,8 @@ extension PreviewE2E {
     /// pane closes, and the end of the turn must not put a preview in the app's place.
     private func showAppDuringTurn(_ chat: AgentChatSession, _ workspace: PreviewE2EWorkspace, driver: PreviewDriver<PreviewBuild>,
                                    _ launcher: GuestLauncher, check: (String, Bool, String) -> Void) async throws {
-        check("Show App during a turn: the turn starts", chat.send(Self.prompts[3]), chat.lastError ?? "")
-        check("Show App during a turn: it waits for an answer", await Self.wait(60) { chat.pendingAsk != nil }, chat.lastError ?? "")
+        check("Show App during a turn: the turn starts", chat.send(Self.prompts[3]), chat.model.lastError ?? "")
+        check("Show App during a turn: it waits for an answer", await Self.wait(60) { chat.pendingAsk != nil }, chat.model.lastError ?? "")
         let (app, run) = try Self.built(await workspace.build(.app))
         await launcher.launch(guest: app, projectID: workspace.projectID, runDirectory: run, editStartedAt: nil)
         _ = await Self.wait(30) { launcher.isCoverOnScreen }
@@ -189,8 +189,8 @@ extension PreviewE2E {
         check("Show App during a turn: the pane gives way", await Self.wait(3) { driver.state.pane == nil }, "")
         check("Show App during a turn: the app is on screen", await Self.wait(20) { launcher.isCoverOnScreen }, "")
         let launches = launcher.previewLaunchCount
-        chat.answer(Self.answers)
-        check("Show App during a turn: the turn ends", await Self.wait(60) { !chat.isRunning && chat.pendingAsk == nil }, chat.lastError ?? "")
+        chat.model.answer(Self.answers)
+        check("Show App during a turn: the turn ends", await Self.wait(60) { !chat.isRunning && chat.pendingAsk == nil }, chat.model.lastError ?? "")
         try? await Task.sleep(for: Self.quiet)
         check("Show App during a turn: its end leaves the app on screen",
               guest != nil && launcher.guestController === guest && launcher.isCoverOnScreen && launcher.previewLaunchCount == launches,

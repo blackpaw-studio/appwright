@@ -112,7 +112,7 @@ final class AgentChatBackgroundE2EScenario: ScriptedScenario {
         var extra: [String] = []
 
         // 1. Foreground with the sheet open.
-        session.sheetVisibilityChanged(true)
+        session.model.visibilityChanged(true)
         session.send(Self.prompt)
         try await wait("the first turn") { self.backend.turnsRequested == 1 && self.record.submissions.count == 1 }
 
@@ -125,13 +125,13 @@ final class AgentChatBackgroundE2EScenario: ScriptedScenario {
 
         // 3. Return and answer: a new task.
         lifecycle.setForeground(true)
-        session.answer(Self.answers)
+        session.model.answer(Self.answers)
         try await wait("task 2 and the next turn") {
             self.record.submissions.count == 2 && self.backend.turnsRequested == 2 && self.record.hasPhase(.thinking, after: .asking)
         }
 
         // 4. Leave with the sheet closed: the turn builds and runs the app, which has to wait.
-        session.sheetVisibilityChanged(false)
+        session.model.visibilityChanged(false)
         lifecycle.setForeground(false)
         backend.allow()
         try await wait("the run to wait") {
@@ -142,7 +142,7 @@ final class AgentChatBackgroundE2EScenario: ScriptedScenario {
         lifecycle.setForeground(true)
         try await wait("the waiting run to ask for the sheet") { self.record.sheetRequests > 0 }
         if session.chat.pausedFor != .run { extra.append("the run went ahead with the sheet closed") }
-        session.sheetVisibilityChanged(true)
+        session.model.visibilityChanged(true)
         try await wait("the run and the last turn") {
             self.backend.turnsRequested == 3 && self.record.submissions.count == 3
                 && self.record.hasPhase(.thinking, after: .readyToTest)
@@ -164,7 +164,7 @@ final class AgentChatBackgroundE2EScenario: ScriptedScenario {
                 if case .turnUsage(let turn, _, _) = $0.kind { turn } else { nil }
             },
             expectedDoneSummary: Self.doneSummary)
-        finish(observation, extra: extra + (session.lastError.map { ["the chat session reported: \($0)"] } ?? []))
+        finish(observation, extra: extra + (session.model.lastError.map { ["the chat session reported: \($0)"] } ?? []))
     }
 
     private struct Timeout: Error, CustomStringConvertible {

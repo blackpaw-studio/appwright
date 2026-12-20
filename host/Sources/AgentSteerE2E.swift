@@ -91,19 +91,19 @@ final class AgentSteerE2EScenario: ScriptedScenario {
         guard let session else { return }
         switch n {
         case 1:
-            [Self.first, Self.withdrawn, Self.second].forEach { session.steer($0) }
-            observed.queuedAfterThree = session.queuedSteer.map(\.text)
-            if let doomed = session.queuedSteer.first(where: { $0.text == Self.withdrawn }) { session.withdrawSteer(doomed.id) }
-            observed.queuedAfterWithdraw = session.queuedSteer.map(\.text)
+            [Self.first, Self.withdrawn, Self.second].forEach { session.model.steer($0) }
+            observed.queuedAfterThree = session.model.queuedSteer.map(\.text)
+            if let doomed = session.model.queuedSteer.first(where: { $0.text == Self.withdrawn }) { session.model.withdrawSteer(doomed.id) }
+            observed.queuedAfterWithdraw = session.model.queuedSteer.map(\.text)
         case 3:
-            session.steer(Self.late)
-            observed.queuedAtFinalTurn = session.queuedSteer.map(\.text)
+            session.model.steer(Self.late)
+            observed.queuedAtFinalTurn = session.model.queuedSteer.map(\.text)
         case 5:
             // The follow-up that can't start (a request is running, as when the user sends during the app launch)
             // goes back to the composer instead of vanishing.
-            session.apply(.send(Self.refused))
-            session.steer(Self.held)
-            session.cancel()
+            session.model.apply(.send(Self.refused))
+            session.model.steer(Self.held)
+            session.model.cancel()
         default: break
         }
     }
@@ -119,7 +119,7 @@ final class AgentSteerE2EScenario: ScriptedScenario {
         let project = try store.create(name: Self.projectName)
         let session = kit.makeChat(project: project, store: store, settings: settings)
         self.session = session
-        observed.refusedBeforeRun = !session.steer("nothing is running")
+        observed.refusedBeforeRun = !session.model.steer("nothing is running")
 
         session.send(Self.prompt)
         try await waitForIdle(session, requests: 2, "request 1 and the auto-sent request 2")
@@ -128,7 +128,7 @@ final class AgentSteerE2EScenario: ScriptedScenario {
         session.send("A third request")
         try await waitForIdle(session, requests: 3, "the cancelled request")
         let thread = try require(session.chat.thread, "the thread")
-        let returned = session.returnedDraft
+        let returned = session.model.returnedDraft
 
         var reasons: [String] = []
         func check(_ ok: Bool, _ reason: String) { if !ok { reasons.append(reason) } }
@@ -166,7 +166,7 @@ final class AgentSteerE2EScenario: ScriptedScenario {
         check(!thread.messages.contains { $0.content.contains { if case .text(let t) = $0 { t.contains(Self.held) } else { false } } },
               "the held text reached the thread")
         check(sent.count == 5, "the backend was asked \(sent.count) times instead of 5")
-        check(session.lastError == nil, "session error: \(session.lastError ?? "")")
+        check(session.model.lastError == nil, "session error: \(session.model.lastError ?? "")")
         try? FileManager.default.copyItem(at: AgentChat.threadURL(store: store, projectID: project.id),
                                           to: output.appendingPathComponent("thread.json"))
         finish(reasons: reasons, outcomes: thread.requests.map(\.outcome), prompts: thread.requests.map(\.prompt))

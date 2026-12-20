@@ -1,4 +1,5 @@
 import AgentKit
+import AgentKitUI
 import EditRunKit
 import SwiftUI
 import UIKit
