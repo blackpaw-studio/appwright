@@ -58,7 +58,7 @@ resolve_ipa() {  # resolve_ipa <tag> <build-override> [history]: sets VERSION CH
   fi
   IPA_SRC="$dist/$(ipa_name "$NAME" "$VERSION" "$BUILD")"
   if [ ! -f "$IPA_SRC" ] && [[ $1 =~ \+ ]]; then IPA_SRC="$dist/$NAME-v$VERSION-$BUILD.ipa"; fi   # legacy v1.0+N builds
-  [ -f "$IPA_SRC" ] || { echo "missing $IPA_SRC (run scripts/build-device-ipa.sh $VERSION --$CHANNEL_WANT --build $BUILD --force-build)" >&2; return 1; }
+  [ -f "$IPA_SRC" ] || { echo "missing $IPA_SRC (publish an IPA that exists in work/dist, or build the next build number with scripts/build-device-ipa.sh $VERSION --$CHANNEL_WANT; never rebuild a number that may already be shipped)" >&2; return 1; }
   echo "publishing $NAME $VERSION ($BUILD) from $IPA_SRC" >&2
 }
 

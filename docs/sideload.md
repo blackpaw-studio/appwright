@@ -60,7 +60,7 @@ origin tags (`v1.0+N` legacy, `vX.Y.Z-dev.N`) and in `sideload/versions.json` / 
 `vX.Y.Z` carry no build, so the history files are what record public builds). `--build N` overrides it. Tags: public
 `vX.Y.Z` (the GitHub release), dev `vX.Y.Z-dev.N`. Old `v1.0+N` tags stay as they are. The IPA is
 `work/dist/<Name>-<version>-<build>.ipa`; the object key `ipa/<Name>-<version>-<build>.ipa` matches. For a public tag
-`publish.sh` uses the newest built IPA of that version (or `--build N`). Dev tags are only names: nothing creates them.
+`publish.sh` uses the one IPA of that version in `work/dist`; if there are several it refuses and lists them, and you pick the tested one with `--build N` (`--github-release-only` takes the build from `versions-public.json`). `--build N` on the build script below the next free number is refused unless you add `--force-build`, which exists only for deliberate rebuilds of an unpublished number. Dev tags are only names: nothing creates them.
 A dev tag on the public base, or a public tag on a dev base, is refused. Legacy `sN` tags (version `0.N`, build `N`) still work.
 
 The public source keeps its own history so the private channel's `sideload/versions.json` is untouched:
@@ -68,7 +68,7 @@ The public source keeps its own history so the private channel's `sideload/versi
 
 ```sh
 scripts/build-device-ipa.sh 1.1.0 --public   # run in the background
-op run --env-file=scripts/sideload/.env.op.public.local -- scripts/sideload/publish.sh v1.1.0 "Release notes"
+op run --env-file=scripts/sideload/.env.op.public.local -- scripts/sideload/publish.sh v1.1.0 "Release notes" --build 61   # --build only needed when several 1.1.0 IPAs exist
 git add sideload/versions-public.json && git commit -m "chore: public source publishes 1.1.0 (61)"
 ```
 
