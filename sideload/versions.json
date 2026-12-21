@@ -1,6 +1,15 @@
 [
   {
     "version": "1.0",
+    "buildVersion": "60",
+    "date": "2026-12-21T02:10:20Z",
+    "localizedDescription": "Agent chat now comes from the shared AgentKitUI library (no visible change expected; please test the agent chat).",
+    "downloadURL": "ipa/Appwright-1.0-60.ipa",
+    "size": 64014281,
+    "minOSVersion": "17.0"
+  },
+  {
+    "version": "1.0",
     "buildVersion": "59",
     "date": "2026-12-20T02:36:03Z",
     "localizedDescription": "Every public iOS framework in the SDK index, including AppIntents, StoreKit and Intents. AgentKit 0.1.2.",
@@ -33,15 +42,6 @@
     "localizedDescription": "Live previews: editor-driven refresh, agent pause, iPhone sheet, error list",
     "downloadURL": "ipa/Appwright-1.0-55.ipa",
     "size": 63343388,
-    "minOSVersion": "17.0"
-  },
-  {
-    "version": "1.0",
-    "buildVersion": "54",
-    "date": "2026-12-16T12:40:29Z",
-    "localizedDescription": "Live previews: preview pane (first build)",
-    "downloadURL": "ipa/Appwright-1.0-54.ipa",
-    "size": 63251355,
     "minOSVersion": "17.0"
   }
 ]
