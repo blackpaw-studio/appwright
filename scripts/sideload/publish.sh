@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
 # Publish a built IPA to the SideStore/AltStore source on R2.
 #
-# usage: publish.sh <tag> "<release notes>" [--target <sha>] [--dry-run]
+# usage: publish.sh <tag> "<release notes>" [--build N] [--target <sha>] [--dry-run]
 #        publish.sh --site-only [--dry-run]
 #        publish.sh --github-release-only <v-tag> "<release notes>" [--target <sha>] [--dry-run]
-# Reads the IPA built by `scripts/build-device-ipa.sh <tag>` (work/dist/<Name>-<tag>.ipa).
+# <tag> is vX.Y.Z (public release) or vX.Y.Z-dev.N (dev build N); legacy sN / v1.0+N tags still work. Reads the IPA built
+# by `scripts/build-device-ipa.sh X.Y.Z --public|--dev` (work/dist/<Name>-<version>-<build>.ipa). A dev tag carries the
+# build; for a public tag the build is the only work/dist IPA of that version (several: --build N is required), or
+# --build N. --github-release-only takes it from the version's entry in sideload/versions-public.json instead.
+# It prints version, build and IPA path before uploading anything.
 # Env (set by the caller, e.g. via `op run --env-file=scripts/sideload/.env.op.local`; never hardcoded):
 #   AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY R2_ENDPOINT SIDELOAD_BUCKET
 #   SIDELOAD_PUBLIC_BASE   the public base URL; its path, if any, is the object key prefix. The public release is
@@ -15,14 +19,13 @@
 # the history file alone.
 #   SIDELOAD_HISTORY       optional; history file (default sideload/versions.json). The public release uses sideload/versions-public.json.
 #   SIDELOAD_MAX_VERSIONS  optional; how many versions the source keeps (default: make_source.py's default)
-# The IPA is read from work/dist/<Name>-<tag slug>.ipa, where the slug is the tag with "+" replaced by "-".
 # --dry-run uploads nothing, needs only SIDELOAD_PUBLIC_BASE, and prints the generated source.json.
-# Public tags (v*) also create a GitHub Release with the IPA attached, as the last step, after R2 is fully published.
+# Public tags (vX.Y.Z, legacy v1.0+N) also create a GitHub Release with the IPA attached, as the last step, after R2 is fully published.
 # That needs SIDELOAD_PUBLIC_BASE to be exactly https://apps.blackpaw.studio; a v* tag on any other base is refused
 # (set SIDELOAD_SKIP_GITHUB_RELEASE=1 to publish it without a release). The release tags the build commit recorded in
 # work/dist/<Name>-<slug>.sha by build-device-ipa.sh (refused if missing or dirty; --target <sha> overrides). That
 # commit must be on origin/main, and a tag already on origin must point at it.
-# Private sN tags and --site-only never do. A failure there leaves R2 published and prints the command to retry by hand.
+# Dev tags (-dev.N, sN) and --site-only never do. A dev tag needs a private base (path prefix), a public tag the public base. A failure there leaves R2 published and prints the command to retry by hand.
 # Before any upload (also in --dry-run) it checks that gh exists, HEAD is on origin/main and no release for the tag exists.
 #   GITHUB_RELEASE_REPO           optional; repo for the release (default blackpaw-studio/appwright)
 #   SIDELOAD_SKIP_GITHUB_RELEASE  optional; set to 1 to skip the GitHub release on a public publish
@@ -35,6 +38,29 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 . "$ROOT/scripts/sideload/lib.sh"
 
 GH_REPO=${GITHUB_RELEASE_REPO:-blackpaw-studio/appwright}
+
+resolve_ipa() {  # resolve_ipa <tag> <build-override> [history]: sets VERSION CHANNEL_WANT BUILD IPA_SRC; fails if no IPA
+  local dist="$ROOT/work/dist" cands
+  read -r VERSION CHANNEL_WANT BUILD < <(release_info "$1") || return 1
+  [ -z "$2" ] || BUILD=$((10#$2))
+  if [ "$BUILD" = - ]; then   # public tag: the build is not in the tag
+    if [ -n "${3:-}" ]; then  # backfill of a published release: the history file names its build
+      BUILD=$(history_build_for "$3" "$VERSION")
+      [ -n "$BUILD" ] || { echo "no $VERSION entry in ${3##*/}; pass --build N" >&2; return 1; }
+    else
+      cands=$(dist_builds "$dist" "$VERSION")
+      case $(printf '%s' "$cands" | grep -c .) in
+        0) echo "no work/dist/$NAME-$VERSION-<build>.ipa (run scripts/build-device-ipa.sh $VERSION --public)" >&2; return 1 ;;
+        1) BUILD=$cands ;;
+        *) echo "several $VERSION builds in work/dist ($(echo $cands | tr ' ' ',')); pass --build N to choose the tested one" >&2; return 1 ;;
+      esac
+    fi
+  fi
+  IPA_SRC="$dist/$(ipa_name "$NAME" "$VERSION" "$BUILD")"
+  if [ ! -f "$IPA_SRC" ] && [[ $1 =~ \+ ]]; then IPA_SRC="$dist/$NAME-v$VERSION-$BUILD.ipa"; fi   # legacy v1.0+N builds
+  [ -f "$IPA_SRC" ] || { echo "missing $IPA_SRC (publish an IPA that exists in work/dist, or build the next build number with scripts/build-device-ipa.sh $VERSION --$CHANNEL_WANT; never rebuild a number that may already be shipped)" >&2; return 1; }
+  echo "publishing $NAME $VERSION ($BUILD) from $IPA_SRC" >&2
+}
 
 gh_preflight() {  # gh_preflight <tag> <sha>: fail early unless a release for <tag> at <sha> can be created
   local tag=$1 sha=$2 out
@@ -84,41 +110,40 @@ gh_release() {  # gh_release <tag> <sha> <ipa> <name> <version> <build> <notes>;
 
 SITE_ONLY=0; DRY=0; GH_RELEASE=0; GH_SHA=""
 if [ "${1:-}" = "--github-release-only" ]; then
-  TAG=${2:?tag, e.g. v1.0+47}
+  TAG=${2:?tag, e.g. v1.1.0}
   NOTES=${3:?release notes}
   shift 3
-  TARGET=""
+  TARGET=""; BUILD_OVERRIDE=""
   while [ $# -gt 0 ]; do
     case $1 in
       --dry-run) DRY=1; shift ;;
       --target) TARGET=${2:?--target needs a sha}; shift 2 ;;
+      --build) BUILD_OVERRIDE=${2:?--build needs a number}; shift 2 ;;
       *) echo "usage: publish.sh --github-release-only <tag> \"<notes>\" [--target <sha>] [--dry-run]" >&2; exit 2 ;;
     esac
   done
-  case $TAG in v*) ;; *) echo "GitHub releases are for public v* tags only, not $TAG" >&2; exit 2 ;; esac
-  tag_versions "$TAG" >/dev/null
   NAME=$(app_file_name "$ROOT")
-  IPA_SRC="$ROOT/work/dist/$NAME-$(tag_slug "$TAG").ipa"
-  [ -f "$IPA_SRC" ] || { echo "missing $IPA_SRC (run scripts/build-device-ipa.sh $TAG)" >&2; exit 1; }
+  resolve_ipa "$TAG" "$BUILD_OVERRIDE" "$ROOT/sideload/versions-public.json" || exit 1
+  [ "$CHANNEL_WANT" = public ] || { echo "GitHub releases are for public tags (vX.Y.Z) only, not $TAG" >&2; exit 2; }
   GH_SHA=$(release_sha "$IPA_SRC" "$TARGET") || exit 1
   gh_preflight "$TAG" "$GH_SHA"
-  read -r VERSION BUILD < <(tag_versions "$TAG")
   gh_release "$TAG" "$GH_SHA" "$IPA_SRC" "$NAME" "$VERSION" "$BUILD" "$NOTES"
   exit 0
 elif [ "${1:-}" = "--site-only" ]; then
   SITE_ONLY=1
   case ${2:-} in "") ;; --dry-run) DRY=1 ;; *) echo "usage: publish.sh --site-only [--dry-run]" >&2; exit 2 ;; esac
 else
-  TAG=${1:?tag, e.g. s11 or v1.0+45}
+  TAG=${1:?tag, e.g. v1.1.0 or v1.1.0-dev.61}
   NOTES=${2:?release notes}
-  tag_versions "$TAG" >/dev/null   # fail on an unsupported tag before anything else
+  release_info "$TAG" >/dev/null   # fail on an unsupported tag before anything else
   shift 2
-  TARGET=""
+  TARGET=""; BUILD_OVERRIDE=""
   while [ $# -gt 0 ]; do
     case $1 in
       --dry-run) DRY=1; shift ;;
       --target) TARGET=${2:?--target needs a sha}; shift 2 ;;
-      *) echo "usage: publish.sh <tag> \"<notes>\" [--target <sha>] [--dry-run]" >&2; exit 2 ;;
+      --build) BUILD_OVERRIDE=${2:?--build needs a number}; shift 2 ;;
+      *) echo "usage: publish.sh <tag> \"<notes>\" [--build N] [--target <sha>] [--dry-run]" >&2; exit 2 ;;
     esac
   done
 fi
@@ -169,15 +194,16 @@ HISTORY=${SIDELOAD_HISTORY:-sideload/versions.json}; case $HISTORY in /*) ;; *) 
 MAX_ARGS=(); [ -n "${SIDELOAD_MAX_VERSIONS:-}" ] && MAX_ARGS=(--max-versions "$SIDELOAD_MAX_VERSIONS")
 
 NAME=$(app_file_name "$ROOT")
-IPA_SRC="$ROOT/work/dist/$NAME-$(tag_slug "$TAG").ipa"
-[ -f "$IPA_SRC" ] || { echo "missing $IPA_SRC (run scripts/build-device-ipa.sh $TAG)" >&2; exit 1; }
+resolve_ipa "$TAG" "$BUILD_OVERRIDE" || exit 1
+[ "$CHANNEL_WANT" = "$CHANNEL" ] \
+  || { echo "refusing: $TAG is a $CHANNEL_WANT tag but SIDELOAD_PUBLIC_BASE is the $CHANNEL channel (public = https://apps.blackpaw.studio, dev = a base with a path prefix)" >&2; exit 1; }
 ICON="$ROOT/sideload/icon.png"
 [ -f "$ICON" ] || { echo "missing $ICON" >&2; exit 1; }
-case $TAG in v*) [ "${SIDELOAD_SKIP_GITHUB_RELEASE:-}" = 1 ] || GH_RELEASE=1 ;; esac
+case $CHANNEL_WANT in public) [ "${SIDELOAD_SKIP_GITHUB_RELEASE:-}" = 1 ] || GH_RELEASE=1 ;; esac
 if [ "$GH_RELEASE" = 1 ]; then   # fail before any R2 work, also in dry-run
   PUBLIC_BASE_NORM=$BASE; while [ "${PUBLIC_BASE_NORM%/}" != "$PUBLIC_BASE_NORM" ]; do PUBLIC_BASE_NORM=${PUBLIC_BASE_NORM%/}; done
   [ "$PUBLIC_BASE_NORM" = https://apps.blackpaw.studio ] \
-    || { echo "refusing: $TAG is a public tag but SIDELOAD_PUBLIC_BASE is not the public source (https://apps.blackpaw.studio); use an sN tag for the private channel, or set SIDELOAD_SKIP_GITHUB_RELEASE=1" >&2; exit 1; }
+    || { echo "refusing: $TAG is a public tag but SIDELOAD_PUBLIC_BASE is not the public source (https://apps.blackpaw.studio); use a vX.Y.Z-dev.N tag for the private channel, or set SIDELOAD_SKIP_GITHUB_RELEASE=1" >&2; exit 1; }
   GH_SHA=$(release_sha "$IPA_SRC" "$TARGET") || exit 1
   gh_preflight "$TAG" "$GH_SHA"
 fi
@@ -191,8 +217,7 @@ fi
 
 WORK=$(mktemp -d); trap 'rm -rf "$WORK"' EXIT
 if [ "$SITE_ONLY" = 0 ]; then
-read -r VERSION BUILD < <(tag_versions "$TAG")
-IPA_NAME="$NAME-$VERSION-$BUILD.ipa"
+IPA_NAME=$(ipa_name "$NAME" "$VERSION" "$BUILD")
 cp "$IPA_SRC" "$WORK/$IPA_NAME"
 
 # The base (secret prefix) reaches Python through the environment, not argv.

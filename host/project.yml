@@ -18,9 +18,9 @@ settings:
     # under the running bundle id, so this keeps the owner's own sideloaded install able to run background tasks.
     # Another team's install can't register them (see BackgroundPermittedIdentifiersTests); the agent runs in the foreground.
     SIGNING_TEAM_ID: 52M9C6892K
-    # Overridden per release by scripts/build-device-ipa.sh (tag sN -> 0.N / N); app and appexes share them.
-    MARKETING_VERSION: "0.0"
-    CURRENT_PROJECT_VERSION: "1"
+    # Overridden per release by scripts/build-device-ipa.sh (--build N and the X.Y.Z argument); app and appexes share them.
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "60"
     DEAD_CODE_STRIPPING: YES
     # LiveContainer relied on Xcode header maps across its folders; spell the folders out instead.
     LC_ROOT: $(PROJECT_DIR)/../vendor/LiveContainer

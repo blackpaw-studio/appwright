@@ -105,10 +105,10 @@ This downloads LiveContainer's OpenSSL.xcframework into `vendor/LiveContainer/De
 ## 7a. Build a device IPA
 
 ```sh
-scripts/build-device-ipa.sh s1
+scripts/build-device-ipa.sh 1.0.0 --dev
 ```
 
-The script runs `xcodegen generate`, archives the Release build unsigned, and packages `work/dist/Appwright-s1.ipa` signed ad hoc. The tag `sN` sets the version to `0.N` and the build number to `N` on the app and every extension. Install the IPA with SideStore or AltStore Classic, which re-sign it with your certificate.
+The script runs `xcodegen generate`, archives the Release build unsigned, and packages `work/dist/Appwright-1.0.0-<build>.ipa` signed ad hoc. The version argument sets the marketing version, and the build number auto-increments (override with `--build N`), on the app and every extension. Install the IPA with SideStore or AltStore Classic, which re-sign it with your certificate.
 
 `host/project.yml` sets `SIGNING_TEAM_ID` to the maintainer's Apple team, which only matters for background agent runs on that team's install. Change it to your own team ID if you want them on yours.
 
