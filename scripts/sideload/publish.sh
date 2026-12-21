@@ -6,7 +6,9 @@
 #        publish.sh --github-release-only <v-tag> "<release notes>" [--target <sha>] [--dry-run]
 # <tag> is vX.Y.Z (public release) or vX.Y.Z-dev.N (dev build N); legacy sN / v1.0+N tags still work. Reads the IPA built
 # by `scripts/build-device-ipa.sh X.Y.Z --public|--dev` (work/dist/<Name>-<version>-<build>.ipa). A dev tag carries the
-# build; for a public tag the build is the newest work/dist IPA of that version, or --build N.
+# build; for a public tag the build is the only work/dist IPA of that version (several: --build N is required), or
+# --build N. --github-release-only takes it from the version's entry in sideload/versions-public.json instead.
+# It prints version, build and IPA path before uploading anything.
 # Env (set by the caller, e.g. via `op run --env-file=scripts/sideload/.env.op.local`; never hardcoded):
 #   AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY R2_ENDPOINT SIDELOAD_BUCKET
 #   SIDELOAD_PUBLIC_BASE   the public base URL; its path, if any, is the object key prefix. The public release is
@@ -37,15 +39,27 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 
 GH_REPO=${GITHUB_RELEASE_REPO:-blackpaw-studio/appwright}
 
-resolve_ipa() {  # resolve_ipa <tag> <build-override>: sets VERSION CHANNEL_WANT BUILD IPA_SRC; fails if no IPA
+resolve_ipa() {  # resolve_ipa <tag> <build-override> [history]: sets VERSION CHANNEL_WANT BUILD IPA_SRC; fails if no IPA
+  local dist="$ROOT/work/dist" cands
   read -r VERSION CHANNEL_WANT BUILD < <(release_info "$1") || return 1
   [ -z "$2" ] || BUILD=$((10#$2))
-  if [ "$BUILD" = - ]; then   # public tag: highest build of this version already built
-    BUILD=$(ls "$ROOT/work/dist/" 2>/dev/null | sed -nE "s/^$NAME-${VERSION//./\\.}-([0-9]+)\.ipa$/\1/p" | sort -n | tail -1)
-    [ -n "$BUILD" ] || { echo "no work/dist/$NAME-$VERSION-<build>.ipa (run scripts/build-device-ipa.sh $VERSION --public)" >&2; return 1; }
+  if [ "$BUILD" = - ]; then   # public tag: the build is not in the tag
+    if [ -n "${3:-}" ]; then  # backfill of a published release: the history file names its build
+      BUILD=$(history_build_for "$3" "$VERSION")
+      [ -n "$BUILD" ] || { echo "no $VERSION entry in ${3##*/}; pass --build N" >&2; return 1; }
+    else
+      cands=$(dist_builds "$dist" "$VERSION")
+      case $(printf '%s' "$cands" | grep -c .) in
+        0) echo "no work/dist/$NAME-$VERSION-<build>.ipa (run scripts/build-device-ipa.sh $VERSION --public)" >&2; return 1 ;;
+        1) BUILD=$cands ;;
+        *) echo "several $VERSION builds in work/dist ($(echo $cands | tr ' ' ',')); pass --build N to choose the tested one" >&2; return 1 ;;
+      esac
+    fi
   fi
-  IPA_SRC="$ROOT/work/dist/$(ipa_name "$NAME" "$VERSION" "$BUILD")"
-  [ -f "$IPA_SRC" ] || { echo "missing $IPA_SRC (run scripts/build-device-ipa.sh $VERSION --$CHANNEL_WANT --build $BUILD)" >&2; return 1; }
+  IPA_SRC="$dist/$(ipa_name "$NAME" "$VERSION" "$BUILD")"
+  if [ ! -f "$IPA_SRC" ] && [[ $1 =~ \+ ]]; then IPA_SRC="$dist/$NAME-v$VERSION-$BUILD.ipa"; fi   # legacy v1.0+N builds
+  [ -f "$IPA_SRC" ] || { echo "missing $IPA_SRC (run scripts/build-device-ipa.sh $VERSION --$CHANNEL_WANT --build $BUILD --force-build)" >&2; return 1; }
+  echo "publishing $NAME $VERSION ($BUILD) from $IPA_SRC" >&2
 }
 
 gh_preflight() {  # gh_preflight <tag> <sha>: fail early unless a release for <tag> at <sha> can be created
@@ -109,7 +123,7 @@ if [ "${1:-}" = "--github-release-only" ]; then
     esac
   done
   NAME=$(app_file_name "$ROOT")
-  resolve_ipa "$TAG" "$BUILD_OVERRIDE" || exit 1
+  resolve_ipa "$TAG" "$BUILD_OVERRIDE" "$ROOT/sideload/versions-public.json" || exit 1
   [ "$CHANNEL_WANT" = public ] || { echo "GitHub releases are for public tags (vX.Y.Z) only, not $TAG" >&2; exit 2; }
   GH_SHA=$(release_sha "$IPA_SRC" "$TARGET") || exit 1
   gh_preflight "$TAG" "$GH_SHA"

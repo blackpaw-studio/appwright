@@ -9,15 +9,15 @@
 # build already used (local and origin tags v*+N / v*-dev.N, plus sideload/versions*.json); --build N overrides it.
 # It must never repeat or decrease. The release tag is vX.Y.Z (--public) or vX.Y.Z-dev.N (--dev); this script prints it.
 #
-# usage: build-device-ipa.sh <X.Y.Z> (--dev | --public) [--build N]   (run in the background: it archives)
+# usage: build-device-ipa.sh <X.Y.Z> (--dev | --public) [--build N [--force-build]]   (run in the background: it archives)
 #        build-device-ipa.sh sN                                       (legacy private tag: version 0.N, build N)
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 # shellcheck source=sideload/lib.sh
 . "$ROOT/scripts/sideload/lib.sh"
-usage() { echo "usage: build-device-ipa.sh <X.Y.Z> (--dev | --public) [--build N]" >&2; exit 2; }
+usage() { echo "usage: build-device-ipa.sh <X.Y.Z> (--dev | --public) [--build N [--force-build]]" >&2; exit 2; }
 VERSION_ARG=${1:-}; [ -n "$VERSION_ARG" ] || usage; shift
-CHANNEL=""; BUILD=""
+CHANNEL=""; BUILD=""; FORCE_BUILD=0
 if [[ $VERSION_ARG =~ ^s[0-9] ]]; then
   read -r MARKETING CHANNEL BUILD < <(release_info "$VERSION_ARG")
 else
@@ -27,13 +27,18 @@ else
       --dev) CHANNEL=dev; shift ;;
       --public) CHANNEL=public; shift ;;
       --build) BUILD=${2:?--build needs a number}; shift 2 ;;
+      --force-build) FORCE_BUILD=1; shift ;;
       *) usage ;;
     esac
   done
   [ -n "$CHANNEL" ] || usage
   [[ -z $BUILD || $BUILD =~ ^[0-9]+$ ]] || { echo "error: --build must be an integer" >&2; exit 2; }
-  [ -n "$BUILD" ] || BUILD=$(next_build "$ROOT")
+  NEXT=$(next_build "$ROOT")
+  [ -n "$BUILD" ] || BUILD=$NEXT
   BUILD=$((10#$BUILD))
+  if [ "$BUILD" -lt "$NEXT" ] && [ "$FORCE_BUILD" != 1 ]; then
+    echo "error: build $BUILD is already used or lower than the next free build ($NEXT); store updates need a strictly increasing build. Pass --force-build to override." >&2; exit 2
+  fi
   release_tag "$MARKETING" "$CHANNEL" "$BUILD" >/dev/null   # validates the version
 fi
 TAG=$(release_tag "$MARKETING" "$CHANNEL" "$BUILD" 2>/dev/null || echo "$VERSION_ARG")

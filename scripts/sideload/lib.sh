@@ -54,11 +54,32 @@ highest_build() {
     echo 0; } | sort -n | tail -1
 }
 
-# next_build <root>: one more than the highest build in the local and origin tags and the two history files.
+# dist_builds <dist-dir> [version]: build numbers of the IPAs/.sha files in work/dist (<Name>-<version>-<build>.ipa|.sha,
+# also the old <Name>-v1.0-<build> form). With a version, only that version's. One per line, sorted, unique.
+dist_builds() {
+  local v=${2:-}
+  ls "$1" 2>/dev/null | { if [ -n "$v" ]; then sed -nE "s/^.*-v?${v//./\\.}-([0-9]+)\.(ipa|sha)$/\1/p"; else sed -nE 's/^.*-([0-9]+)\.(ipa|sha)$/\1/p'; fi; } | sort -nu
+}
+
+# history_build_for <history.json> <version>: buildVersion of the newest entry with that version (empty if none).
+history_build_for() {
+  python3 -I - "$1" "$2" <<'PY'
+import json, sys
+try:
+    entries = json.load(open(sys.argv[1]))
+except (OSError, ValueError):
+    entries = []
+print(next((e["buildVersion"] for e in entries if e.get("version") == sys.argv[2]), ""))
+PY
+}
+
+# next_build <root>: one more than the highest build in the local and origin tags, the two history files, and any
+# IPA/.sha already in work/dist (a local unpublished build still owns its number).
 next_build() {
   local root=$1
-  { git -C "$root" tag --list 'v*'
-    git -C "$root" ls-remote --tags --refs origin 'v*' 2>/dev/null | sed 's|.*refs/tags/||'; } \
+  { git -C "$root" tag --list 'v*' 2>/dev/null
+    git -C "$root" ls-remote --tags --refs origin 'v*' 2>/dev/null | sed 's|.*refs/tags/||'
+    dist_builds "$root/work/dist" | sed 's/^/v0.0.0-dev./'; } \
     | highest_build "$root/sideload/versions.json" "$root/sideload/versions-public.json" \
     | { read -r n; echo $((n + 1)); }
 }
