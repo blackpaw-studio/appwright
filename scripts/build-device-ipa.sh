@@ -1,23 +1,47 @@
 #!/usr/bin/env bash
 # Build a sideload-ready device IPA (installs through SideStore or AltStore Classic): xcodegen, unsigned Release archive, ad-hoc package.
-# Output: work/dist/<AppName>-<tag slug>.ipa (slug: "+" becomes "-") (AppName = APP_DISPLAY_NAME in host/project.yml, spaces removed) (sha256 printed by package-ipa.sh).
+# Output: work/dist/<AppName>-<version>-<build>.ipa (AppName = APP_DISPLAY_NAME in host/project.yml, spaces removed;
+# sha256 printed by package-ipa.sh) plus a .sha file naming the build commit.
 # Needs work/dist/ToolchainKit.xcframework with an `ios` slice (scripts/package-toolchain.sh).
 #
-# Tag sN (or sN<suffix>) sets version 0.N / build N on the app and every appex (strictly increasing, so the store sees updates);
-# tag vMAJOR.MINOR[.PATCH]+BUILD (v1.0+45) sets version 1.0 / build 45; any other tag is an error.
+# The version is SemVer MAJOR.MINOR.PATCH (CFBundleShortVersionString); the build is a monotonic integer
+# (CFBundleVersion) that SideStore/AltStore compare to detect updates. The build defaults to one more than the highest
+# build already used (local and origin tags v*+N / v*-dev.N, plus sideload/versions*.json); --build N overrides it.
+# It must never repeat or decrease. The release tag is vX.Y.Z (--public) or vX.Y.Z-dev.N (--dev); this script prints it.
 #
-# usage: build-device-ipa.sh <tag>      (run under `heavy` / in the background: it archives)
+# usage: build-device-ipa.sh <X.Y.Z> (--dev | --public) [--build N]   (run in the background: it archives)
+#        build-device-ipa.sh sN                                       (legacy private tag: version 0.N, build N)
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-TAG=${1:?tag, e.g. gate0}
 # shellcheck source=sideload/lib.sh
 . "$ROOT/scripts/sideload/lib.sh"
+usage() { echo "usage: build-device-ipa.sh <X.Y.Z> (--dev | --public) [--build N]" >&2; exit 2; }
+VERSION_ARG=${1:-}; [ -n "$VERSION_ARG" ] || usage; shift
+CHANNEL=""; BUILD=""
+if [[ $VERSION_ARG =~ ^s[0-9] ]]; then
+  read -r MARKETING CHANNEL BUILD < <(release_info "$VERSION_ARG")
+else
+  MARKETING=${VERSION_ARG#v}
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --dev) CHANNEL=dev; shift ;;
+      --public) CHANNEL=public; shift ;;
+      --build) BUILD=${2:?--build needs a number}; shift 2 ;;
+      *) usage ;;
+    esac
+  done
+  [ -n "$CHANNEL" ] || usage
+  [[ -z $BUILD || $BUILD =~ ^[0-9]+$ ]] || { echo "error: --build must be an integer" >&2; exit 2; }
+  [ -n "$BUILD" ] || BUILD=$(next_build "$ROOT")
+  BUILD=$((10#$BUILD))
+  release_tag "$MARKETING" "$CHANNEL" "$BUILD" >/dev/null   # validates the version
+fi
+TAG=$(release_tag "$MARKETING" "$CHANNEL" "$BUILD" 2>/dev/null || echo "$VERSION_ARG")
 APP_NAME_SAFE=$(app_file_name "$ROOT")
-read -r MARKETING BUILD < <(tag_versions "$TAG")   # exits on an unsupported tag (set -e does not see process substitution, so check below)
-tag_versions "$TAG" >/dev/null
-SLUG=$(tag_slug "$TAG")
+SLUG="$MARKETING-$BUILD"
+echo "building $APP_NAME_SAFE $MARKETING ($BUILD), $CHANNEL channel, release tag $TAG"
 ARCHIVE="$ROOT/work/dist/$APP_NAME_SAFE-$SLUG.xcarchive"
-IPA="$ROOT/work/dist/$APP_NAME_SAFE-$SLUG.ipa"
+IPA="$ROOT/work/dist/$(ipa_name "$APP_NAME_SAFE" "$MARKETING" "$BUILD")"
 HEAVY=(); command -v heavy >/dev/null && HEAVY=(heavy)
 
 "$ROOT/scripts/fetch-lc-deps.sh"   # OpenSSL.xcframework for the vendored LiveContainer ZSign

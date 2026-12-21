@@ -5,21 +5,63 @@ app_file_name() {
   sed -n 's/^ *APP_DISPLAY_NAME: *//p' "$1/host/project.yml" | head -1 | tr -d ' "'"'"
 }
 
-# tag_versions <tag>: prints "<marketing> <build>".
-#   sN or sN-suffix           -> "0.N N"
-#   vMAJOR.MINOR[.PATCH]+BUILD -> "MAJOR.MINOR[.PATCH] BUILD" (v1.0+45 -> "1.0 45")
-# Any other tag is an error (message on stderr, non-zero status).
-tag_versions() {
-  if [[ $1 =~ ^s([0-9]+) ]]; then
-    local n=$((10#${BASH_REMATCH[1]}))
-    echo "0.$n $n"
+# release_info <tag>: prints "<marketing> <channel> <build-or-'-'>" for a release tag; an unsupported tag is an error.
+#   vX.Y.Z           -> "X.Y.Z public -"   (build is not in a public tag; see ipa_build)
+#   vX.Y.Z-dev.N     -> "X.Y.Z dev N"      (the dev tag carries its build number)
+#   vMAJOR.MINOR[.PATCH]+BUILD (legacy, v1.0+45) -> "1.0 public 45"
+#   sN or sN-suffix (legacy private tags)        -> "0.N dev N"
+release_info() {
+  if [[ $1 =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+    echo "${BASH_REMATCH[1]} public -"
+  elif [[ $1 =~ ^v([0-9]+\.[0-9]+\.[0-9]+)-dev\.([0-9]+)$ ]]; then
+    echo "${BASH_REMATCH[1]} dev $((10#${BASH_REMATCH[2]}))"
   elif [[ $1 =~ ^v([0-9]+\.[0-9]+(\.[0-9]+)?)\+([0-9]+)$ ]]; then
-    echo "${BASH_REMATCH[1]} $((10#${BASH_REMATCH[3]}))"
+    echo "${BASH_REMATCH[1]} public $((10#${BASH_REMATCH[3]}))"
+  elif [[ $1 =~ ^s([0-9]+) ]]; then
+    local n=$((10#${BASH_REMATCH[1]}))
+    echo "0.$n dev $n"
   else
-    echo "error: unsupported tag '$1' (want sN, or vMAJOR.MINOR[.PATCH]+BUILD such as v1.0+45)" >&2
+    echo "error: unsupported tag '$1' (want vX.Y.Z, vX.Y.Z-dev.N, or a legacy sN / vX.Y+N tag)" >&2
     return 1
   fi
 }
 
-# tag_slug <tag>: the tag as a file-name component. '+' becomes '-' (v1.0+45 -> v1.0-45); '.' is already safe.
-tag_slug() { echo "${1//+/-}"; }
+# release_tag <version> <channel> <build>: the tag name. Public: vX.Y.Z. Dev: vX.Y.Z-dev.N.
+release_tag() {
+  [[ $1 =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "error: version '$1' must be MAJOR.MINOR.PATCH (e.g. 1.1.0)" >&2; return 1; }
+  case $2 in
+    public) echo "v$1" ;;
+    dev) echo "v$1-dev.$3" ;;
+    *) echo "error: channel must be public or dev, not '$2'" >&2; return 1 ;;
+  esac
+}
+
+# tag_versions <tag>: prints "<marketing> <build>" for tags that carry a build (dev, legacy). Public vX.Y.Z has none: error.
+tag_versions() {
+  local v c b
+  read -r v c b < <(release_info "$1") || return 1
+  [ "$b" != - ] || { echo "error: tag '$1' carries no build number" >&2; return 1; }
+  echo "$v $b"
+}
+
+# highest_build <history.json>...: reads tag names on stdin; prints the highest build number seen across the tags
+# (v1.0+N legacy, vX.Y.Z-dev.N, sN) and every "buildVersion" in the history files (they record public builds,
+# whose tags carry no number). Prints 0 when there is none.
+highest_build() {
+  { sed -nE 's/^v[0-9.]+\+([0-9]+)$/\1/p; s/^v[0-9.]+-dev\.([0-9]+)$/\1/p'
+    [ $# -gt 0 ] && grep -ohE '"buildVersion": *"[0-9]+"' "$@" 2>/dev/null | grep -oE '[0-9]+'
+
+    echo 0; } | sort -n | tail -1
+}
+
+# next_build <root>: one more than the highest build in the local and origin tags and the two history files.
+next_build() {
+  local root=$1
+  { git -C "$root" tag --list 'v*'
+    git -C "$root" ls-remote --tags --refs origin 'v*' 2>/dev/null | sed 's|.*refs/tags/||'; } \
+    | highest_build "$root/sideload/versions.json" "$root/sideload/versions-public.json" \
+    | { read -r n; echo $((n + 1)); }
+}
+
+# ipa_name <app-file-name> <marketing> <build>: work/dist file name (Appwright-1.1.0-61.ipa).
+ipa_name() { echo "$1-$2-$3.ipa"; }
