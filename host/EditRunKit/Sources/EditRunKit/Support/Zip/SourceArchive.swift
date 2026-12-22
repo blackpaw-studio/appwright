@@ -77,11 +77,11 @@ public enum SourceArchiveError: Error, Equatable, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .symlink: "the project contains a symbolic link"
-        case .hardLink: "the project contains a hard-linked file"
-        case .notPlainFile: "the project contains a file that isn't a plain file"
-        case .tooLarge: "the project is too large to share (50 MB at most)"
-        case .unreadable: "a file in the project could not be read"
+        case .symlink: String(localized: "the project contains a symbolic link", bundle: .module)
+        case .hardLink: String(localized: "the project contains a hard-linked file", bundle: .module)
+        case .notPlainFile: String(localized: "the project contains a file that isn't a plain file", bundle: .module)
+        case .tooLarge: String(localized: "the project is too large to share (50 MB at most)", bundle: .module)
+        case .unreadable: String(localized: "a file in the project could not be read", bundle: .module)
         }
     }
 }

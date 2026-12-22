@@ -60,7 +60,7 @@ public struct ExportFlow: Equatable, Sendable {
         case dismissed(isCovered: Bool)
     }
 
-    public static let initialPhaseText = "Building…"
+    public static let initialPhaseText = String(localized: "Building…", bundle: .module)
 
     public private(set) var build: BuildInfo?
     public private(set) var freshness = ExportFreshness.checking

@@ -76,7 +76,7 @@ public enum PreviewSession {
         /// isn't invisible. With no preview running the failure is the pane's body instead.
         public var failureNotice: String? {
             guard guest != nil, case .buildFailed(let summary, _)? = problem else { return nil }
-            return "Build failed — \(summary)"
+            return String(localized: "Build failed — \(summary)", bundle: .module)
         }
     }
 

@@ -26,11 +26,14 @@ public struct AgentKeySetupState: Equatable {
 extension AgentKeySetupCopy {
     /// "This chat uses OpenAI. Add an OpenAI key, or start a new chat with another model."
     public static func pinnedMessage(_ provider: ModelProvider) -> String {
-        let ending = "or start a new chat with another model."
-        guard provider != .custom else { return "This chat uses a custom server. Set one up, \(ending)" }
+        guard provider != .custom else {
+            return String(localized: "This chat uses a custom server. Set one up, or start a new chat with another model.", bundle: .module)
+        }
         let name = provider.displayName
-        let article = "AEIOU".contains(name.prefix(1)) ? "an" : "a"
-        return "This chat uses \(name). Add \(article) \(name) key, \(ending)"
+        // English picks the article; each sentence is whole so a translation needs neither.
+        return "AEIOU".contains(name.prefix(1))
+            ? String(localized: "This chat uses \(name). Add an \(name) key, or start a new chat with another model.", bundle: .module)
+            : String(localized: "This chat uses \(name). Add a \(name) key, or start a new chat with another model.", bundle: .module)
     }
 }
 

@@ -15,9 +15,9 @@ public struct PreviewEditorState: Equatable, Sendable {
 
 /// The pane header's one line.
 public enum PreviewNotice {
-    public static let paused = "Paused"
-    public static let pausedOutOfDate = "Paused · out of date"
-    public static let agentWorking = "Paused while the agent works"
+    public static let paused = String(localized: "Paused", bundle: .module)
+    public static let pausedOutOfDate = String(localized: "Paused · out of date", bundle: .module)
+    public static let agentWorking = String(localized: "Paused while the agent works", bundle: .module)
 }
 
 extension PreviewSession.State {

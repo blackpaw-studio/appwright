@@ -48,16 +48,16 @@ public enum CertificateImportRejection: Error, Equatable, Sendable, LocalizedErr
 
     public var errorDescription: String? {
         let detail = switch self {
-        case .decode(let error): error.errorDescription ?? "The callback couldn't be read."
-        case .openP12: "Wrong password, or the file is damaged."
-        case .wrongPassword: "That password is wrong."
-        case .signerUnavailable: "Signing support couldn't load, so the certificate can't be checked. Reinstall Appwright and try again."
-        case .notP12: "That file isn't a .p12 certificate."
-        case .fileTooLarge: "That file is too large to be a signing certificate."
-        case .teamId: "The certificate has no team ID, so it can't sign apps."
-        case .saveFailed: "The certificate couldn't be saved to the Keychain."
+        case .decode(let error): error.errorDescription ?? String(localized: "The callback couldn't be read.", bundle: .module)
+        case .openP12: String(localized: "Wrong password, or the file is damaged.", bundle: .module)
+        case .wrongPassword: String(localized: "That password is wrong.", bundle: .module)
+        case .signerUnavailable: String(localized: "Signing support couldn't load, so the certificate can't be checked. Reinstall Appwright and try again.", bundle: .module)
+        case .notP12: String(localized: "That file isn't a .p12 certificate.", bundle: .module)
+        case .fileTooLarge: String(localized: "That file is too large to be a signing certificate.", bundle: .module)
+        case .teamId: String(localized: "The certificate has no team ID, so it can't sign apps.", bundle: .module)
+        case .saveFailed: String(localized: "The certificate couldn't be saved to the Keychain.", bundle: .module)
         }
-        return "\(detail) Your current certificate is unchanged."
+        return String(localized: "\(detail) Your current certificate is unchanged.", bundle: .module)
     }
 }
 

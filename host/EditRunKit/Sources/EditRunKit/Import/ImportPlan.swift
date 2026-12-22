@@ -77,10 +77,10 @@ public enum ImportError: Error, Equatable, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .noSwiftSources: "No Swift sources found."
-        case .unreadable(let path): "“\(path)” couldn't be read."
-        case .symlink(let path): "The import contains a symbolic link: “\(path)”."
-        case .writeFailed(let reason): "The project couldn't be written: \(reason)"
+        case .noSwiftSources: String(localized: "No Swift sources found.", bundle: .module)
+        case .unreadable(let path): String(localized: "“\(path)” couldn't be read.", bundle: .module)
+        case .symlink(let path): String(localized: "The import contains a symbolic link: “\(path)”.", bundle: .module)
+        case .writeFailed(let reason): String(localized: "The project couldn't be written: \(reason)", bundle: .module)
         }
     }
 }

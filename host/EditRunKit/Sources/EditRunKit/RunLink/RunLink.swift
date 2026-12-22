@@ -50,8 +50,8 @@ public struct RunLinkResolver {
 public enum RunLinkError: Error, Equatable, LocalizedError {
     case noSuchApp
 
-    public static let noSuchAppMessage = "That app no longer exists."
-    public static let needsBuildMessage = "Build this app first."
+    public static let noSuchAppMessage = String(localized: "That app no longer exists.", bundle: .module)
+    public static let needsBuildMessage = String(localized: "Build this app first.", bundle: .module)
 
     public var errorDescription: String? { Self.noSuchAppMessage }
 }

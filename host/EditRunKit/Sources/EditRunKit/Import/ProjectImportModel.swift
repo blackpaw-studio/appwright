@@ -156,7 +156,7 @@ public final class ProjectImportModel {
     }
 
     static func agentRunningRefusal(_ name: String) -> String {
-        "The agent is working on “\(name)”. Stop the agent first, or import as a copy."
+        String(localized: "The agent is working on “\(name)”. Stop the agent first, or import as a copy.", bundle: .module)
     }
 
     // MARK: Pipeline
@@ -186,7 +186,7 @@ public final class ProjectImportModel {
                 self.work = nil
                 self.commit(staged) { importer, staged in
                     guard case .created(let project) = try importer.commitNew(staged) else {
-                        throw ImportError.writeFailed("another project took the bundle ID")
+                        throw ImportError.writeFailed(String(localized: "another project took the bundle ID", bundle: .module))
                     }
                     return project
                 }

@@ -22,7 +22,7 @@ public final class GitHubTokenModel {
     public func save(_ draft: String) -> Bool {
         let token = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard GitHubAuth.isWellFormed(token) else {
-            errorMessage = "That isn't a GitHub token: tokens have no spaces or special characters."
+            errorMessage = String(localized: "That isn't a GitHub token: tokens have no spaces or special characters.", bundle: .module)
             return false
         }
         do {
@@ -54,7 +54,7 @@ public struct GitHubTokenBacking: KeyScreenBacking {
     public init(_ model: GitHubTokenModel) { self.model = model }
 
     public var hasKey: Bool { model.hasToken }
-    public var status: RowStatus? { hasKey ? RowStatus(text: "Saved") : nil }
+    public var status: RowStatus? { hasKey ? RowStatus(text: String(localized: "Saved", bundle: .module)) : nil }
     public var detail: String? { nil }
     public var errorMessage: String? { model.errorMessage }
 
@@ -67,9 +67,9 @@ public struct GitHubTokenBacking: KeyScreenBacking {
 extension KeyScreenSpec {
     /// The GitHub token screen. Not a `KeyScreenKind`: it isn't a model provider and isn't reached from the welcome flow.
     public static let gitHub = KeyScreenSpec(
-        title: "GitHub", fieldLabel: "GitHub personal access token",
+        title: "GitHub", fieldLabel: String(localized: "GitHub personal access token", bundle: .module),
         keysURL: URL(string: "https://github.com/settings/personal-access-tokens")!, supportsCheck: false,
         host: GitHubAuth.apiHost,
-        footer: "Optional, for private repos only. Sent only to \(GitHubAuth.apiHost); read-only Contents access is enough.",
-        removeMessage: "Private repos can't be imported until you add a token again.", noun: "token")
+        footer: String(localized: "Optional, for private repos only. Sent only to \(GitHubAuth.apiHost); read-only Contents access is enough.", bundle: .module),
+        removeMessage: String(localized: "Private repos can't be imported until you add a token again.", bundle: .module), noun: "token")
 }
