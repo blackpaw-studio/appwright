@@ -18,7 +18,7 @@ public enum SDKCatalog {
     /// automation adds entries (scripts/sdk-index/pins.py add), so keep each in this exact shape.
     public static let iphoneos: [Pin] = [
         Pin(sdkName: "iphoneos", sdkVersion: "27.3",
-            indexSHA256: "9698007164c9b79921151493bf21fe90e7742ca4c65347c357b18ce01dc5607a",
+            indexSHA256: "11e16481cca783c8f4aee114dc3d6cd9714cc0bf6f3b5f6f0b356e5a868ce8d3",
             resourceName: "iphoneos-27.3"),
         Pin(sdkName: "iphoneos", sdkVersion: "27.2",
             indexSHA256: "b59938632a31dd720f5e37b6eac6d8ebb7f46bb93c9f677e45baff52ba51b40d",
