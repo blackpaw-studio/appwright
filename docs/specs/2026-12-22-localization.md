@@ -11,7 +11,7 @@ No localization at all: no catalogs, no `knownRegions`, no `defaultLocalization`
 ## Scope
 1. **agentkit-swift (0.3.0):**
    - `defaultLocalization: "en"` in Package.swift.
-   - One `Localizable.xcstrings` each for AgentKit and AgentKitUI.
+   - One `Localizable.xcstrings` each for AgentKit, AgentKitUI and AgentActivityModel (the widget uses its `Phase.label`).
    - `bundle: .module` on every user-facing literal, and `String(localized:bundle:)` for code-built text (presentation, errors, activity/log summaries).
    - Plurals use catalog plural variations.
    - Tag 0.3.0; Appwright pins it exactly.
@@ -28,9 +28,9 @@ No localization at all: no catalogs, no `knownRegions`, no `defaultLocalization`
    - Reply on #19 inviting the zh-Hans PR once this ships (reply text approved separately).
 
 ## Acceptance
-- **Pseudo-localization pass:** run the sim screen sweep (`scripts/sim-*-screens.sh`) under Xcode's accented/double-length pseudolanguage (`-AppleLanguages` launch arg). No English-only text remains on any swept screen, except user data and the intentionally English items above.
+- **Pseudo-localization pass:** run the sim screen sweep (`scripts/sim-*-screens.sh`) under a generated `en-XA` pseudolanguage (every string wrapped in `⟦…⟧`, compiled from the catalogs and injected into the built app, launched with `-AppleLanguages "(en-XA)"`; Xcode's built-in pseudo flags garble plurals and can't prove coverage). No English-only text remains on any swept screen, except user data and the intentionally English items above.
 - **English output is unchanged:** the existing unit tests, E2E and screen sweep pass in English, and the screenshots match current main.
-- `swift test` in both repos still passes. If SwiftPM on macOS doesn't compile `.xcstrings` for tests, assertions fall back to English keys; no plural assertion is weakened.
+- `swift test` in both repos still passes; SwiftPM on macOS compiles `.xcstrings` (verified in planning), so plural assertions are exact.
 - **Lint:** a test or script that fails on a new `Text(someString)` / `.navigationTitle(someString)` with a non-localized `String` in UI files. It allowlists user-data sites, so regressions are caught.
 
 ## Out of scope
