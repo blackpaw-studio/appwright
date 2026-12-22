@@ -38,7 +38,7 @@ struct CheckpointsSheet: View {
             } message: {
                 Text("Saves the files, assets and packages as they are now.")
             }
-            .confirmationDialog(restoreTitle, isPresented: Binding(get: { pendingRestore != nil }, set: { if !$0 { pendingRestore = nil } }),
+            .confirmationDialog(restoreTitle, isPresented: Binding(get: { pendingRestore != nil }, set: { if !$0 { pendingRestore = nil } }), // l10n: restoreTitle
                                 titleVisibility: .visible, presenting: pendingRestore) { checkpoint in
                 Button("Restore") { if session.restore(checkpoint) { reload() } }
             } message: { _ in
@@ -49,7 +49,7 @@ struct CheckpointsSheet: View {
         .onChange(of: isLocked) { _, locked in if !locked { reload() } }
     }
 
-    private var restoreTitle: String { pendingRestore.map { "Restore “\($0.title)”?" } ?? "Restore?" }
+    private var restoreTitle: String { pendingRestore.map { String(localized: "Restore “\($0.title)”?") } ?? String(localized: "Restore?") }
 
     private func reload() {
         checkpoints = session.checkpoints()
@@ -77,7 +77,7 @@ struct CheckpointsSheet: View {
                                    description: Text("One is saved before every agent request. Save your own with the + button."))
         } else {
             List {
-                if let error = session.model.lastError { Text(error).font(.footnote).foregroundStyle(.red) }
+                if let error = session.model.lastError { Text(error).font(.footnote).foregroundStyle(.red) } // l10n: AgentChatModel.lastError
                 ForEach(checkpoints) { checkpoint in row(checkpoint) }
             }
             .listStyle(.insetGrouped)
@@ -92,8 +92,8 @@ struct CheckpointsSheet: View {
                     .frame(width: 24)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(checkpoint.title).foregroundStyle(.primary)
-                    Text(detail(checkpoint)).font(.footnote).foregroundStyle(.secondary)
+                    Text(checkpoint.title).foregroundStyle(.primary) // l10n: Checkpoint.title
+                    Text(detail(checkpoint)).font(.footnote).foregroundStyle(.secondary) // l10n: detail(_:)
                 }
                 Spacer(minLength: 0)
             }
@@ -114,7 +114,7 @@ struct CheckpointsSheet: View {
         let when = checkpoint.meta.date.formatted(date: .abbreviated, time: .shortened)
         let kind = Self.kindName(checkpoint.meta.kind)
         guard let count = differing[checkpoint.id] else { return "\(kind) · \(when)" }
-        let files = count == 0 ? "same as now" : count == 1 ? "1 file differs" : "\(count) files differ"
+        let files = count == 0 ? String(localized: "same as now") : String(localized: "\(count) files differ")
         return "\(kind) · \(when) · \(files)"
     }
 
@@ -128,9 +128,9 @@ struct CheckpointsSheet: View {
 
     private static func kindName(_ kind: CheckpointKind) -> String {
         switch kind {
-        case .agent: "Before agent request"
-        case .manual: "Saved"
-        case .beforeRestore: "Before restore"
+        case .agent: String(localized: "Before agent request")
+        case .manual: String(localized: "Saved")
+        case .beforeRestore: String(localized: "Before restore")
         }
     }
 }
