@@ -10,7 +10,7 @@ SHOTS="$ROOT/work/dist/screens"
 mkdir -p "$SHOTS"
 for pair in before:agent-chat-empty after:agent-ask-arrives; do
   xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
-  xcrun simctl launch "$UDID" "$BUNDLE" -ui-demo "${pair#*:}" >/dev/null
+  xcrun simctl launch "$UDID" "$BUNDLE" -ui-demo "${pair#*:}" ${EXTRA_LAUNCH_ARGS:-} >/dev/null
   sleep 5
   xcrun simctl io "$UDID" screenshot "$SHOTS/agent-ask-expands-${pair%%:*}.png" >/dev/null 2>&1
 done

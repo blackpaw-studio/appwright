@@ -35,7 +35,7 @@ if [ ${#SHEETS[@]} -gt 0 ]; then
       set -- $look
       xcrun simctl ui "$UDID" appearance "$1" >/dev/null; xcrun simctl ui "$UDID" content_size "$2" >/dev/null
       xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
-      xcrun simctl launch "$UDID" "$BUNDLE" -ui-demo editor -missing-sdk-project "$(sheet_version "$scene")" >/dev/null
+      xcrun simctl launch "$UDID" "$BUNDLE" -ui-demo editor -missing-sdk-project "$(sheet_version "$scene")" ${EXTRA_LAUNCH_ARGS:-} >/dev/null
       sleep "${SETTLE:-8}"
       xcrun simctl io "$UDID" screenshot "$SHOTS/settings-$scene-$3.png" >/dev/null 2>&1
       echo "settings-$scene-$3.png"
@@ -51,7 +51,7 @@ if [ "$NOTICE" = 1 ]; then
     set -- $look
     xcrun simctl ui "$UDID" appearance "$1" >/dev/null; xcrun simctl ui "$UDID" content_size "$2" >/dev/null
     xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
-    xcrun simctl launch "$UDID" "$BUNDLE" -ui-demo editor -sdk-missing >/dev/null
+    xcrun simctl launch "$UDID" "$BUNDLE" -ui-demo editor -sdk-missing ${EXTRA_LAUNCH_ARGS:-} >/dev/null
     sleep "${SETTLE:-8}"
     xcrun simctl io "$UDID" screenshot "$SHOTS/settings-sdk-project-notice-$3.png" >/dev/null 2>&1
     echo "settings-sdk-project-notice-$3.png"

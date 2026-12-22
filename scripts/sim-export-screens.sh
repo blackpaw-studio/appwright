@@ -25,7 +25,7 @@ shot() {  # shot <scene> <name> <appearance> <content size>
   xcrun simctl ui "$UDID" appearance "$3" >/dev/null
   xcrun simctl ui "$UDID" content_size "$4" >/dev/null
   xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
-  xcrun simctl launch "$UDID" "$BUNDLE" -ui-demo "$1" >/dev/null
+  xcrun simctl launch "$UDID" "$BUNDLE" -ui-demo "$1" ${EXTRA_LAUNCH_ARGS:-} >/dev/null
   sleep "$SETTLE"
   xcrun simctl io "$UDID" screenshot "$SHOTS/export-$2.png" >/dev/null 2>&1
   echo "export-$2.png"

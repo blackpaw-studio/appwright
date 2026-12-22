@@ -25,7 +25,7 @@ for look in "light large light" "dark large dark" "light accessibility-extra-ext
   set -- $look
   xcrun simctl ui "$UDID" appearance "$1" >/dev/null; xcrun simctl ui "$UDID" content_size "$2" >/dev/null
   xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
-  xcrun simctl launch "$UDID" "$BUNDLE" -ui-demo agent-chat-background-off >/dev/null
+  xcrun simctl launch "$UDID" "$BUNDLE" -ui-demo agent-chat-background-off ${EXTRA_LAUNCH_ARGS:-} >/dev/null
   sleep "$SETTLE"
   xcrun simctl io "$UDID" screenshot "$SHOTS/background-note-$3.png" >/dev/null 2>&1
   echo "background-note-$3.png"

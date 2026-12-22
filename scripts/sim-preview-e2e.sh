@@ -120,14 +120,14 @@ run_host() {
   if [ "$mode" = screens ]; then mkdir -p "$(dirname "$crashed")"; : > "$crashed"; fi
   xcrun simctl terminate "$UDID" "$HOST_BUNDLE" >/dev/null 2>&1 || true
   local pid
-  pid=$(xcrun simctl launch "$UDID" "$HOST_BUNDLE" -preview-e2e "$mode" "$@" | awk '{print $NF}')
+  pid=$(xcrun simctl launch "$UDID" "$HOST_BUNDLE" -preview-e2e "$mode" "$@" ${EXTRA_LAUNCH_ARGS:-} | awk '{print $NF}')
   for _ in $(seq "$MAX_POLLS"); do
     if [ -f "$results/DONE" ]; then cp "$results/$mode.json" "$OUT/${mode%-resume}$suffix.json"; return 0; fi
     if [ "$mode" = session ] && [ -f "$results/KILLED" ] && ! kill -0 "$pid" 2>/dev/null; then
       # The host left its crash marker, its results so far and what it had typed: carry on in the next launch.
       [ -f "$data/Library/Application Support/Previews/build-in-progress" ] || { echo "FAIL: the host died without its crash marker" >&2; return 1; }
       mode=session-resume
-      pid=$(xcrun simctl launch "$UDID" "$HOST_BUNDLE" -preview-e2e "$mode" "$@" | awk '{print $NF}')
+      pid=$(xcrun simctl launch "$UDID" "$HOST_BUNDLE" -preview-e2e "$mode" "$@" ${EXTRA_LAUNCH_ARGS:-} | awk '{print $NF}')
     fi
     if ! kill -0 "$pid" 2>/dev/null && [ ! -f "$results/DONE" ]; then echo "the host process died" >&2; break; fi
     react

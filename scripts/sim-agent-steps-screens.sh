@@ -24,7 +24,7 @@ shoot() {  # shoot <scene> <appearance> <content size> <file name>
   xcrun simctl ui "$UDID" appearance "$2" >/dev/null
   xcrun simctl ui "$UDID" content_size "$3" >/dev/null
   xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
-  xcrun simctl launch "$UDID" "$BUNDLE" -ui-demo "$1" ${SCROLL_Y:+-ui-demo-scroll-y "$SCROLL_Y"} >/dev/null
+  xcrun simctl launch "$UDID" "$BUNDLE" -ui-demo "$1" ${SCROLL_Y:+-ui-demo-scroll-y "$SCROLL_Y"} ${EXTRA_LAUNCH_ARGS:-} >/dev/null
   sleep $SETTLE_SECONDS
   xcrun simctl io "$UDID" screenshot "$SHOTS/$4.png" >/dev/null 2>&1
   echo "$4.png"
