@@ -21,7 +21,7 @@ No localization at all: no catalogs, no `knownRegions`, no `defaultLocalization`
    - Convert the String-variable and code-literal sites to `LocalizedStringResource`/`String(localized:)`. User data (project names, file names, guest notification text) stays verbatim.
    - Error `errorDescription`s, notifications, App Intent titles, and hand-built plurals become catalog plurals.
    - Add `InfoPlist.xcstrings` for usage strings (app + LiveProcess).
-3. **Never localized** (model- or code-facing): agent prompts and tool descriptions/results (AgentPrompt, AgentTools, EvalPrompts, BuildFeedback, FileHistoryCompactor, AppleDocsLookup), generated templates, log identifiers, internal codes. A shared helper used by both UI and model paths gets split, not localized.
+3. **Never localized** (model- or code-facing): agent prompts and tool descriptions/results (AgentPrompt, AgentTools, EvalPrompts, BuildFeedback, FileHistoryCompactor, AppleDocsLookup), generated templates, log identifiers, internal codes, and the hidden developer screens (Agent Eval, Lab, Diagnostics, background spike, framework probe; Evan, 2026-12-22). A shared helper used by both UI and model paths gets split, not localized.
 4. **Contributor path:**
    - `docs/translating.md`: how to add a language in Xcode's catalog editor, what not to translate (placeholders, product names), and how to check it with a launch arg.
    - Translations for AgentKit-sourced strings go to agentkit-swift.
