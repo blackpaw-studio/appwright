@@ -146,7 +146,7 @@ struct BuildSettingsView: View {
     private var concurrencySection: some View {
         Section {
             Picker("Strict concurrency", selection: binding(.strictConcurrency, value: { $0.effectiveConcurrency.rawValue })) {
-                ForEach(StrictConcurrency.allCases, id: \.self) { Text($0.title).tag($0.rawValue) } // l10n: LocalizedStringKey
+                ForEach(StrictConcurrency.allCases, id: \.self) { Text(verbatim: $0.title).tag($0.rawValue) }
             }
             .disabled(settings.swiftMode == .six)
         } footer: {
@@ -158,7 +158,7 @@ struct BuildSettingsView: View {
     private var optimizationSection: some View {
         Section {
             Picker("Optimization", selection: binding(.optimization, value: { $0.optimization.rawValue })) {
-                ForEach(Optimization.allCases, id: \.self) { Text($0.title).tag($0.rawValue) } // l10n: LocalizedStringKey
+                ForEach(Optimization.allCases, id: \.self) { Text(verbatim: $0.title).tag($0.rawValue) }
             }
         } footer: {
             Text("Release runs faster but builds slower and is harder to debug.")
@@ -244,8 +244,9 @@ struct BuildSettingsView: View {
     }
 }
 
+/// Xcode's own setting values, so they read the same in every language.
 private extension StrictConcurrency {
-    var title: LocalizedStringKey {
+    var title: String {
         switch self {
         case .minimal: "Minimal"
         case .targeted: "Targeted"
@@ -255,7 +256,7 @@ private extension StrictConcurrency {
 }
 
 private extension Optimization {
-    var title: LocalizedStringKey {
+    var title: String {
         switch self {
         case .debug: "Debug"
         case .release: "Release"

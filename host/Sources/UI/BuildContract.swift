@@ -81,8 +81,6 @@ struct BuildReport: Equatable, Sendable {
         if let failureMessage { return failureMessage }
         return errorCount > 0 ? String(localized: "\(errorCount) errors") : String(localized: "Failed")
     }
-
-    static func count(_ n: Int, _ noun: String) -> String { "\(n) \(noun)\(n == 1 ? "" : "s")" }
 }
 
 /// The build pipeline as the editor UI sees it. `ProjectBuildModel` (the real pipeline) conforms
