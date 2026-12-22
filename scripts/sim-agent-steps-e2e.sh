@@ -31,7 +31,7 @@ import json, sys
 print(" | ".join(e.get("AXLabel") or "" for e in json.load(sys.stdin) if e.get("type") == "StaticText"))' 2>/dev/null || true)
   [ -n "$stray" ] && echo "agent steps e2e: warning: a system alert is up on the simulator ($stray); reboot it if the alert check fails"
 fi
-xcrun simctl launch "$UDID" "$BUNDLE" -agent-steps-e2e >/dev/null
+xcrun simctl launch "$UDID" "$BUNDLE" -agent-steps-e2e ${EXTRA_LAUNCH_ARGS:-} >/dev/null
 
 for _ in $(seq $MAX_POLLS); do
   [ -f "$e2e/shot-driving" ] || [ -f "$e2e/DONE" ] && break

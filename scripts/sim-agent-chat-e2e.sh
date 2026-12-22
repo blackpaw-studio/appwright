@@ -51,7 +51,7 @@ provider_pass() {
   out="$ROOT/work/dist/sim-runs/agent-chat-provider-e2e"
   xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
   rm -rf "$dir"
-  xcrun simctl launch "$UDID" "$BUNDLE" -agent-chat-e2e -provider "$provider" >/dev/null
+  xcrun simctl launch "$UDID" "$BUNDLE" -agent-chat-e2e -provider "$provider" ${EXTRA_LAUNCH_ARGS:-} >/dev/null
   for _ in $(seq $MAX_POLLS); do
     [ -f "$dir/DONE" ] && break
     sleep $POLL_SECONDS
@@ -83,7 +83,7 @@ data=$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)
 e2e="$data/Documents/agent-chat-e2e"
 xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
 rm -rf "$e2e"
-xcrun simctl launch "$UDID" "$BUNDLE" -agent-chat-e2e >/dev/null
+xcrun simctl launch "$UDID" "$BUNDLE" -agent-chat-e2e ${EXTRA_LAUNCH_ARGS:-} >/dev/null
 
 # Phase 1 parks on ASKING; kill the app there, then relaunch to resume the pending ask.
 for _ in $(seq $MAX_POLLS); do
@@ -92,7 +92,7 @@ for _ in $(seq $MAX_POLLS); do
 done
 if [ -f "$e2e/ASKING" ]; then
   xcrun simctl terminate "$UDID" "$BUNDLE"
-  xcrun simctl launch "$UDID" "$BUNDLE" -agent-chat-e2e -agent-chat-e2e-resume >/dev/null
+  xcrun simctl launch "$UDID" "$BUNDLE" -agent-chat-e2e -agent-chat-e2e-resume ${EXTRA_LAUNCH_ARGS:-} >/dev/null
 fi
 
 for _ in $(seq $MAX_POLLS); do
@@ -126,7 +126,7 @@ BG_OUT="$ROOT/work/dist/sim-runs/agent-chat-e2e-background"
 bg="$data/Documents/agent-chat-e2e-background"
 xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
 rm -rf "$bg"
-xcrun simctl launch "$UDID" "$BUNDLE" -agent-chat-e2e-background >/dev/null
+xcrun simctl launch "$UDID" "$BUNDLE" -agent-chat-e2e-background ${EXTRA_LAUNCH_ARGS:-} >/dev/null
 for _ in $(seq $MAX_POLLS); do
   [ -f "$bg/DONE" ] && break
   sleep $POLL_SECONDS
@@ -158,14 +158,14 @@ HIST_OUT="$ROOT/work/dist/sim-runs/agent-chat-history-e2e"
 hist="$data/Documents/agent-chat-history-e2e"
 xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
 rm -rf "$hist"
-xcrun simctl launch "$UDID" "$BUNDLE" -agent-chat-history-e2e >/dev/null
+xcrun simctl launch "$UDID" "$BUNDLE" -agent-chat-history-e2e ${EXTRA_LAUNCH_ARGS:-} >/dev/null
 for _ in $(seq $MAX_POLLS); do
   [ -f "$hist/PARKED" ] || [ -f "$hist/DONE" ] && break
   sleep $POLL_SECONDS
 done
 if [ -f "$hist/PARKED" ]; then
   xcrun simctl terminate "$UDID" "$BUNDLE"
-  xcrun simctl launch "$UDID" "$BUNDLE" -agent-chat-history-e2e -agent-chat-history-e2e-resume >/dev/null
+  xcrun simctl launch "$UDID" "$BUNDLE" -agent-chat-history-e2e -agent-chat-history-e2e-resume ${EXTRA_LAUNCH_ARGS:-} >/dev/null
 fi
 for _ in $(seq $MAX_POLLS); do
   [ -f "$hist/DONE" ] && break
@@ -194,14 +194,14 @@ RETRY_OUT="$ROOT/work/dist/sim-runs/agent-chat-retry-e2e"
 retry="$data/Documents/agent-chat-retry-e2e"
 xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
 rm -rf "$retry"
-xcrun simctl launch "$UDID" "$BUNDLE" -agent-chat-retry-e2e >/dev/null
+xcrun simctl launch "$UDID" "$BUNDLE" -agent-chat-retry-e2e ${EXTRA_LAUNCH_ARGS:-} >/dev/null
 for _ in $(seq $MAX_POLLS); do
   [ -f "$retry/PARKED" ] || [ -f "$retry/DONE" ] && break
   sleep $POLL_SECONDS
 done
 if [ -f "$retry/PARKED" ]; then
   xcrun simctl terminate "$UDID" "$BUNDLE"
-  xcrun simctl launch "$UDID" "$BUNDLE" -agent-chat-retry-e2e -agent-chat-retry-e2e-resume >/dev/null
+  xcrun simctl launch "$UDID" "$BUNDLE" -agent-chat-retry-e2e -agent-chat-retry-e2e-resume ${EXTRA_LAUNCH_ARGS:-} >/dev/null
 fi
 for _ in $(seq $MAX_POLLS); do
   [ -f "$retry/DONE" ] && break
@@ -229,7 +229,7 @@ ANS_OUT="$ROOT/work/dist/sim-runs/agent-chat-answer-e2e"
 ans="$data/Documents/agent-chat-answer-e2e"
 xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
 rm -rf "$ans"
-xcrun simctl launch "$UDID" "$BUNDLE" -agent-chat-answer-e2e >/dev/null
+xcrun simctl launch "$UDID" "$BUNDLE" -agent-chat-answer-e2e ${EXTRA_LAUNCH_ARGS:-} >/dev/null
 for _ in $(seq $MAX_POLLS); do
   [ -f "$ans/DONE" ] && break
   sleep $POLL_SECONDS
@@ -255,7 +255,7 @@ REVIEW_OUT="$ROOT/work/dist/sim-runs/agent-chat-review-e2e"
 review="$data/Documents/agent-chat-review-e2e"
 xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
 rm -rf "$review"
-xcrun simctl launch "$UDID" "$BUNDLE" -agent-chat-review-e2e >/dev/null
+xcrun simctl launch "$UDID" "$BUNDLE" -agent-chat-review-e2e ${EXTRA_LAUNCH_ARGS:-} >/dev/null
 for _ in $(seq $MAX_POLLS); do
   [ -f "$review/DONE" ] && break
   sleep $POLL_SECONDS
