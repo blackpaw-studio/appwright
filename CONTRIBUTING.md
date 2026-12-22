@@ -4,7 +4,7 @@ You don't need to build the Swift and LLVM toolchain to work on the app. It is p
 
 ## Prerequisites
 
-- A Mac with **Xcode 27.2 (build 27B52)**, selected with `sudo xcode-select -s /Applications/Xcode.app`. Check with `xcodebuild -version`. For simulator builds, also install the iOS Simulator runtime.
+- An Apple silicon Mac with **Xcode 27.2 (build 27B52)**, selected with `sudo xcode-select -s /Applications/Xcode.app`. Check with `xcodebuild -version`. For simulator builds, also install the iOS Simulator runtime.
 - `brew install zstd xcodegen`, plus Python 3, git and curl.
 - Network access to GitHub. Xcode also resolves the Swift packages from there.
 
@@ -24,12 +24,12 @@ With another Xcode build, `--any-xcode` lets you try, but the later steps assume
 
 ## Build
 
-For the simulator:
+For the simulator (the prebuilt compiler is arm64 only, hence `ARCHS=arm64`):
 
 ```sh
 cd host && xcodegen generate
 xcodebuild -project OnDeviceSwift.xcodeproj -scheme OnDeviceSwift -sdk iphonesimulator \
-  -destination 'generic/platform=iOS Simulator' -derivedDataPath ../work/build/dd build
+  -destination 'generic/platform=iOS Simulator' -derivedDataPath ../work/build/dd ARCHS=arm64 build
 ```
 
 Or open the generated `host/OnDeviceSwift.xcodeproj` and run the `OnDeviceSwift` scheme.

@@ -215,7 +215,7 @@ next_commands() {
     cat <<'EOF_SIM'
   # simulator build
   (cd host && xcodegen generate && xcodebuild -project OnDeviceSwift.xcodeproj -scheme OnDeviceSwift \
-    -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ../work/build/dd build)
+    -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ../work/build/dd ARCHS=arm64 build)
 EOF_SIM
   fi
   if has_word "$WANT" ios; then
