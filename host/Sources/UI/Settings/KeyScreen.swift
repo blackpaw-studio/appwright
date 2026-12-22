@@ -20,44 +20,51 @@ struct KeyScreen: View {
                        isBusy: isWorking || backing.status?.isBusy == true, noun: spec.noun)
     }
 
+    // Whole sentences for the two secrets the screens ask for: "key", or "token" for GitHub.
+    private var isToken: Bool { spec.noun == "token" }
+    private var getTitle: LocalizedStringKey { isToken ? "Get a Token" : "Get a Key" }
+    private var removeTitle: LocalizedStringKey { isToken ? "Remove Token" : "Remove Key" }
+
     var body: some View {
         Form {
             keySection
             Section {
-                Link(destination: spec.keysURL) { Label("Get a \(spec.titleNoun)", systemImage: "arrow.up.right.square") }
+                Link(destination: spec.keysURL) {
+                    Label(getTitle, systemImage: "arrow.up.right.square") // l10n: LocalizedStringKey
+                }
             } footer: {
-                Text(spec.footer)
+                Text(spec.footer) // l10n: KeyScreenSpec
             }
         }
         .settingsAccessibilityLayout()
-        .navigationTitle(spec.title)
+        .navigationTitle(spec.title) // l10n: KeyScreenSpec
         .navigationBarTitleDisplayMode(.inline)
         .task { maskedKey = backing.maskedKey() }
         .onChange(of: backing.hasKey) { maskedKey = backing.maskedKey() }
-        .confirmationDialog("Remove \(spec.titleNoun)", isPresented: $isConfirmingRemove, titleVisibility: .visible) {
-            Button("Remove \(spec.titleNoun)", role: .destructive) { Task { await backing.remove() } }
+        .confirmationDialog(removeTitle, isPresented: $isConfirmingRemove, titleVisibility: .visible) { // l10n: LocalizedStringKey
+            Button(removeTitle, role: .destructive) { Task { await backing.remove() } } // l10n: LocalizedStringKey
         } message: {
-            Text(spec.removeMessage)
+            Text(spec.removeMessage) // l10n: KeyScreenSpec
         }
     }
 
     private var keySection: some View {
         Section {
             if backing.hasKey { savedKeyRow }
-            SecureField(spec.fieldLabel, text: $draft, prompt: Text(rules.prompt))
+            SecureField(spec.fieldLabel, text: $draft, prompt: Text(rules.prompt)) // l10n: KeyScreenSpec and KeyScreenRules
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .submitLabel(.done)
                 .onSubmit(save)
             if let message = backing.errorMessage {
-                Text(message).font(.footnote).foregroundStyle(.secondary)
+                Text(message).font(.footnote).foregroundStyle(.secondary) // l10n: KeyScreenBacking
             }
             Button("Save", action: save).disabled(!rules.canSave)
             if rules.showsCheck {
                 Button("Check Key") { Task { await run { await backing.check() } } }.disabled(!rules.canCheck)
             }
             if rules.showsRemove {
-                Button("Remove \(spec.titleNoun)", role: .destructive) { isConfirmingRemove = true }
+                Button(removeTitle, role: .destructive) { isConfirmingRemove = true } // l10n: LocalizedStringKey
             }
         }
     }
@@ -68,10 +75,10 @@ struct KeyScreen: View {
             LabeledContent {
                 if let status = backing.status { RowStatusView(status: status) }
             } label: {
-                Text(maskedKey ?? "••••").monospaced()
+                Text(verbatim: maskedKey ?? "••••").monospaced()
             }
             if let detail = backing.detail {
-                Text(detail).font(.caption).foregroundStyle(.secondary)
+                Text(detail).font(.caption).foregroundStyle(.secondary) // l10n: KeyScreenBacking
             }
         }
         .accessibilityElement(children: .combine)

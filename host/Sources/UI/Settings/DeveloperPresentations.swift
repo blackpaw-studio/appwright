@@ -18,9 +18,9 @@ final class DeveloperPresentations {
         do {
             runsArchive = SharedRunsArchive(url: try RunsExporter.live(documents: documents).makeArchive())
         } catch RunsExporter.ExportError.noRuns {
-            exportMessage = "No runs have been recorded yet."
+            exportMessage = String(localized: "No runs have been recorded yet.")
         } catch {
-            exportMessage = "Export failed: \(error.localizedDescription)"
+            exportMessage = String(localized: "Export failed: \(error.localizedDescription)")
         }
     }
 
@@ -51,7 +51,7 @@ private struct DeveloperPresentationsModifier: ViewModifier {
             .alert("Nothing to Share", isPresented: isShowingExportMessage) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text(presentations.exportMessage ?? "")
+                Text(presentations.exportMessage ?? "") // l10n: String
             }
     }
 

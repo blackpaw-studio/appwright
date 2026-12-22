@@ -52,12 +52,12 @@ struct ProjectImportPresentation: ViewModifier {
                 Button("Import as Copy") { model.importAsCopy() }
                 Button("Cancel", role: .cancel) { model.cancel() }
             } message: { choice in
-                Text(choice.refusal?.message ?? "“\(choice.existing.name)” has the same app ID. Replace keeps its chats, and its “Before import” checkpoint can undo it.")
+                Text(choice.refusal?.message ?? String(localized: "“\(choice.existing.name)” has the same app ID. Replace keeps its chats, and its “Before import” checkpoint can undo it.")) // l10n: ReplaceRefusal
             }
             .alert("Couldn't Import", isPresented: isShowing($failure)) {
                 Button("OK", role: .cancel) { model.dismiss() }
             } message: {
-                Text(failure ?? "")
+                Text(failure ?? "") // l10n: ProjectImportModel
             }
             .sheet(item: $finished, onDismiss: reportDidClose) { finished in
                 ImportReportSheet(finished: finished) { self.finished = nil }
@@ -130,7 +130,7 @@ private struct ImportProgressBar: View {
     var body: some View {
         HStack(spacing: 12) {
             ProgressView()
-            Text(ImportProgressText.text(for: model.phase)).frame(maxWidth: .infinity, alignment: .leading)
+            Text(ImportProgressText.text(for: model.phase)).frame(maxWidth: .infinity, alignment: .leading) // l10n: ImportProgressText
             Button("Cancel", action: model.cancel)
         }
         .padding(.horizontal, 16)

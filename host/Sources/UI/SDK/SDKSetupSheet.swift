@@ -54,10 +54,10 @@ extension SDKLibrary {
         switch installed.count {
         // With nothing installed, building is off: that is a warning here, though a single uninstalled version isn't.
         case 0:
-            if case .missing? = defaultEntry?.model.phase { return RowStatus(text: "Not installed", tone: .warning, symbol: "exclamationmark.triangle.fill") }
-            return defaultEntry?.model.rowStatus ?? RowStatus(text: "Not installed", tone: .warning, symbol: "exclamationmark.triangle.fill")
+            if case .missing? = defaultEntry?.model.phase { return RowStatus(text: String(localized: "Not installed"), tone: .warning, symbol: "exclamationmark.triangle.fill") }
+            return defaultEntry?.model.rowStatus ?? RowStatus(text: String(localized: "Not installed"), tone: .warning, symbol: "exclamationmark.triangle.fill")
         case 1: return RowStatus(text: "iOS \(installed[0])")
-        default: return RowStatus(text: "\(installed.count) installed")
+        default: return RowStatus(text: String(localized: "\(installed.count) installed"))
         }
     }
 }
@@ -67,13 +67,14 @@ extension SDKSetupModel {
     var rowStatus: RowStatus {
         switch phase {
         // A version that is simply not installed is available to download, not a problem.
-        case .missing: RowStatus(text: "Not installed", symbol: "arrow.down.circle")
-        case .outdated: RowStatus(text: "Update needed", tone: .warning, symbol: "exclamationmark.triangle.fill")
+        case .missing: RowStatus(text: String(localized: "Not installed"), symbol: "arrow.down.circle")
+        case .outdated: RowStatus(text: String(localized: "Update needed"), tone: .warning, symbol: "exclamationmark.triangle.fill")
         case let .downloading(completed, total, isPaused):
-            isPaused ? RowStatus(text: "Paused") : RowStatus(text: total > 0 ? "\(completed * 100 / total)%" : "Downloading", isBusy: true)
-        case .importing: RowStatus(text: "Importing", isBusy: true)
-        case .failed: RowStatus(text: "Needs attention", tone: .warning, symbol: "exclamationmark.triangle.fill")
-        case .installed(let version, _): RowStatus(text: version.map { "iOS \($0)" } ?? "Included")
+            isPaused ? RowStatus(text: String(localized: "Paused"))
+                     : RowStatus(text: total > 0 ? String(localized: "\(completed * 100 / total)%") : String(localized: "Downloading"), isBusy: true)
+        case .importing: RowStatus(text: String(localized: "Importing"), isBusy: true)
+        case .failed: RowStatus(text: String(localized: "Needs attention"), tone: .warning, symbol: "exclamationmark.triangle.fill")
+        case .installed(let version, _): RowStatus(text: version.map { "iOS \($0)" } ?? String(localized: "Included"))
         }
     }
 }

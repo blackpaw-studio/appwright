@@ -21,7 +21,7 @@ struct DeveloperView: View {
                 NavigationLink { BackgroundSpikeView(env: env) } label: { Label("Background Spike", systemImage: "moon.zzz") }
                 NavigationLink { FrameworkProbeView(env: env) } label: { Label("Framework Probe", systemImage: "shippingbox") }
             } footer: {
-                Text(footer)
+                Text(footer) // l10n: String
             }
             if !env.developerTools.isAlwaysVisible {
                 Section {
@@ -44,7 +44,8 @@ struct DeveloperView: View {
     }
 
     private var footer: String {
-        let eval = env.agentSettings.hasKey ? "" : " Run Eval needs an API key."
-        return "Share All Runs exports the agent's run logs for a bug report. The eval spends API credits.\(eval)"
+        env.agentSettings.hasKey
+            ? String(localized: "Share All Runs exports the agent's run logs for a bug report. The eval spends API credits.")
+            : String(localized: "Share All Runs exports the agent's run logs for a bug report. The eval spends API credits. Run Eval needs an API key.")
     }
 }

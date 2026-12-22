@@ -101,7 +101,8 @@ struct SettingsRootView: View {
             Section {
                 NavigationLink(value: SettingsDestination.gitHub) {
                     SettingsRow(icon: .gitHub, title: "GitHub",
-                                status: RowStatus(text: developer.gitHubToken.hasToken ? "Token Saved" : "Not Set"))
+                                status: RowStatus(text: developer.gitHubToken.hasToken ? String(localized: "Token Saved")
+                                                                      : String(localized: "Not Set")))
                 }
             } header: {
                 Text("Import")
@@ -151,6 +152,6 @@ struct SettingsRootView: View {
     private func tapVersion() {
         guard let gate = developer?.developerTools, gate.registerVersionTap() else { return }
         unlocks += 1
-        AccessibilityNotification.Announcement("Developer tools are on").post()
+        AccessibilityNotification.Announcement(String(localized: "Developer tools are on")).post()
     }
 }
