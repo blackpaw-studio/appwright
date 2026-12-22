@@ -79,7 +79,7 @@ struct CustomServerView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Server address")
                 // Wraps rather than truncating, so a long URL stays readable at large text sizes.
-                TextField("Server address", text: binding(\.url, .url), prompt: Text("http://192.168.1.20:11434/v1"), axis: .vertical)
+                TextField("Server address", text: binding(\.url, .url), prompt: Text(verbatim: "http://192.168.1.20:11434/v1"), axis: .vertical)
                     .keyboardType(.URL)
                     .textContentType(.URL)
                     .textInputAutocapitalization(.never)
@@ -137,7 +137,7 @@ struct CustomServerView: View {
                     ForEach(listedModels, id: \.self) { Text(verbatim: $0).tag($0) }
                 }
             } else {
-                TextField("Model ID", text: binding(\.modelID, .modelID), prompt: Text("llama3.1:8b"))
+                TextField("Model ID", text: binding(\.modelID, .modelID), prompt: Text(verbatim: "llama3.1:8b"))
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
             }
