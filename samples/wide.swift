@@ -8,10 +8,12 @@ import CoreBluetooth
 import GameKit
 import HealthKit
 import PDFKit
+import SQLite3
 import StoreKit
 import SwiftUI
 import UIKit
 import WidgetKit
+import zlib
 
 struct GreetIntent: AppIntent {
     static let title: LocalizedStringResource = "Greet"
@@ -37,6 +39,10 @@ func emptyDocument() -> PDFDocument { PDFDocument() }
 func storeProducts(_ ids: [String]) async throws -> [Product] { try await Product.products(for: ids) }
 func activitiesEnabled() -> Bool { ActivityAuthorizationInfo().areActivitiesEnabled }
 func reloadWidgets() { WidgetCenter.shared.reloadAllTimelines() }
+
+// Autolinked C libraries (issue #16): the modulemaps say `link "z"` / `link "sqlite3"`, so these need their .tbd stubs.
+func checksum(_ bytes: [UInt8]) -> UInt { bytes.withUnsafeBufferPointer { crc32(0, $0.baseAddress, uInt($0.count)) } }
+func sqliteVersion() -> Int32 { sqlite3_libversion_number() }
 
 @main
 struct WideApp: App {
