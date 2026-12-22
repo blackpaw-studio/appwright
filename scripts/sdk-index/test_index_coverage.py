@@ -52,6 +52,19 @@ WIDE = {
 }
 
 
+# Issue #16: a modulemap's `link "X"` makes the object autolink -lX, so an index with the modulemap needs usr/lib/libX.tbd.
+# Indexes hold hashes, not contents, so this is committed: every `link` line under usr/include in Xcode 27.2's iphoneos
+# SDK (`grep -rE '^\s*link ' usr/include --include='*.modulemap'`). Re-run that on a new SDK.
+AUTOLINKS = {
+    "usr/include/zlib.modulemap": "z",
+    "usr/include/SQLite3.modulemap": "sqlite3",
+    "usr/include/unicode.modulemap": "icucore",
+    "usr/include/AppleTextureEncoder.modulemap": "ate",
+    "usr/include/compression.modulemap": "compression",
+    "usr/include/libxml/module.modulemap": "xml2",
+}
+
+
 def index_paths(path: Path) -> set[str]:
     return {e["path"] for e in json.loads(path.read_text())["entries"]}
 
@@ -75,6 +88,15 @@ class IndexCoverageTests(unittest.TestCase):
                 for rel in required:
                     with self.subTest(index=index.name, module=module, path=rel):
                         self.assertTrue(rel in paths, f"{index.name} lacks {rel}")
+
+    def test_every_autolinked_library_has_its_stub(self):
+        for index in SDK_INDEXES:
+            paths = index_paths(index)
+            for modulemap, lib in AUTOLINKS.items():
+                with self.subTest(index=index.name, lib=lib):
+                    self.assertIn(modulemap, paths, f"{index.name} lacks {modulemap}")
+                    self.assertTrue(f"usr/lib/lib{lib}.tbd" in paths,
+                                    f'{index.name}: {modulemap} says link "{lib}" but lacks usr/lib/lib{lib}.tbd')
 
 
 if __name__ == "__main__":
