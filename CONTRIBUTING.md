@@ -16,7 +16,7 @@ cd appwright
 scripts/fetch-deps.sh            # or --sim / --device for one of them
 ```
 
-It downloads the compiler libraries and clang headers listed in `scripts/deps.json` (about 85 MB for each of device and simulator), checks their sha256, and then copies Apple's parts (macro plugins, compiler runtimes, SDK files) from your own Xcode. Those can't be redistributed, so they are never downloaded. Everything lands in `work/` and `vendor/LiveContainer/Dependencies/`, both gitignored.
+It downloads the compiler libraries and clang headers listed in `scripts/deps.json` (about 60 MB for each of device and simulator), checks their sha256, and then copies Apple's parts (macro plugins, compiler runtimes, SDK files) from your own Xcode. Those can't be redistributed, so they are never downloaded. Everything lands in `work/` and `vendor/LiveContainer/Dependencies/`, both gitignored.
 
 Run it again after pulling. It does nothing when nothing changed.
 
