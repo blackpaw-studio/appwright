@@ -71,12 +71,12 @@ struct SettingsRootView: View {
             if let providers = settings.providers {
                 ForEach(ProvidersSettingsModel.keyedProviders, id: \.self) { provider in
                     NavigationLink(value: SettingsDestination.key(.provider(provider))) {
-                        SettingsRow(icon: .provider(provider), title: provider.displayName,
+                        SettingsRow(icon: .provider(provider), verbatimTitle: provider.displayName,
                                     status: .provider(providers.status(provider)))
                     }
                 }
                 NavigationLink(value: SettingsDestination.customServer(preset: nil)) {
-                    SettingsRow(icon: .custom, title: providers.custom?.name ?? "Add Custom Server",
+                    SettingsRow(icon: .custom, verbatimTitle: providers.custom?.name ?? String(localized: "Add Custom Server"),
                                 status: .customServer(config: providers.custom, status: providers.customStatus))
                 }
             }

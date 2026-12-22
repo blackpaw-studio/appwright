@@ -45,7 +45,7 @@ struct ProjectSettingsSheet: View {
         .onChange(of: isLocked) { _, locked in if !locked { Task { await refresh() } } }
     }
 
-    private func row(_ screen: Screen, _ icon: SettingsIcon, _ title: String, _ value: String) -> some View {
+    private func row(_ screen: Screen, _ icon: SettingsIcon, _ title: LocalizedStringResource, _ value: String) -> some View {
         NavigationLink(value: screen) { SettingsRow(icon: icon, title: title, value: value) }
     }
 
