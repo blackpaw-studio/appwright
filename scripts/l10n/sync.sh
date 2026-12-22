@@ -22,7 +22,10 @@ case "${1:-}" in
 esac
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/l10n-sync.XXXXXX")"
-trap 'rm -rf "$WORK"' EXIT
+# An xcodebuild of the app project adds the app's pins to EditRunKit's resolved file: put it back.
+RESOLVED=host/EditRunKit/Package.resolved
+cp "$RESOLVED" "$WORK/Package.resolved"
+trap 'cp "$WORK/Package.resolved" "$RESOLVED"; rm -rf "$WORK"' EXIT
 
 echo "l10n-sync: building" >&2
 (cd host && xcodegen generate >/dev/null)
