@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Contributors run these scripts with macOS's /bin/bash 3.2, where expanding an empty array under `set -u` is an
-# "unbound variable" error. Run: bash scripts/tests/test_stock_bash.sh
+# "unbound variable" error, and with its /usr/bin/python3. Run: bash scripts/tests/test_stock_bash.sh
 set -u
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 . "$ROOT/scripts/tests/deps_fixture.sh"
@@ -33,5 +33,11 @@ stub "$bin/xcodebuild" 'echo "xcodebuild $*"'
 out=$(PATH="$bin:/usr/bin:/bin" BUNDLE_IPHONEOS_SDK=1 /bin/bash "$r/scripts/build-device-ipa.sh" 1.0.0 --dev 2>&1); rc=$?
 check "build-device-ipa.sh without heavy: $out" "$rc" 0
 check_has "it archives" "$(cat "$r"/work/app-device-archive-*.log 2>/dev/null)" "xcodebuild -project"
+
+# The Python scripts fetch-deps.sh and the app build reach must load under macOS's own python3 (3.9 with Xcode 27.2).
+for py in check-autolink check-overlay-pairs make-sdk-slice slice-sizes; do
+  out=$(/usr/bin/python3 -I -c 'import runpy, sys; runpy.run_path(sys.argv[1], run_name="probe")' "$ROOT/scripts/$py.py" 2>&1); rc=$?
+  check "$py.py loads under /usr/bin/python3: $out" "$rc" 0
+done
 
 finish
