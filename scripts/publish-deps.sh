@@ -47,6 +47,27 @@ check_build() {
     die "the clang headers in work/build/ios are not from these inputs (scripts/build-ios.sh ios)"
 }
 
+# What package-toolchain.sh merged into each library must be our own build output: an object from Xcode or the SDK
+# would be Apple's code inside an archive we publish.
+check_link_inputs() {
+  local variant record
+  for variant in ios iossim; do
+    record="$DIST/pkg-$variant/inputs.lib.txt"
+    [ -s "$record" ] || die "no link inputs in $record: run scripts/package-toolchain.sh ios iossim"
+    python3 -I - "$ROOT/work" "$record" <<'PY_INPUTS' || die "objects from outside work/ are linked into the $variant library"
+import os, sys
+
+work, record = sys.argv[1:]
+# work/src and work/build/host may be symlinks to another checkout.
+allowed = tuple(os.path.realpath(os.path.join(work, d)) + os.sep for d in ("", "src", "build/host"))
+with open(record) as f:
+    outside = [p for p in f.read().splitlines() if not (os.path.isabs(p) and os.path.realpath(p).startswith(allowed))]
+if outside:
+    sys.exit("\n".join(outside))
+PY_INPUTS
+  done
+}
+
 # notices <dir>: what every archive carries along with its payload.
 notices() {
   local file
@@ -138,6 +159,7 @@ prepare() {
   local kind
   command -v zstd > /dev/null || die "zstd is missing (brew install zstd)"
   check_build
+  check_link_inputs
   STAGING=$(mktemp -d "$DIST/.deps-publish.XXXXXX")
   trap 'rm -rf "$STAGING"' EXIT
   stage "$STAGING"
@@ -178,7 +200,7 @@ check_publishable() {
   git -C "$ROOT" cat-file -e HEAD:scripts/deps.json 2> /dev/null &&
     git -C "$ROOT" diff --quiet HEAD -- scripts/deps.json || die "commit scripts/deps.json first"
   [ -z "$(git -C "$ROOT" status --porcelain)" ] || die "the tree is not clean"
-  git -C "$ROOT" fetch -q origin || die "cannot fetch origin"
+  git -C "$ROOT" fetch -q --prune origin || die "cannot fetch origin"
   [ -n "$(git -C "$ROOT" branch -r --contains HEAD --list 'origin/*')" ] || die "HEAD is not on origin: push it first"
   while read -r name url sha _; do
     [ -f "$OUT/$name" ] && [ "$(sha256_of "$OUT/$name")" = "$sha" ] ||

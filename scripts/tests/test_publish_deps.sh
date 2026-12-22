@@ -43,6 +43,14 @@ for slice in ios-arm64 ios-arm64-simulator; do
 done
 mkdir -p "$inc"; echo '#define x' > "$inc/stddef.h"
 echo "$K" > "$dist/ToolchainKit.build-key"; echo "$K" > "$r/work/build/ios/.deps-key"
+# What package-toolchain.sh records as merged into each library; work/src may be a symlink to another checkout.
+mkdir -p "$tmp/shared-src"; ln -s "$tmp/shared-src" "$r/work/src"
+link_inputs() {  # link_inputs <variant> [extra line]
+  mkdir -p "$dist/pkg-$1"
+  printf '%s\n' "$r/work/build/$1/llvm/lib/libLLVMSupport.a" "$r/work/src/x.o" "$tmp/shared-src/y.o" ${2:+"$2"} \
+    > "$dist/pkg-$1/inputs.lib.txt"
+}
+link_inputs ios; link_inputs iossim
 
 publish() { out=$(PATH="$bin:$PATH" "$r/scripts/publish-deps.sh" "$@" 2>&1); rc=$?; }
 assets="$dist/deps-assets/$k"
@@ -66,6 +74,10 @@ for bad in libclang_rt.ios.a x.dylib x.tbd x.swiftinterface Testing.framework/Te
   rm -rf "${inc:?}/${bad%%/*}"
 done
 ln -s /etc/hosts "$inc/link.h"; refuses "symlink" "link.h"; rm "$inc/link.h"
+apple=/Applications/Xcode.app/Contents/Developer/usr/lib/libclang_rt.ios.a
+link_inputs ios "$apple"; refuses "Apple objects in the library" "$apple"; link_inputs ios
+link_inputs iossim "$r/work/build/../../outside.o"; refuses "input that climbs out of work/" "outside.o"
+rm "$dist/pkg-iossim/inputs.lib.txt"; refuses "no record of the link inputs" "inputs.lib.txt"; link_inputs iossim
 
 publish; check "prepare succeeds: $out" "$rc" 0
 [ -s "$bin/gh.log" ] || [ -s "$bin/curl.log" ] && fail "prepare used the network"
@@ -118,6 +130,11 @@ no_release() {  # no_release <label> <mention>
 no_release "uncommitted manifest" "commit"
 "${g[@]}" -C "$r" add scripts/deps.json; "${g[@]}" -C "$r" commit -qm deps
 no_release "unpushed HEAD" "push"
+# A branch that held HEAD and was deleted on origin leaves a stale remote-tracking ref behind.
+git -C "$r" push -q origin HEAD:refs/heads/gone
+git -C "$tmp/origin.git" update-ref -d refs/heads/gone
+no_release "HEAD only on a deleted branch" "push"
+: > "$bin/gh.log"
 git -C "$r" push -q origin HEAD:refs/heads/main
 echo x > "$r/stray"; no_release "dirty tree" "clean"; rm "$r/stray"
 cp "$assets/clang-headers-$k.tar.zst" "$tmp/asset.bak"; echo x >> "$assets/clang-headers-$k.tar.zst"
