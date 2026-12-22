@@ -27,26 +27,15 @@ public struct BuildMessage: Equatable, Sendable {
     }
 }
 
-extension BuildSetupMessage {
-    /// `text(for:sdkMissing:)` for both audiences.
-    public static func message(for error: any Error, sdkMissing: LocalizedStringResource) -> BuildMessage {
-        error is SDKLocatorError ? BuildMessage(sdkMissing) : BuildMessage(error: error)
-    }
-}
-
 /// The launch notice for a blocked launch as the agent reads it: `StoreCopy`'s sentences for an unknown store, never
 /// translated.
 public enum LaunchBlockedModelText {
     public static func text(_ outcome: GuestLaunchRecord.Outcome, detail: String?) -> String {
         switch outcome {
-        case .certificateMissing:
-            "No signing certificate. Import one from SideStore or AltStore in Settings."
-        case .signatureRejected:
-            "The signing certificate was rejected. Import it again from SideStore or AltStore."
-        case .extensionMissing:
-            "Appwright's runtime extension is missing. Use an installer or signer that keeps app extensions, then reinstall Appwright. Appwright can't run inside LiveContainer."
-        default:
-            "Couldn't launch the app\(detail.map { ": \($0)" } ?? ".")"
+        case .certificateMissing: "No signing certificate. \(StoreCopy.importCertificateHint(nil, audience: .model))"
+        case .signatureRejected: StoreCopy.signatureRejectedHint(nil, audience: .model)
+        case .extensionMissing: StoreCopy.runtimeMissingHint(for: .model)
+        default: "Couldn't launch the app\(detail.map { ": \($0)" } ?? ".")"
         }
     }
 }

@@ -1,4 +1,4 @@
-import AgentKit
+@testable import AgentKit
 import EditRunKit
 import Foundation
 import Testing
@@ -30,6 +30,15 @@ private struct TranslatedError: AudienceDescribing {
 
 /// What the agent is told when signing blocks a launch: the notice's English sentences, whatever the UI language.
 @Suite struct LaunchBlockedModelTextTests {
+    @Test("A translation never reaches the model")
+    func staysEnglish() {
+        TextAudience.$userTransform.withValue({ "⟦\($0)⟧" }) {
+            for outcome in [GuestLaunchRecord.Outcome.certificateMissing, .signatureRejected, .extensionMissing, .launchFailed] {
+                #expect(!LaunchBlockedModelText.text(outcome, detail: "boom").contains("⟦"))
+            }
+        }
+    }
+
     @Test("Reads like the notice does in English", arguments: [
         (GuestLaunchRecord.Outcome.certificateMissing, "No signing certificate. \(StoreCopy.importCertificateHint(nil))"),
         (.signatureRejected, StoreCopy.signatureRejectedHint(nil)),
@@ -38,5 +47,26 @@ private struct TranslatedError: AudienceDescribing {
     ])
     func matchesTheNotice(outcome: GuestLaunchRecord.Outcome, expected: String) {
         #expect(LaunchBlockedModelText.text(outcome, detail: "boom") == expected)
+    }
+}
+
+/// A project pinned to an SDK the phone doesn't have: the screen speaks to the person, the agent is told what to ask.
+@Suite struct ProjectSDKMissingMessageTests {
+    @Test("The person is told what to do, not what to ask the user")
+    func personIsSpokenToDirectly() {
+        let message = BuildSetupMessage.projectSDKMissing("27.3")
+
+        #expect(message.user == "This project uses the iOS 27.3 SDK, which isn't installed. Download it, or switch the project's SDK in Build Settings.")
+        #expect(message.model == "This project uses the iOS 27.3 SDK, which isn't installed. Ask the user to download it or switch the project's SDK in Build Settings.")
+    }
+
+    @Test("A translation never reaches the model")
+    func modelTextStaysEnglish() {
+        TextAudience.$userTransform.withValue({ "⟦\($0)⟧" }) {
+            let message = BuildSetupMessage.projectSDKMissing("27.3")
+
+            #expect(message.user.hasPrefix("⟦"))
+            #expect(!message.model.contains("⟦"))
+        }
     }
 }

@@ -549,8 +549,8 @@ final class GuestLauncher {
     }
 
     // A launch record's detail is written to the run's files and read by the agent, so these stay English.
-    static let beingDeletedMessage = "This app is being deleted."
-    static let notInstalledMessage = "This app isn't installed. Build it from Projects."
+    static let beingDeletedMessage = GuestSession.beingDeleted
+    static let notInstalledMessage = GuestSession.notInstalled
 
     private struct LaunchRequest {
         let source: GuestLaunchRecord.Source
@@ -629,7 +629,7 @@ final class GuestLauncher {
         presentation = request.presentation
         // `fail` needs the context, so this is the first point it can run. Before any install or sign.
         if claims.isRemoving(request.projectID) { return fail(launchID, .launchFailed, Self.beingDeletedMessage) }
-        if waited == .timedOut { return abandon(launchID, "The previous app did not exit. Try again in a moment.") }
+        if waited == .timedOut { return abandon(launchID, GuestSession.previousDidNotExit) }
         if cancelledLaunches.contains(launchID) { return endCancelled(launchID) }
 
         let preflight = LaunchPreflight.check(requiresCertificate: runtime.requiresCertificate,

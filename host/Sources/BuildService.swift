@@ -186,9 +186,6 @@ struct BuildPipeline: Sendable {
     /// `relink` for the screen.
     static var relinkMessage: String { relink.user }
     static let sdkMissing: LocalizedStringResource = "Get the iOS SDK to build. Go to Settings > Signing & Runtime > iOS SDK."
-    static func projectSDKMissing(_ version: String) -> BuildMessage {
-        BuildMessage("This project uses the iOS \(version) SDK, which isn't installed. Ask the user to download it or switch the project's SDK in Build Settings.")
-    }
     /// Frameworks whose names a project module must never take (kept even if the SDK slice omits them).
     private static let alwaysReserved: Set<String> = ["Swift", "SwiftUI", "Foundation", "UIKit", "Combine", "Darwin",
                                                        "Dispatch", "Observation", "CoreGraphics", "Builtin", "main"]
@@ -231,7 +228,7 @@ struct BuildPipeline: Sendable {
 
         let projectSDK = project.build.sdkVersion
         if !paths.isSDKInstalled(version: projectSDK) {
-            let message = Self.projectSDKMissing(projectSDK)
+            let message = BuildSetupMessage.projectSDKMissing(projectSDK)
             log(message.model)
             var outcome = Self.early(.sdkMissing, message, projectID: projectID, buildNumber: buildNumber, footprint: footprintBefore)
             outcome.missingSDKVersion = projectSDK

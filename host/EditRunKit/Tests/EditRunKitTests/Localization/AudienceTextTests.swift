@@ -47,7 +47,7 @@ import Testing
 
     @Test func buildSetupMessageFollowsTheAudience() {
         translated {
-            let text = BuildSetupMessage.text(for: BuildArgsError.noSources, sdkMissing: "no SDK", audience: .model)
+            let text = BuildSetupMessage.message(for: BuildArgsError.noSources, sdkMissing: "no SDK").model
             #expect(text == "The project has no .swift files to build.")
         }
     }
@@ -62,5 +62,20 @@ import Testing
             #expect(!StoreCopy.runtimeMissingHint(for: .model).contains("⟦"))
             #expect(StoreCopy.signatureRejectedHint(.altStore, audience: .user).hasPrefix("⟦"))
         }
+    }
+}
+
+/// A launch record keeps English for the agent; the person reads the app's own sentences in their language.
+@Suite struct LaunchDetailDisplayTests {
+    @Test(arguments: [GuestSession.testsDidNotStart, GuestSession.beingDeleted, GuestSession.notInstalled,
+                      GuestSession.previousDidNotExit])
+    func ownSentencesAreTranslatedForTheScreen(detail: String) {
+        TextAudience.$userTransform.withValue({ "⟦\($0)⟧" }) {
+            #expect(GuestSession.displayDetail(detail) == "⟦\(detail)⟧")
+        }
+    }
+
+    @Test func otherDetailsAreUnchanged() {
+        #expect(GuestSession.displayDetail("sign failed: -67050") == "sign failed: -67050")
     }
 }

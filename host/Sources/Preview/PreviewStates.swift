@@ -109,7 +109,7 @@ private extension GuestSession.ExitReason {
     var previewText: String {
         switch self {
         case .crashed(let lastError): lastError ?? String(localized: "It crashed.")
-        case .launchFailed(let message): message
+        case .launchFailed(let message): GuestSession.displayDetail(message)
         case .replaced: String(localized: "Another app took its place.")
         case .stopped: String(localized: "It was stopped.")
         }
