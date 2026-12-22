@@ -130,7 +130,13 @@ xcodebuild -project OnDeviceSwift.xcodeproj -scheme OnDeviceSwift -sdk iphonesim
 ```sh
 python3 -I -m unittest discover -s scripts/sideload/tests    # source.json generator
 cd host/EditRunKit && swift test                             # app logic
+python3 -I -m unittest discover -s scripts/l10n/tests        # localization scripts
+python3 -I scripts/l10n/lint.py                              # no user-facing text that can't be translated
+scripts/l10n/sync.sh --check                                 # string catalogs match the source (builds the app)
 ```
+
+There is no CI, so run these before merging. `scripts/l10n/sync.sh` without `--check` updates the catalogs after you
+add or change text; see [translating.md](translating.md).
 
 ## Checked by reading and by comparison, not by a fresh build
 
