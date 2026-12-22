@@ -25,7 +25,7 @@ public struct CertificateKeychain: CertificateStore, Sendable {
     public static let legacyAccount = "sidestore"
 
     public struct CorruptItem: LocalizedError {
-        public var errorDescription: String? { "The stored signing certificate is unreadable. Import it again." }
+        public var errorDescription: String? { String(localized: "The stored signing certificate is unreadable. Import it again.", bundle: .module) }
     }
 
     private let items: any KeychainItems

@@ -21,12 +21,12 @@ public enum CertificateCallbackError: Error, Equatable, Sendable, LocalizedError
 
     public var errorDescription: String? {
         switch self {
-        case .wrongScheme: "The certificate link was not meant for Appwright."
-        case .wrongHost: "The link is not a certificate import."
-        case .missingCertificate: "The store did not send a certificate."
-        case .missingPassword: "The store did not send the certificate password."
-        case .invalidBase64: "The certificate the store sent is not valid base64."
-        case .emptyCertificate: "The store sent an empty certificate."
+        case .wrongScheme: String(localized: "The certificate link was not meant for Appwright.", bundle: .module)
+        case .wrongHost: String(localized: "The link is not a certificate import.", bundle: .module)
+        case .missingCertificate: String(localized: "The store did not send a certificate.", bundle: .module)
+        case .missingPassword: String(localized: "The store did not send the certificate password.", bundle: .module)
+        case .invalidBase64: String(localized: "The certificate the store sent is not valid base64.", bundle: .module)
+        case .emptyCertificate: String(localized: "The store sent an empty certificate.", bundle: .module)
         }
     }
 }

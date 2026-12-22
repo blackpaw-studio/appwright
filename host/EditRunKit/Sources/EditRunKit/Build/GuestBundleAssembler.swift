@@ -11,7 +11,7 @@ public struct PackagedAssets: Codable, Equatable, Sendable {
 /// Lays out a guest `.app`: the executable, `Info.plist` and the project's assets at their relative paths, where
 /// `Bundle.main.url(forResource:withExtension:subdirectory:)` finds them. Pure `FileManager` work, so it is testable here.
 public enum GuestBundleAssembler {
-    public enum Failure: Error, Equatable, LocalizedError {
+    public indirect enum Failure: Error, Equatable, AudienceDescribing {
         case assetClashesWithBundle(String)
         case invalidAssetPath(String)
         /// A string catalog that doesn't compile; the error names the file.
@@ -26,19 +26,20 @@ public enum GuestBundleAssembler {
         /// Two of a package bundle's final files (copied, processed or compiled) land on one path, or one is a file where the other needs a folder.
         case resourceClash(bundle: String, first: String, second: String)
         /// A package's resources that don't compile (a bad string catalog). The package is at fault, so the agent can't fix it.
-        case packageResources(bundle: String, reason: String)
-        public var errorDescription: String? {
+        case packageResources(bundle: String, cause: Failure)
+        public func description(for audience: TextAudience) -> String {
             switch self {
-            case .catalog(let error): error.errorDescription
+            case .catalog(let error): error.description(for: audience)
             case .compiledOutputClash(let catalog, let output, let existing):
-                "\(catalog) compiles to \(output), which clashes with \(existing). Delete one of them."
-            case .invalidResourcePath(let bundle, let path): "\(bundle) has a resource path that can't go in an app bundle: \(path)."
-            case .unreadableResource(let bundle, let path): "\(bundle) has a resource that isn't a plain file: \(path)."
-            case .packageResources(let bundle, let reason): "\(bundle) has resources that can't be packaged: \(reason)"
-            case .resourceClash(let bundle, let first, let second): "\(bundle) would have both \(first) and \(second) at one path."
-            case .duplicateResourceBundle(let name): "Two packages would both produce \(name)."
-            case .assetClashesWithBundle(let name): "The asset \(name) would overwrite a file the app bundle needs."
-            case .invalidAssetPath(let path): "The asset path \"\(path)\" is not valid inside an app bundle."
+                LocalizedStringResource("\(catalog) compiles to \(output), which clashes with \(existing). Delete one of them.", bundle: .module).string(for: audience)
+            case .invalidResourcePath(let bundle, let path): LocalizedStringResource("\(bundle) has a resource path that can't go in an app bundle: \(path).", bundle: .module).string(for: audience)
+            case .unreadableResource(let bundle, let path): LocalizedStringResource("\(bundle) has a resource that isn't a plain file: \(path).", bundle: .module).string(for: audience)
+            case .packageResources(let bundle, let cause):
+                LocalizedStringResource("\(bundle) has resources that can't be packaged: \(cause.description(for: audience))", bundle: .module).string(for: audience)
+            case .resourceClash(let bundle, let first, let second): LocalizedStringResource("\(bundle) would have both \(first) and \(second) at one path.", bundle: .module).string(for: audience)
+            case .duplicateResourceBundle(let name): LocalizedStringResource("Two packages would both produce \(name).", bundle: .module).string(for: audience)
+            case .assetClashesWithBundle(let name): LocalizedStringResource("The asset \(name) would overwrite a file the app bundle needs.", bundle: .module).string(for: audience)
+            case .invalidAssetPath(let path): LocalizedStringResource("The asset path \"\(path)\" is not valid inside an app bundle.", bundle: .module).string(for: audience)
             }
         }
     }

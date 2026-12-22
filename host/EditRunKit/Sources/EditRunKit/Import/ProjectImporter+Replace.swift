@@ -15,10 +15,9 @@ public enum ImportReplaceError: Error, Equatable, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case let .replaceFailed(underlying, false, _):
-            "The import failed, and the project was put back as it was: \(underlying)"
+            String(localized: "The import failed, and the project was put back as it was: \(underlying)", bundle: .module)
         case let .replaceFailed(underlying, true, _):
-            "The import failed (\(underlying)) and the project couldn't be put back automatically. "
-                + "Restore the checkpoint “\(ProjectImporter.replaceCheckpointLabel)” to undo it."
+            String(localized: "The import failed (\(underlying)) and the project couldn't be put back automatically. Restore the checkpoint “\(ProjectImporter.replaceCheckpointLabel)” to undo it.", bundle: .module)
         }
     }
 }
@@ -27,7 +26,7 @@ public enum ImportReplaceError: Error, Equatable, LocalizedError {
 enum ImportReplaceStep: Equatable, Sendable { case sources, assets, packages, notes, settings }
 
 extension ProjectImporter {
-    static let replaceCheckpointLabel = "Before import"
+    static let replaceCheckpointLabel = String(localized: "Before import", bundle: .module)
 
     /// Swaps the staged content into an existing project: sources, assets, `Packages.resolved`, notes, `build`,
     /// `allowedDomains`, `origin` and the asset order. The project keeps its id, bundle ID, name, display name, icon, chats and

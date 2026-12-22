@@ -16,10 +16,10 @@ public enum ExportError: Error, Equatable, LocalizedError {
     public var userMessage: String {
         switch self {
         case .needsBuild: RunLinkError.needsBuildMessage
-        case .needsRebuild: "Build this app again to export it."
-        case .notStandalone: "The saved build isn't a standalone app."
-        case .includesTests: "The saved build includes tests. Build the app again, then export."
-        case .failed(let reason): "Couldn't export: \(reason)"
+        case .needsRebuild: String(localized: "Build this app again to export it.", bundle: .module)
+        case .notStandalone: String(localized: "The saved build isn't a standalone app.", bundle: .module)
+        case .includesTests: String(localized: "The saved build includes tests. Build the app again, then export.", bundle: .module)
+        case .failed(let reason): String(localized: "Couldn't export: \(reason)", bundle: .module)
         }
     }
 
@@ -103,9 +103,9 @@ public struct IPAExporter: Sendable {
         // 2. The plist and the executable's header, through no-follow, regular-file, bounded reads.
         guard let plistData = ConfinedFile.read(under: app, path: ["Info.plist"], maxBytes: Self.maxPlistBytes),
               let original = (try? PropertyListSerialization.propertyList(from: plistData, format: nil)) as? [String: Any]
-        else { throw ExportError.failed("the app's Info.plist is unreadable") }
+        else { throw ExportError.failed(String(localized: "the app's Info.plist is unreadable", bundle: .module)) }
         guard let executable = original["CFBundleExecutable"] as? String, !executable.contains("/") else {
-            throw ExportError.failed("the app's Info.plist has no executable")
+            throw ExportError.failed(String(localized: "the app's Info.plist has no executable", bundle: .module))
         }
         try Self.requireStandalone(app: app, executable: executable)
         let testing = TestingEmbed.always.map { "\(provisional)/Frameworks/\($0)" }
@@ -152,7 +152,7 @@ public struct IPAExporter: Sendable {
     /// A header read, not a full parse: 64-bit Mach-O magic and file type `MH_EXECUTE`.
     private static func requireStandalone(app: URL, executable: String) throws {
         guard let header = ConfinedFile.readPrefix(under: app, path: [executable], count: machOHeaderBytes) else {
-            throw ExportError.failed("the app's executable is missing")
+            throw ExportError.failed(String(localized: "the app's executable is missing", bundle: .module))
         }
         let words = (0..<4).map { i in
             header.subdata(in: i * 4..<i * 4 + 4).withUnsafeBytes { UInt32(littleEndian: $0.loadUnaligned(as: UInt32.self)) }
@@ -162,21 +162,21 @@ public struct IPAExporter: Sendable {
 
     private static func describe(_ error: BundleZipError) -> String {
         switch error {
-        case .notFound: "the app is missing"
-        case .symlink: "the app contains a symbolic link"
-        case .hardLink: "the app contains a hard-linked file"
-        case .unsupported: "the app contains a file that isn't a plain file"
-        case .tooLarge: "the app is too large to export"
-        case .unreadable: "a file in the app could not be read"
+        case .notFound: String(localized: "the app is missing", bundle: .module)
+        case .symlink: String(localized: "the app contains a symbolic link", bundle: .module)
+        case .hardLink: String(localized: "the app contains a hard-linked file", bundle: .module)
+        case .unsupported: String(localized: "the app contains a file that isn't a plain file", bundle: .module)
+        case .tooLarge: String(localized: "the app is too large to export", bundle: .module)
+        case .unreadable: String(localized: "a file in the app could not be read", bundle: .module)
         }
     }
 
     private static func describe(_ error: ZipWriter.ZipError) -> String {
         switch error {
-        case .tooLarge: "the app is too large to export"
-        case .invalidName: "the app contains an invalid file name"
-        case .unsupportedSource: "the app contains a file that isn't a plain file"
-        case .changedWhileReading: "the app changed while it was being exported"
+        case .tooLarge: String(localized: "the app is too large to export", bundle: .module)
+        case .invalidName: String(localized: "the app contains an invalid file name", bundle: .module)
+        case .unsupportedSource: String(localized: "the app contains a file that isn't a plain file", bundle: .module)
+        case .changedWhileReading: String(localized: "the app changed while it was being exported", bundle: .module)
         }
     }
 }

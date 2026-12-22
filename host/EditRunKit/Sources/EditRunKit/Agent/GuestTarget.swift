@@ -24,7 +24,7 @@ public enum GuestTarget {
         /// Plain-language origin for Build Settings and the agent prompt.
         public var sourceDescription: String {
             switch source {
-            case .thisDevice: "this iPhone"
+            case .thisDevice: String(localized: "this iPhone", bundle: .module)
             case .simulator: "Simulator"
             case .sdk: "iOS SDK"
             }

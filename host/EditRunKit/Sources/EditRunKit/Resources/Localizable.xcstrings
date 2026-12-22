@@ -1,5 +1,538 @@
 {
   "sourceLanguage" : "en",
-  "strings" : {},
+  "strings" : {
+    "%@ Your current certificate is unchanged." : {},
+    "%@ compiles to %@, which clashes with %@. Delete one of them." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ compiles to %2$@, which clashes with %3$@. Delete one of them."
+          }
+        }
+      }
+    },
+    "%@ doesn't match iOS %@. Make the zip from Xcode %@, then choose it again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ doesn't match iOS %2$@. Make the zip from Xcode %3$@, then choose it again."
+          }
+        }
+      }
+    },
+    "%@ has a resource path that can't go in an app bundle: %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ has a resource path that can't go in an app bundle: %2$@."
+          }
+        }
+      }
+    },
+    "%@ has a resource that isn't a plain file: %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ has a resource that isn't a plain file: %2$@."
+          }
+        }
+      }
+    },
+    "%@ has resources that can't be packaged: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ has resources that can't be packaged: %2$@"
+          }
+        }
+      }
+    },
+    "%@ isn't a valid string catalog: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ isn't a valid string catalog: %2$@"
+          }
+        }
+      }
+    },
+    "%@ min" : {},
+    "%@ min %@ s" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ min %2$@ s"
+          }
+        }
+      }
+    },
+    "%@ s" : {},
+    "%@ would have both %@ and %@ at one path." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ would have both %2$@ and %3$@ at one path."
+          }
+        }
+      }
+    },
+    "%@, %@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@, %3$@"
+          }
+        }
+      }
+    },
+    "%@: \"%@\" uses a device variation, which isn't supported. Use a plain string or a plural variation instead." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: \"%2$@\" uses a device variation, which isn't supported. Use a plain string or a plural variation instead."
+          }
+        }
+      }
+    },
+    "%lld Swift files" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Swift file"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Swift files"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld assets" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld asset"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld assets"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld files outside Resources/ and Assets/ went to the top of Assets/." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file outside Resources/ and Assets/ went to the top of Assets/."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files outside Resources/ and Assets/ went to the top of Assets/."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld packages" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld package"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld packages"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "A server you run, such as Ollama or LM Studio." : {},
+    "AI agent" : {},
+    "Accept Apple's agreement" : {},
+    "Add an API key" : {},
+    "An SDK per project" : {},
+    "An unsigned IPA. Sign and install it with SideStore, AltStore, Sideloadly or a similar tool." : {},
+    "Apple needs you to accept the latest Apple Developer agreement before you can download. Accept it, then try again." : {},
+    "Apple's server answered in a way Appwright didn't expect. Try again." : {},
+    "Apple's server can't send the SDK" : {},
+    "Apple's server isn't responding" : {},
+    "Apple's server offered all of Xcode instead of just the iOS SDK. Try again later." : {},
+    "Appwright couldn't read its list of SDK files. Update Appwright, then try again." : {},
+    "Appwright's runtime extension is missing. Use an installer or signer that keeps app extensions, then reinstall Appwright. Appwright can't run inside LiveContainer." : {},
+    "Before import" : {},
+    "Build %@" : {},
+    "Build failed — %@" : {},
+    "Build this app again to export it." : {},
+    "Build this app first." : {},
+    "Building…" : {},
+    "Can't prepare the download" : {},
+    "Can't prepare the import" : {},
+    "Can't read this file" : {},
+    "Can't tell if the app has changed since this build." : {},
+    "Can't use this SDK" : {},
+    "Cancelled." : {},
+    "Choose the .p12 file again." : {},
+    "Choose the SDK zip you made on your Mac." : {},
+    "Claude models." : {},
+    "Connect to the internet and try again. The download continues from where it stopped." : {},
+    "Continue" : {},
+    "Couldn't export: %@" : {},
+    "Couldn't find %@, or the token can't see it." : {},
+    "Couldn't find %@. It doesn't exist, or it's private — add a GitHub token in Settings." : {},
+    "Couldn't open AltStore. Update to the latest AltStore Classic, or import a .p12 file instead." : {},
+    "Couldn't open SideStore. Is it installed?" : {},
+    "Couldn't reach GitHub: %@" : {},
+    "Couldn't read that file: %@" : {},
+    "Couldn't save the SDK" : {},
+    "Custom server" : {},
+    "DeepSeek models." : {},
+    "Done" : {},
+    "Download cancelled" : {},
+    "Dropped approved domains that aren't valid: %@." : {},
+    "Dropped custom flags that aren't valid: %@." : {},
+    "Each project keeps its SDK. Change it in the project's Build Settings." : {},
+    "Enter a key first." : {},
+    "Export Build %@" : {},
+    "Export IPA" : {},
+    "Export IPA…" : {},
+    "Export This Build" : {},
+    "Files are missing" : {},
+    "Free up some storage, then try again." : {},
+    "GPT models." : {},
+    "Get the iOS SDK whenever you're ready to build." : {},
+    "GitHub answered HTTP %@" : {},
+    "GitHub personal access token" : {},
+    "GitHub refused the token. Replace it in Settings." : {},
+    "GitHub took too long to answer." : {},
+    "GitHub's answer wasn't what was expected." : {},
+    "GitHub's rate limit was hit. Wait a while, or add a GitHub token in Settings." : {},
+    "Import .p12 File…" : {},
+    "Import Certificate…" : {},
+    "Import from %@" : {},
+    "Import one from %@ in Settings." : {},
+    "Imported %@." : {},
+    "Imported Project" : {},
+    "Importing needs %@ free, and this iPhone has %@. Free up some space and try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Importing needs %1$@ free, and this iPhone has %2$@. Free up some space and try again."
+          }
+        }
+      }
+    },
+    "Info.plist files" : {},
+    "Install more than one iOS SDK and choose which one new projects use." : {},
+    "It counts toward your %@ app limits." : {},
+    "Later" : {},
+    "Live" : {},
+    "Live Previews" : {},
+    "Models from many providers with one key." : {},
+    "More than one entry point: %@." : {},
+    "No Swift sources found." : {},
+    "No app can open this file. Use Save to Files instead." : {},
+    "No app entry point: no file has @main and there is no main.swift." : {},
+    "No branch, tag or commit named “%@” in this repo." : {},
+    "No previews" : {},
+    "Not enough storage" : {},
+    "Not now" : {},
+    "Objective-C, C and C++ files" : {},
+    "Open in %@" : {},
+    "Open in…" : {},
+    "Open it in %@, or save it to Files and open it from there. %@ signs and installs it. The installed app keeps its own data, separate from Appwright, and doesn't get agent screenshots or crash capture." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Open it in %1$@, or save it to Files and open it from there. %2$@ signs and installs it. The installed app keeps its own data, separate from Appwright, and doesn't get agent screenshots or crash capture."
+          }
+        }
+      }
+    },
+    "Open it in Files, then Share → %@, or long-press → Open with %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Open it in Files, then Share → %1$@, or long-press → Open with %2$@."
+          }
+        }
+      }
+    },
+    "Optional, for private repos only. Sent only to %@; read-only Contents access is enough." : {},
+    "Package %@ couldn't be added: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Package %1$@ couldn't be added: %2$@"
+          }
+        }
+      }
+    },
+    "Package %@ is pinned to a branch or revision, so it wasn't added." : {},
+    "Package %@ isn't on GitHub, so it wasn't added." : {},
+    "Package.swift couldn't be read (%@), so no packages were added from it." : {},
+    "Paused" : {},
+    "Paused while the agent works" : {},
+    "Paused · out of date" : {},
+    "Private repos can't be imported until you add a token again." : {},
+    "Rebuild & Export" : {},
+    "Renamed:" : {},
+    "Repeats" : {},
+    "Run the app once to export." : {},
+    "Saved" : {},
+    "Saved build" : {},
+    "See your #Preview blocks update as you type. Errors list in the preview; tap one to jump to the line. Previews pause while the agent works and refresh when it's done." : {},
+    "Several iOS SDKs" : {},
+    "SideStore or AltStore" : {},
+    "Sign in again" : {},
+    "Signing support couldn't load, so the certificate can't be checked. Reinstall Appwright and try again." : {},
+    "Skipped:" : {},
+    "Some files didn't arrive intact. Try again to download them." : {},
+    "Starting…" : {},
+    "Stop the app to export." : {},
+    "Stopped" : {},
+    "Tap Import from %@ again." : {},
+    "Tests" : {},
+    "Tests are unavailable: Swift Testing isn't installed." : {},
+    "That app no longer exists." : {},
+    "That doesn't look like a Brave Search key. Paste it without spaces or line breaks." : {},
+    "That file is too large to be a signing certificate." : {},
+    "That file isn't a .p12 certificate." : {},
+    "That isn't a GitHub token: tokens have no spaces or special characters." : {},
+    "That password is wrong." : {},
+    "The agent is working on “%@”. Stop the agent first, or import as a copy." : {},
+    "The agent uses your own API key from an AI provider. You pay the provider directly; Appwright never sees your key." : {},
+    "The app didn't show a scene." : {},
+    "The app exited before it started." : {},
+    "The archive's bundle ID couldn't be used, so the project got a new one." : {},
+    "The archive's iOS SDK version couldn't be read, so the project uses iOS %@." : {},
+    "The asset %@ would overwrite a file the app bundle needs." : {},
+    "The asset path \"%@\" is not valid inside an app bundle." : {},
+    "The callback couldn't be read." : {},
+    "The certificate couldn't be saved to the Keychain." : {},
+    "The certificate has no team ID, so it can't sign apps." : {},
+    "The certificate link was not meant for Appwright." : {},
+    "The certificate the store sent is not valid base64." : {},
+    "The download didn't start" : {},
+    "The download needs %@ free, and this iPhone has %@. Free up some space and try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The download needs %1$@ free, and this iPhone has %2$@. Free up some space and try again."
+          }
+        }
+      }
+    },
+    "The download was damaged" : {},
+    "The file isn't a zip archive." : {},
+    "The folder “%@” isn't in the repo." : {},
+    "The iOS 27.3 SDK is ready to download." : {},
+    "The import contains a symbolic link: “%@”." : {},
+    "The import failed (%@) and the project couldn't be put back automatically. Restore the checkpoint “%@” to undo it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The import failed (%1$@) and the project couldn't be put back automatically. Restore the checkpoint “%2$@” to undo it."
+          }
+        }
+      }
+    },
+    "The import failed, and the project was put back as it was: %@" : {},
+    "The link is not a certificate import." : {},
+    "The preview build couldn't start." : {},
+    "The project couldn't be written: %@" : {},
+    "The project has no .swift files to build." : {},
+    "The repo is too large to import (25 MB compressed at most)." : {},
+    "The repo's archive couldn't be unpacked: %@" : {},
+    "The saved build includes tests. Build the app again, then export." : {},
+    "The saved build isn't a standalone app." : {},
+    "The signing certificate was rejected. Import it again from %@." : {},
+    "The store did not send a certificate." : {},
+    "The store did not send the certificate password." : {},
+    "The store sent an empty certificate." : {},
+    "The stored signing certificate is unreadable. Import it again." : {},
+    "The tests didn't start." : {},
+    "The zip contains a symbolic link: “%@”." : {},
+    "The zip contains an encrypted file: “%@”." : {},
+    "The zip contains an unsafe path: “%@”." : {},
+    "The zip contains “%@” more than once." : {},
+    "The zip couldn't be unpacked: %@" : {},
+    "The zip doesn't include %@. Make it again on your Mac, then choose the new zip." : {},
+    "The zip expands to more than 150 MB (stopped at “%@”)." : {},
+    "The zip has too many files to import (10,000 at most)." : {},
+    "The zip is damaged at “%@”." : {},
+    "The zip is too large to import (25 MB at most)." : {},
+    "The zip uses a feature Appwright can't read (%@)." : {},
+    "This chat uses %@. Add a %@ key, or start a new chat with another model." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This chat uses %1$@. Add a %2$@ key, or start a new chat with another model."
+          }
+        }
+      }
+    },
+    "This chat uses %@. Add an %@ key, or start a new chat with another model." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This chat uses %1$@. Add an %2$@ key, or start a new chat with another model."
+          }
+        }
+      }
+    },
+    "This chat uses a custom server. Set one up, or start a new chat with another model." : {},
+    "This iOS SDK needs a newer version of Appwright." : {},
+    "This project uses the iOS %@ SDK" : {},
+    "This version of Appwright can't download that SDK." : {},
+    "This version of Appwright can't use the iOS %@ SDK." : {},
+    "Try again in a few minutes." : {},
+    "Two packages would both produce %@." : {},
+    "Update Appwright" : {},
+    "Used by %lld projects: %@" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Used by %1$lld project: %2$@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Used by %1$lld projects: %2$@"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Version 1.0 (53)" : {},
+    "Version 1.0 (56)" : {},
+    "Wait for the agent to finish to export." : {},
+    "Warnings:" : {},
+    "Write Swift Testing tests in a Tests folder and run them on your iPhone. The agent can run them too." : {},
+    "Wrong Xcode version" : {},
+    "Wrong password, or the file is damaged." : {},
+    "You can still create, edit and run apps without the agent. Add a key any time in Settings." : {},
+    "You're offline" : {},
+    "You've made changes since this build." : {},
+    "Your Apple sign-in has expired. Sign in again to continue the download." : {},
+    "Your changes couldn't be saved, so the preview wasn't built." : {},
+    "Your key is saved. Choose one of that provider's models for the agent to use." : {},
+    "a file in the app could not be read" : {},
+    "a file in the project could not be read" : {},
+    "another project took the bundle ID" : {},
+    "asset catalogs (.xcassets)" : {},
+    "compression method %@" : {},
+    "couldn't be read" : {},
+    "couldn't save the linker runtime (%@); free up some space on this device and try again" : {},
+    "entitlements files" : {},
+    "entry name" : {},
+    "iOS 27.3" : {},
+    "isn't %@" : {},
+    "isn't a CAF audio file" : {},
+    "isn't a GIF" : {},
+    "isn't a HEIC image" : {},
+    "isn't a JPEG" : {},
+    "isn't a PDF" : {},
+    "isn't a PNG" : {},
+    "isn't a QuickTime video" : {},
+    "isn't a WAV file" : {},
+    "isn't a WebP image" : {},
+    "isn't an M4A audio file" : {},
+    "isn't an MP3 file" : {},
+    "isn't an MP4 video" : {},
+    "it's SwiftPM test scaffolding for XCTest; tests here use Swift Testing" : {},
+    "its contents aren't valid" : {},
+    "its name can't be used in a project" : {},
+    "larger than %@" : {},
+    "less than a second" : {},
+    "multi-disk zip" : {},
+    "other files" : {},
+    "project.json's “%@” couldn't be read, so the default was used." : {},
+    "repo docs (README, LICENSE…)" : {},
+    "storyboards and XIBs" : {},
+    "the app changed while it was being exported" : {},
+    "the app contains a file that isn't a plain file" : {},
+    "the app contains a hard-linked file" : {},
+    "the app contains a symbolic link" : {},
+    "the app contains an invalid file name" : {},
+    "the app is missing" : {},
+    "the app is too large to export" : {},
+    "the app's Info.plist has no executable" : {},
+    "the app's Info.plist is unreadable" : {},
+    "the app's executable is missing" : {},
+    "the bundled linker runtime (%@) couldn't be unpacked" : {},
+    "the destination already exists" : {},
+    "the project contains a file that isn't a plain file" : {},
+    "the project contains a hard-linked file" : {},
+    "the project contains a symbolic link" : {},
+    "the project is too large to share (50 MB at most)" : {},
+    "the project's assets would pass %@" : {},
+    "this build of Appwright is missing its linker runtime (%@)" : {},
+    "this iPhone" : {},
+    "“%@” couldn't be read." : {},
+    "“%@” isn't a GitHub repo. Enter owner/repo or a github.com link, optionally to a branch and folder." : {},
+    "“%@” isn't a safe name" : {},
+    "“%@” isn't a valid GitHub repo path." : {}
+  },
   "version" : "1.0"
 }

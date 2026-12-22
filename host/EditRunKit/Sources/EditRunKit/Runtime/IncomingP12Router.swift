@@ -75,7 +75,7 @@ public final class IncomingP12Router {
         case .failure(let failure):
             incoming = nil
             Self.log.error("p12 read failed for \(url.lastPathComponent, privacy: .public): \(String(describing: failure), privacy: .public)")
-            notice = "Couldn't read that file: \(failure.localizedDescription)"
+            notice = String(localized: "Couldn't read that file: \(failure.localizedDescription)", bundle: .module)
         }
     }
 
