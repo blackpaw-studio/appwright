@@ -20,7 +20,7 @@ struct PipelineNoticeView: View {
         if let line = Self.line(needsRestart: needsRestart, notice: notice, launch: launch, store: store) {
             HStack(spacing: 6) {
                 Image(systemName: line.symbol).foregroundStyle(line.tint)
-                Text(line.text).lineLimit(3).foregroundStyle(line.tint == .secondary ? Color.secondary : Color.primary)
+                Text(line.text).lineLimit(3).foregroundStyle(line.tint == .secondary ? Color.secondary : Color.primary)  // l10n: Self.line
                 Spacer(minLength: 0)
                 if let crash, let onShowLog {
                     Button("Show log") { onShowLog(crash) }
@@ -28,7 +28,7 @@ struct PipelineNoticeView: View {
                         .controlSize(.small)
                 }
                 if launch.needsCertificate, let onImportCertificate {
-                    Button(StoreCopy.noticeImportLabel(store), action: onImportCertificate)
+                    Button(StoreCopy.noticeImportLabel(store), action: onImportCertificate)  // l10n: StoreCopy
                         .buttonStyle(.bordered)
                         .controlSize(.small)
                 }
@@ -58,9 +58,9 @@ struct PipelineNoticeView: View {
         switch launch {
         case .none: return nil
         case .preparing:
-            return Line(symbol: "arrow.up.forward.app", text: "Starting the app…", tint: .secondary)
+            return Line(symbol: "arrow.up.forward.app", text: String(localized: "Starting the app…"), tint: .secondary)
         case .running:
-            return Line(symbol: "checkmark.circle.fill", text: "App running.", tint: .green)
+            return Line(symbol: "checkmark.circle.fill", text: String(localized: "App running."), tint: .green)
         case .exited(.crashed, let detail, let ranForMs):
             return Line(symbol: "exclamationmark.octagon.fill", text: crashText(detail, ranForMs), tint: .red)
         case .exited:
@@ -71,16 +71,18 @@ struct PipelineNoticeView: View {
     }
 
     private static func crashText(_ detail: String?, _ ranForMs: Double?) -> String {
-        let ran = ranForMs.map { " It ran for \(LaunchStatus.ranForDescription(ms: $0))." } ?? ""
-        return "App stopped (crashed).\(ran)\(detail.map { " \($0)" } ?? "")"
+        let stopped = ranForMs.map {
+            String(localized: "App stopped (crashed). It ran for \(LaunchStatus.ranForDescription(ms: $0)).")
+        } ?? String(localized: "App stopped (crashed).")
+        return detail.map { "\(stopped) \($0)" } ?? stopped
     }
 
     static func blockedText(_ outcome: GuestLaunchRecord.Outcome, _ detail: String?, store: SigningStore? = nil) -> String {
         switch outcome {
-        case .certificateMissing: "No signing certificate. \(StoreCopy.importCertificateHint(store))"
+        case .certificateMissing: String(localized: "No signing certificate. \(StoreCopy.importCertificateHint(store))")
         case .signatureRejected: StoreCopy.signatureRejectedHint(store)
         case .extensionMissing: StoreCopy.runtimeMissingHint
-        default: "Couldn't launch the app\(detail.map { ": \($0)" } ?? ".")"
+        default: detail.map { String(localized: "Couldn't launch the app: \($0)") } ?? String(localized: "Couldn't launch the app.")
         }
     }
 }

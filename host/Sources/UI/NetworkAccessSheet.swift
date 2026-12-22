@@ -26,8 +26,10 @@ struct NetworkAccessSheet: View {
                             }
                     }
                 } footer: {
-                    Text("The agent asks before it writes code that connects to a new domain. This is your permission, "
-                         + "not a firewall: nothing blocks the app at run time.")
+                    Text("""
+                        The agent asks before it writes code that connects to a new domain. This is your permission, \
+                        not a firewall: nothing blocks the app at run time.
+                        """)
                 }
             }
             .overlay {
@@ -52,9 +54,9 @@ private struct NetworkDomainRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(AgentFormat.breakable(domain))
+            Text(verbatim: AgentFormat.breakable(domain))
                 .font(.body.monospaced())
-                .accessibilityLabel(domain)
+                .accessibilityLabel(Text(verbatim: domain))
             if isLocal {
                 Text("On your local network").font(.footnote).foregroundStyle(.secondary)
             }

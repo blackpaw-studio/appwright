@@ -43,7 +43,7 @@ struct FileListView: View {
                         AssetsChip(count: assetCount, action: onShowAssets)
                     }
                     if testCount > 0 {
-                        GroupChip(title: "Tests", symbol: "checkmark.seal", tint: .green, count: testCount, action: onShowTests)
+                        GroupChip(title: "Tests", spokenLabel: "Tests, \(testCount) files", symbol: "checkmark.seal", tint: .green, count: testCount, action: onShowTests)
                     }
                     Button(action: onAdd) {
                         Image(systemName: "plus")
@@ -78,7 +78,7 @@ private struct FileTab: View {
                 Image(systemName: "swift")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.orange)
-                Text(name)
+                Text(verbatim: name)
                     .font(.footnote.weight(isSelected ? .semibold : .regular))
                     .foregroundStyle(isSelected ? .primary : .secondary)
                 if let issue {
@@ -105,13 +105,15 @@ private struct AssetsChip: View {
     let action: () -> Void
 
     var body: some View {
-        GroupChip(title: "Assets", symbol: "photo.on.rectangle", tint: .teal, count: count, action: action)
+        GroupChip(title: "Assets", spokenLabel: "Assets, \(count) files", symbol: "photo.on.rectangle", tint: .teal, count: count, action: action)
     }
 }
 
 /// A chip after the file tabs that opens a group of files (Assets, Tests), with its count.
 private struct GroupChip: View {
-    let title: String
+    let title: LocalizedStringResource
+    /// The title and count as one sentence, for VoiceOver.
+    let spokenLabel: LocalizedStringResource
     let symbol: String
     let tint: Color
     let count: Int
@@ -123,7 +125,7 @@ private struct GroupChip: View {
                 Image(systemName: symbol)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(tint)
-                Text(title)
+                Text(title)  // l10n: LocalizedStringResource
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 Text("\(count)")
@@ -140,6 +142,6 @@ private struct GroupChip: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(title), \(count) \(count == 1 ? "file" : "files")")
+        .accessibilityLabel(Text(spokenLabel))  // l10n: LocalizedStringResource
     }
 }

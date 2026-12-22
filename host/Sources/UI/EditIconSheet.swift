@@ -51,7 +51,7 @@ struct EditIconSheet: View {
     private var preview: some View {
         VStack(spacing: 8) {
             AppIconView(icon: draft, size: 96)
-            Text(appName).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+            Text(verbatim: appName).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
         }
         .padding(.top, 12)
         .frame(maxWidth: .infinity)
@@ -76,7 +76,7 @@ struct EditIconSheet: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(tint.displayName)
+                .accessibilityLabel(tint.displayName)  // l10n: AppTint.displayName
                 .accessibilityAddTraits(draft.tint == tint ? .isSelected : [])
             }
         }
@@ -101,7 +101,7 @@ struct EditIconSheet: View {
                             )
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(symbol.replacingOccurrences(of: ".", with: " "))
+                    .accessibilityLabel(Text(verbatim: symbol.replacingOccurrences(of: ".", with: " ")))
                     .accessibilityAddTraits(draft.symbol == symbol ? .isSelected : [])
                 }
             }
