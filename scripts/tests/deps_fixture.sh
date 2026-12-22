@@ -1,4 +1,6 @@
 # Shared fixtures for the prebuilt-dependency shell tests. Source after setting ROOT.
+# shellcheck shell=bash
+: "${ROOT:?source this after setting ROOT}"
 fails=0
 check() {  # check <label> <got> <want>
   [ "$2" = "$3" ] || { echo "FAIL $1: got '$2', want '$3'"; fails=$((fails+1)); }
