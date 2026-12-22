@@ -74,7 +74,7 @@ check_toolchain_repo() {
       mkdir -p "$tmp/$(dirname "$path")"
       [ -f "$tmp/$path" ] || git -C "$dir" show "HEAD:$path" > "$tmp/$path" 2>/dev/null || rm -f "$tmp/$path"
       touched+="$path"$'\n'
-    done < <(git apply --numstat "$patch" | cut -f3)
+    done < <(git -C "$tmp" apply --numstat "$patch" | cut -f3)  # -C: a caller's subdirectory filters paths
     git -C "$tmp" apply "$patch" || { echo "$name: ${patch##*/} does not apply to $commit" >&2; bad=1; }
   done
 

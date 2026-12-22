@@ -39,6 +39,8 @@ rm "$r/work/src/swift/lib/leak.c"
 # Source check.
 sources() { (. "$r/scripts/deps-lib.sh" && check_toolchain_sources "$shared" "$r" 2>&1); }
 out=$(sources); check "pristine sources pass: $out" "$?" 0
+git init -q "$r"
+out=$(cd "$r/scripts" && sources); check "pass from a subdirectory of a repository: $out" "$?" 0
 bad_sources() {  # bad_sources <label> <mention> <break> <restore>
   (cd "$shared" && eval "$3") >/dev/null 2>&1
   local out; out=$(sources); check "$1 is rejected" "$?" 1; check_has "$1 is named" "$out" "$2"
