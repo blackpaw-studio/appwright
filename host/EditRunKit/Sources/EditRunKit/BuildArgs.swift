@@ -1,14 +1,14 @@
 import Foundation
 import AgentKit
 
-public enum BuildArgsError: Error, Equatable, LocalizedError {
+public enum BuildArgsError: Error, Equatable, AudienceDescribing {
     case noSources
     /// A tests build needs Swift Testing's frameworks, which this install doesn't have.
     case testingUnavailable
-    public var errorDescription: String? {
+    public func description(for audience: TextAudience) -> String {
         switch self {
-        case .noSources: "The project has no .swift files to build."
-        case .testingUnavailable: "Tests are unavailable: Swift Testing isn't installed."
+        case .noSources: LocalizedStringResource("The project has no .swift files to build.", bundle: .module).string(for: audience)
+        case .testingUnavailable: LocalizedStringResource("Tests are unavailable: Swift Testing isn't installed.", bundle: .module).string(for: audience)
         }
     }
 }

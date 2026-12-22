@@ -1,3 +1,4 @@
+import AgentKit
 import Foundation
 
 /// The compiler runtime the linker needs (`libclang_rt.ios.a`) is an `ar` archive. A raw archive in the IPA trips
@@ -9,17 +10,17 @@ import Foundation
 /// compressed bytes: a new app build with a different archive lands in a new folder and the old one is pruned.
 /// The file is written to a temp name and renamed into place, so a crash leaves only an ignorable temp file.
 public struct ClangRuntimeStore: Sendable {
-    public enum Failure: Error, Equatable, LocalizedError {
+    public enum Failure: Error, Equatable, AudienceDescribing {
         case missing(String)
         case corrupt(String)
         /// The unpacked copy couldn't be written (full disk, unwritable cache).
         case unwritable(String)
 
-        public var errorDescription: String? {
+        public func description(for audience: TextAudience) -> String {
             switch self {
-            case .missing(let name): "this build of Appwright is missing its linker runtime (\(name))"
-            case .corrupt(let name): "the bundled linker runtime (\(name)) couldn't be unpacked"
-            case .unwritable(let name): "couldn't save the linker runtime (\(name)); free up some space on this device and try again"
+            case .missing(let name): LocalizedStringResource("this build of Appwright is missing its linker runtime (\(name))", bundle: .module).string(for: audience)
+            case .corrupt(let name): LocalizedStringResource("the bundled linker runtime (\(name)) couldn't be unpacked", bundle: .module).string(for: audience)
+            case .unwritable(let name): LocalizedStringResource("couldn't save the linker runtime (\(name)); free up some space on this device and try again", bundle: .module).string(for: audience)
             }
         }
     }

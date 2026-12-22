@@ -164,9 +164,9 @@ import AgentKit
             try assemble(f, bundles: [f.spec(files: [try f.file("Localizable.xcstrings", "{not json")])])
             Issue.record("assembled")
         } catch let failure as GuestBundleAssembler.Failure {
-            guard case .packageResources(let bundle, let reason) = failure else { Issue.record("wrong failure \(failure)"); return }
+            guard case .packageResources(let bundle, let cause) = failure else { Issue.record("wrong failure \(failure)"); return }
             #expect(bundle == "GreetKit_GreetKit.bundle")
-            #expect(reason.contains("Localizable.xcstrings"))
+            #expect(cause.message(for: .model).contains("Localizable.xcstrings"))
             #expect(BuildFailureMapping.diagnostics(for: failure) == nil)
         }
     }
