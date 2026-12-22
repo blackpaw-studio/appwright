@@ -17,7 +17,7 @@ struct AgentLockScreenView: View {
             HStack(spacing: 12) {
                 AgentActivityIcon(attributes: attributes, size: 44)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(attributes.projectName).font(.headline).lineLimit(1)
+                    Text(verbatim: attributes.projectName).font(.headline).lineLimit(1)
                     AgentPhaseLabel(phase: state.phase, tint: tint).font(.subheadline.weight(.medium)).lineLimit(1)
                 }
                 Spacer(minLength: 8)
@@ -25,7 +25,7 @@ struct AgentLockScreenView: View {
                 AgentTurnRing(used: state.turnsUsed, cap: state.turnCap, tint: state.phase.isFinished ? .secondary : tint, size: 44)
             }
             if !state.line.isEmpty {
-                Text(state.line).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
+                Text(state.line).font(.footnote).foregroundStyle(.secondary).lineLimit(2) // l10n: AgentActivityState.line
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -53,7 +53,7 @@ struct AgentExpandedCenter: View {
     let state: AgentActivityState
     var body: some View {
         VStack(spacing: 1) {
-            Text(attributes.projectName).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
+            Text(verbatim: attributes.projectName).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
             AgentPhaseLabel(phase: state.phase, tint: Color(activityHex: attributes.tintHex))
                 .font(.caption.weight(.medium)).lineLimit(1)
         }
@@ -64,7 +64,9 @@ struct AgentExpandedBottom: View {
     let state: AgentActivityState
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if !state.line.isEmpty { Text(state.line).font(.footnote).foregroundStyle(.secondary).lineLimit(2) }
+            if !state.line.isEmpty {
+                Text(state.line).font(.footnote).foregroundStyle(.secondary).lineLimit(2) // l10n: AgentActivityState.line
+            }
             if let badge = state.lastBuild { AgentBuildBadgeView(badge: badge) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -84,7 +86,7 @@ struct AgentCompactTrailing: View {
         Image(systemName: state.phase.symbol)
             .font(.system(size: 15, weight: .semibold))
             .foregroundStyle(state.phase.color(tint: Color(activityHex: attributes.tintHex)))
-            .accessibilityLabel(state.phase.label)
+            .accessibilityLabel(state.phase.label) // l10n: AgentActivityState.Phase.label
     }
 }
 

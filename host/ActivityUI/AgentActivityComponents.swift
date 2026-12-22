@@ -35,14 +35,14 @@ struct AgentTurnRing: View {
                 .trim(from: 0, to: fraction)
                 .stroke(tint, style: StrokeStyle(lineWidth: size * 0.11, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-            Text("\(used)")
+            Text(verbatim: "\(used)")
                 .font(.system(size: size * 0.36, weight: .semibold, design: .rounded))
                 .monospacedDigit()
                 .minimumScaleFactor(0.6)
         }
         .frame(width: size, height: size)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Turn \(used) of \(cap)")
+        .accessibilityLabel(Text("Turn \(String(used)) of \(String(cap))", tableName: "Activity"))
     }
 }
 
@@ -53,7 +53,7 @@ struct AgentPhaseLabel: View {
 
     var body: some View {
         Label {
-            Text(phase.label)
+            Text(phase.label) // l10n: AgentActivityState.Phase.label
         } icon: {
             Image(systemName: phase.symbol)
         }
@@ -70,9 +70,11 @@ struct AgentBuildBadgeView: View {
     var body: some View {
         Label {
             if compact {
-                Text("\(badge.seconds)s").monospacedDigit()
+                Text("\(badge.seconds)s", tableName: "Activity").monospacedDigit()
+            } else if badge.succeeded {
+                Text("Built in \(badge.seconds)s", tableName: "Activity")
             } else {
-                Text(badge.succeeded ? "Built in \(badge.seconds)s" : "Build failed · \(badge.seconds)s")
+                Text("Build failed · \(badge.seconds)s", tableName: "Activity")
             }
         } icon: {
             Image(systemName: badge.succeeded ? "checkmark.circle.fill" : "xmark.octagon.fill")
@@ -81,8 +83,8 @@ struct AgentBuildBadgeView: View {
         .lineLimit(1)
         .fixedSize()
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(badge.succeeded ? "Last build succeeded in \(badge.seconds) seconds"
-                                            : "Last build failed after \(badge.seconds) seconds")
+        .accessibilityLabel(badge.succeeded ? Text("Last build succeeded in \(badge.seconds) seconds", tableName: "Activity")
+                                            : Text("Last build failed after \(badge.seconds) seconds", tableName: "Activity"))
         .foregroundStyle(badge.succeeded ? Color.green : Color.red)
         .padding(.horizontal, 8)
         .padding(.vertical, 3)
