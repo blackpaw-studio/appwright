@@ -43,7 +43,7 @@ struct FileListView: View {
                         AssetsChip(count: assetCount, action: onShowAssets)
                     }
                     if testCount > 0 {
-                        GroupChip(title: "Tests", spokenLabel: "Tests, \(count) files", symbol: "checkmark.seal", tint: .green, count: testCount, action: onShowTests)
+                        GroupChip(title: "Tests", spokenLabel: "Tests, \(testCount) files", symbol: "checkmark.seal", tint: .green, count: testCount, action: onShowTests)
                     }
                     Button(action: onAdd) {
                         Image(systemName: "plus")
