@@ -29,8 +29,8 @@ private extension AgentBackendFactory.Failure {
     var agentError: AgentError {
         switch self {
         case .missingKey: .missingKey
-        case .noCustomEndpoint: .invalidResponse("No custom endpoint is set up. Add one in Settings → Providers.")
-        case .invalidEndpoint: .invalidResponse("The custom endpoint's URL isn't allowed. Fix it in Settings → Providers.")
+        case .noCustomEndpoint: .invalidResponse(String(localized: "No custom endpoint is set up. Add one in Settings → Providers."))
+        case .invalidEndpoint: .invalidResponse(String(localized: "The custom endpoint's URL isn't allowed. Fix it in Settings → Providers."))
         }
     }
 }

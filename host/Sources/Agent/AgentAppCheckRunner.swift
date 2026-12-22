@@ -244,7 +244,7 @@ final class AgentAppCheckRunner {
         let logTail: String
         if let crash { logTail = crash.logTail } else { logTail = await Self.logTail(in: runDirectory) }
         let detail: String? = switch outcome {
-        case .unavailable: PipelineNoticeView.blockedText(record.outcome, record.detail)
+        case .unavailable: LaunchBlockedModelText.text(record.outcome, detail: record.detail)
         case .launchFailed: record.detail
         default: nil
         }

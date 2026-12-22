@@ -138,7 +138,7 @@ final class RuntimeServices {
         let outcome = await importer.handle(url)
         if case .ignored(.expired) = outcome {
             let retry = StoreCopy.retryHint(.store(armedStore ?? .sideStore))
-            importMessage = "The import took too long. \(retry)"
+            importMessage = String(localized: "The import took too long. \(retry)")
         }
         if let failure = apply(outcome) { importMessage = failure }
     }
@@ -159,7 +159,7 @@ final class RuntimeServices {
         case .imported(let team):
             event = "certificate imported (team \(team))"
             defaults.set(team, forKey: Self.teamIdKey)
-            importMessage = "Certificate imported (team \(team))."
+            importMessage = String(localized: "Certificate imported (team \(team)).")
         }
         Self.log.notice("\(event, privacy: .public)")
         refresh()

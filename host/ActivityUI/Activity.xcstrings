@@ -1,5 +1,31 @@
 {
   "sourceLanguage" : "en",
-  "strings" : {},
+  "strings" : {
+    "%llds" : {
+
+    },
+    "Build failed · %llds" : {
+
+    },
+    "Built in %llds" : {
+
+    },
+    "Last build failed after %lld seconds" : {
+
+    },
+    "Last build succeeded in %lld seconds" : {
+
+    },
+    "Turn %@ of %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Turn %1$@ of %2$@"
+          }
+        }
+      }
+    }
+  },
   "version" : "1.0"
 }

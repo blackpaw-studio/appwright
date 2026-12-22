@@ -11,7 +11,7 @@ struct SecItemKeychainItems: KeychainItems {
         let status: OSStatus
         var errorDescription: String? {
             let text = SecCopyErrorMessageString(status, nil) as String? ?? "status \(status)"
-            return "Keychain error: \(text)"
+            return String(localized: "Keychain error: \(text)")
         }
     }
 

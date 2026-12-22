@@ -35,41 +35,51 @@ struct PreviewMessage: View {
             PreviewProgress(title: display.status == .building ? "Building preview…" : "Starting preview…")
         case .noPreviews:
             unavailable("No Previews", "eye.slash",
-                        fileName.map { "Add a #Preview to \($0) to see it here." } ?? "Open a file with a #Preview to see it here.")
+                        fileName.map { Text("Add a #Preview to \($0) to see it here.") }
+                            ?? Text("Open a file with a #Preview to see it here."))
         case .buildFailed(let summary, _):
-            unavailable("Preview Didn't Build", "exclamationmark.triangle", summary, action: ("Try Again", onRetry))
+            unavailable("Preview Didn't Build", "exclamationmark.triangle", Text(verbatim: summary), action: ("Try Again", onRetry))
         case .paused:
-            unavailable("Preview Paused", "pause.circle", "Resume to build it.", action: ("Resume", onResume))
+            unavailable("Preview Paused", "pause.circle", Text("Resume to build it."), action: ("Resume", onResume))
         case .agentWorking:
-            unavailable("Paused While the Agent Works", "sparkles", "The preview refreshes when the agent is done.")
+            unavailable("Paused While the Agent Works", "sparkles", Text("The preview refreshes when the agent is done."))
         case .pausedAfterCrash:
             unavailable("Previews Are Paused", "pause.circle",
-                        "The last preview build closed Appwright. Your code is saved.", action: ("Resume Previews", onResume))
+                        Text("The last preview build closed Appwright. Your code is saved."), action: ("Resume Previews", onResume))
         case .stopped(let reason):
-            unavailable("The Preview Stopped", "exclamationmark.triangle", crashReason ?? reason.previewText,
+            unavailable("The Preview Stopped", "exclamationmark.triangle", Text(verbatim: crashReason ?? reason.previewText),
                         action: ("Try Again", onRetry))
         }
     }
 
-    private func unavailable(_ title: String, _ symbol: String, _ text: String,
-                             action: (title: String, perform: () -> Void)? = nil) -> some View {
+    private func unavailable(_ title: LocalizedStringResource, _ symbol: String, _ text: Text,
+                             action: (title: LocalizedStringResource, perform: () -> Void)? = nil) -> some View {
         ContentUnavailableView {
             // At the largest text sizes the room goes to the words and the button.
-            if dynamicTypeSize.isAccessibilitySize { Text(title).bold() } else { Label(title, systemImage: symbol) }
+            if dynamicTypeSize.isAccessibilitySize {
+                Text(title).bold() // l10n: LocalizedStringResource
+            } else {
+                Label { Text(title) } icon: { Image(systemName: symbol) } // l10n: LocalizedStringResource
+            }
         } description: {
-            Text(text)
+            text
         } actions: {
-            if let action { Button(action.title, action: action.perform).buttonStyle(.bordered) }
+            if let action {
+                Button(action: action.perform) { Text(action.title) } // l10n: LocalizedStringResource
+                    .buttonStyle(.bordered)
+            }
         }
     }
 }
 
 /// The one look of "not there yet", for the build and for the start that follows it.
 struct PreviewProgress: View {
-    let title: String
+    let title: LocalizedStringResource
 
     var body: some View {
-        ProgressView { Text(title).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center) }
+        ProgressView {
+            Text(title).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center) // l10n: LocalizedStringResource
+        }
             .padding()
     }
 }
@@ -98,10 +108,10 @@ struct PreviewErrorList: View {
 private extension GuestSession.ExitReason {
     var previewText: String {
         switch self {
-        case .crashed(let lastError): lastError ?? "It crashed."
+        case .crashed(let lastError): lastError ?? String(localized: "It crashed.")
         case .launchFailed(let message): message
-        case .replaced: "Another app took its place."
-        case .stopped: "It was stopped."
+        case .replaced: String(localized: "Another app took its place.")
+        case .stopped: String(localized: "It was stopped.")
         }
     }
 }
