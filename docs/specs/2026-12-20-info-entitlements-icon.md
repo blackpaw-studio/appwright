@@ -14,7 +14,7 @@ Each project can carry its own Info.plist keys, entitlements and app icon. These
 | `App.entitlements` | An XML plist dictionary of entitlements | No entitlements (today) |
 | `AppIcon.png` | Square image, PNG or JPEG data | The symbol + tint tile (today) |
 
-- These are ordinary project files. They are editable in the code editor (Info.plist and App.entitlements as XML text), visible to the agent's file tools, and carried by zip/GitHub export and import. No `Project` or agentkit-swift change and no manifest version bump.
+- These are ordinary project files. They are editable in the code editor (Info.plist and App.entitlements as XML text), visible to the agent's file tools, and carried by zip/GitHub export and import. No `Project` change and no manifest version bump. AgentKit accepts only `*.swift` at the project root, so agent access and Undo need an additive, opt-in agentkit-swift 0.4.0 (approved by Evan 2026-12-22). The agent sees `AppIcon.png` but can't write it.
 - The resource pipeline (s45 folder assets, package `Bundle.module`) must **exclude** these three files. They are never copied into the bundle as resources.
 - New projects get none of them.
 

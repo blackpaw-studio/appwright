@@ -234,9 +234,9 @@ From 0.3.0, additive, so 0.4.0:
 - A project can set `LC*` keys that LiveContainer may read from the guest's plist. Check in step 3; if any affect Run, treat them as protected.
 - The host's Info.plist and entitlements files don't change, so `EntitlementsGuardTests` must stay green untouched.
 
-## Open questions
+## Settled questions (2026-12-22)
 
-1. **Approve an agentkit-swift change (0.4.0)?** The spec rules it out, but the agent can't edit these files without it. **Recommend yes.** Otherwise the agent gets no access, Undo doesn't cover the files, and only the editor and the screen can change them.
-2. **App Group IDs may be renamed by the signer.** Recommend a line in the export note and the agent prompt, worded from the gate result.
-3. **Projects with `GENERATE_INFOPLIST_FILE`** keep usage strings in `INFOPLIST_KEY_*` build settings, which the spec doesn't mention. Recommend a follow-up; the import report says no Info.plist was found.
-4. **Can the agent set an image icon?** The spec doesn't say. The plan has it see `AppIcon.png` but not write it, and the prompt tells it that the image overrides `set_app_icon`.
+1. **agentkit-swift 0.4.0:** approved by Evan. Step 7 doesn't depend on step 2, so it can start right away from 0.3.0.
+2. **Renamed App Group IDs:** add a line to the export note and the agent prompt, worded from the gate result.
+3. **`INFOPLIST_KEY_*` build settings** (`GENERATE_INFOPLIST_FILE` projects): follow-up. The import report says no Info.plist was found.
+4. **Agent and image icons:** the agent sees `AppIcon.png` but can't write it. The prompt says the image overrides `set_app_icon`.
