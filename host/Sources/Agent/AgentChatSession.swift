@@ -116,7 +116,7 @@ final class AgentChatSession: AgentChatHost {
     /// The editor couldn't save its unsaved edits, so the request was not sent.
     struct FlushFailed: LocalizedError {
         var errorDescription: String? {
-            "Your unsaved edits couldn't be saved, so the request wasn't sent. Fix the problem shown in the editor and try again."
+            String(localized: "Your unsaved edits couldn't be saved, so the request wasn't sent. Fix the problem shown in the editor and try again.")
         }
     }
 
@@ -221,7 +221,7 @@ final class AgentChatSession: AgentChatHost {
     func saveCheckpoint(name: String) -> Bool {
         guard !model.isBusy, model.pendingAsk == nil else { return false }
         if editor?.flush() == false {
-            model.lastError = "Your unsaved edits couldn't be saved, so no checkpoint was made. Fix the problem shown in the editor and try again."
+            model.lastError = String(localized: "Your unsaved edits couldn't be saved, so no checkpoint was made. Fix the problem shown in the editor and try again.")
             return false
         }
         do {
@@ -246,7 +246,7 @@ final class AgentChatSession: AgentChatHost {
         guard !model.isBusy, model.pendingAsk == nil else { return false }
         // Like Undo, a restore rewrites files from disk, so unsaved typing must reach disk first.
         if editor?.flush() == false {
-            model.lastError = "Your unsaved edits couldn't be saved, so nothing was restored. Fix the problem shown in the editor and try again."
+            model.lastError = String(localized: "Your unsaved edits couldn't be saved, so nothing was restored. Fix the problem shown in the editor and try again.")
             return false
         }
         defer { editor?.reload() }
@@ -356,7 +356,7 @@ final class AgentChatSession: AgentChatHost {
         let record = runner.makeRecord(threadRequest: summary.index, chatID: chat.chatID,
                                        chatTitle: chat.activeMeta?.title ?? ChatTitle.fallback(prompt: summary.prompt))
         do { try recorder?.write(record) } catch {
-            recordError = "Couldn't save agent.json: \(error.localizedDescription)"
+            recordError = String(localized: "Couldn't save agent.json: \(error.localizedDescription)")
         }
         if summary.index == 0, let folder = recorder?.folder { firstRequestRecord = (folder, record) }
     }
@@ -365,7 +365,7 @@ final class AgentChatSession: AgentChatHost {
     private func launchBuild() async {
         guard let builder = deps.builder as? any AgentLaunchBuilding else { return await deps.launch() }
         if await !builder.launchRequestBuild() {
-            model.lastError = "The app built, but couldn't be launched: another build was running. Use Build & Run."
+            model.lastError = String(localized: "The app built, but couldn't be launched: another build was running. Use Build & Run.")
         }
     }
 
@@ -375,7 +375,7 @@ final class AgentChatSession: AgentChatHost {
               let title = model.chats.first(where: { $0.id == id })?.meta.title, title != held.record.chatTitle else { return }
         let updated = held.record.settingChat(id: id, title: title)
         do { try AgentRunRecorder(folder: held.folder).write(updated); firstRequestRecord = (held.folder, updated) } catch {
-            recordError = "Couldn't save agent.json: \(error.localizedDescription)"
+            recordError = String(localized: "Couldn't save agent.json: \(error.localizedDescription)")
         }
     }
 
@@ -420,7 +420,7 @@ final class AgentChatSession: AgentChatHost {
                                      wallTimeSeconds: runner.wallTimeSeconds, events: pendingEvents)
         pendingEvents = []
         do { try recorder?.append(line) } catch {
-            recordError = "Couldn't save progress.jsonl: \(error.localizedDescription)"
+            recordError = String(localized: "Couldn't save progress.jsonl: \(error.localizedDescription)")
         }
     }
 }
@@ -430,11 +430,11 @@ extension LaunchStatus {
     var resultLine: AgentChatResultLine {
         switch self {
         case .none, .preparing:
-            AgentChatResultLine(systemImage: "", text: "Launching the app…", isInProgress: true)
+            AgentChatResultLine(systemImage: "", text: String(localized: "Launching the app…"), isInProgress: true)
         case .running:
-            AgentChatResultLine(systemImage: "arrow.up.forward.app", text: "App launched", tone: .success)
+            AgentChatResultLine(systemImage: "arrow.up.forward.app", text: String(localized: "App launched"), tone: .success)
         case .exited:
-            AgentChatResultLine(systemImage: "stop.circle", text: "App stopped")
+            AgentChatResultLine(systemImage: "stop.circle", text: String(localized: "App stopped"))
         case .blocked(let outcome, let detail):
             AgentChatResultLine(systemImage: "exclamationmark.triangle.fill",
                                 text: PipelineNoticeView.blockedText(outcome, detail), tone: .warning)

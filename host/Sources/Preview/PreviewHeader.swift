@@ -51,10 +51,10 @@ struct PreviewHeader: View {
     // MARK: Which preview
 
     private var shownTitle: String {
-        shownIndex.flatMap { index in previews.first { $0.index == index }.map(Self.title) } ?? "Preview"
+        shownIndex.flatMap { index in previews.first { $0.index == index }.map(Self.title) } ?? String(localized: "Preview")
     }
 
-    static func title(of block: PreviewBlock) -> String { block.name ?? "Preview \(block.index + 1)" }
+    static func title(of block: PreviewBlock) -> String { block.name ?? String(localized: "Preview \(String(block.index + 1))") }
 
     @ViewBuilder private var title: some View {
         if previews.count > 1 {
@@ -62,11 +62,13 @@ struct PreviewHeader: View {
                 Picker("Preview", selection: Binding(get: { shownIndex }, set: { index in
                     if let block = previews.first(where: { $0.index == index }) { onPick(block) }
                 })) {
-                    ForEach(previews, id: \.index) { Text(Self.title(of: $0)).tag(Optional($0.index)) }
+                    ForEach(previews, id: \.index) {
+                        Text(Self.title(of: $0)).tag(Optional($0.index)) // l10n: title(of:)
+                    }
                 }
             } label: {
                 HStack(spacing: 4) {
-                    Text(shownTitle).font(.headline).lineLimit(1)
+                    Text(shownTitle).font(.headline).lineLimit(1) // l10n: shownTitle
                     Image(systemName: "chevron.up.chevron.down").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                 }
                 .foregroundStyle(Color.primary)
@@ -75,7 +77,7 @@ struct PreviewHeader: View {
             .accessibilityLabel("Preview: \(shownTitle)")
             .accessibilityHint("Picks another preview in this file")
         } else {
-            Text(shownTitle).font(.headline).lineLimit(1).accessibilityAddTraits(.isHeader)
+            Text(shownTitle).font(.headline).lineLimit(1).accessibilityAddTraits(.isHeader) // l10n: shownTitle
         }
     }
 
@@ -86,12 +88,12 @@ struct PreviewHeader: View {
             if let symbol = display.status.symbol {
                 Image(systemName: symbol.name).foregroundStyle(symbol.color).imageScale(.small)
             }
-            Text(display.status.text)
+            Text(display.status.text) // l10n: PreviewPaneDisplay.Status
         }
         .font(.footnote)
         .foregroundStyle(.secondary)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(display.status.text)
+        .accessibilityLabel(display.status.text) // l10n: PreviewPaneDisplay.Status
         .accessibilityAddTraits(.updatesFrequently)
     }
 
@@ -118,7 +120,7 @@ struct PreviewHeader: View {
                 .tint(.red)
                 .frame(minHeight: Self.minimumTarget)
                 .accessibilityLabel("Preview errors: \(display.errors.count)")
-                .accessibilityHint(isListingErrors ? "Hides them" : "Lists them")
+                .accessibilityHint(isListingErrors ? Text("Hides them") : Text("Lists them"))
                 .accessibilityShowsLargeContentViewer()
             }
             // It keeps its place in a file without previews, so the header keeps its height.

@@ -202,8 +202,8 @@ final class GuestLauncher {
     private(set) var shotError: String?
     /// How long the capture error stays under the run bar (the screenshot scenes hold it for the capture).
     @ObservationIgnored var shotErrorLingers: Duration = GuestCapsuleScreenshot.errorLingers
-    static let shotFailedText = "Couldn't capture the app's screen."
-    static let shotChatBusyText = "Stop the agent to attach a screenshot to this chat."
+    static var shotFailedText: String { String(localized: "Couldn't capture the app's screen.") }
+    static var shotChatBusyText: String { String(localized: "Stop the agent to attach a screenshot to this chat.") }
     @ObservationIgnored private var onDemandShot: (directory: URL, shot: OnDemandShot)?
 
     // MARK: Guest notifications (P-12)
@@ -291,10 +291,10 @@ final class GuestLauncher {
 
         var message: String {
             switch self {
-            case .beingDeleted: "This app is being deleted."
-            case .launchPending: "The app is starting. Try again in a moment."
-            case .running: "Stop the running app, then try again."
-            case .installFailed(let detail): "Couldn't install the new build: \(detail)"
+            case .beingDeleted: String(localized: "This app is being deleted.")
+            case .launchPending: String(localized: "The app is starting. Try again in a moment.")
+            case .running: String(localized: "Stop the running app, then try again.")
+            case .installFailed(let detail): String(localized: "Couldn't install the new build: \(detail)")
             }
         }
     }
@@ -477,8 +477,8 @@ final class GuestLauncher {
         case launchInProgress, didNotExit
         var errorDescription: String? {
             switch self {
-            case .launchInProgress: "This app is starting. Try again in a moment."
-            case .didNotExit: "The app didn't exit. Try again in a moment."
+            case .launchInProgress: String(localized: "This app is starting. Try again in a moment.")
+            case .didNotExit: String(localized: "The app didn't exit. Try again in a moment.")
             }
         }
     }
@@ -548,6 +548,7 @@ final class GuestLauncher {
         return await stopAndConfirm(launchID) == .confirmed
     }
 
+    // A launch record's detail is written to the run's files and read by the agent, so these stay English.
     static let beingDeletedMessage = "This app is being deleted."
     static let notInstalledMessage = "This app isn't installed. Build it from Projects."
 

@@ -30,7 +30,7 @@ final class PreviewBuildAdapter: PreviewBuilding {
             return .busy
         case .succeeded:
             guard let guest = outcome.guest, let run = outcome.runDirectoryURL else {
-                return .failed(summary: "The preview build produced no app.")
+                return .failed(summary: String(localized: "The preview build produced no app."))
             }
             return .built(PreviewBuild(guest: guest, runDirectory: run, projectID: projectID))
         default:
@@ -43,7 +43,7 @@ final class PreviewBuildAdapter: PreviewBuilding {
         if let error = outcome.diagnostics.first(where: { $0.severity == .error }) {
             return error.message
         }
-        return outcome.message ?? "The preview didn't build."
+        return outcome.message ?? String(localized: "The preview didn't build.")
     }
 }
 
