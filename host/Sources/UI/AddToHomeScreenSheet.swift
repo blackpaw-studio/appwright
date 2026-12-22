@@ -59,7 +59,7 @@ struct AddToHomeScreenSheet: View {
         VStack(spacing: 10) {
             AppIconView(icon: app.icon, size: 112)
                 .shadow(color: .black.opacity(0.15), radius: 8, y: 3)
-            Text(app.name)
+            Text(verbatim: app.name)
                 .font(.title3.weight(.semibold))
                 .multilineTextAlignment(.center)
             Text("Tapping the icon opens this app straight away.")
@@ -77,19 +77,20 @@ struct AddToHomeScreenSheet: View {
 
     private var steps: some View {
         VStack(spacing: 12) {
-            step(1, title: "Save the icon", detail: "Save Image or Save to Files, so you can pick it in step 3.") {
+            step(1, title: String(localized: "Save the icon"),
+                 detail: String(localized: "Save Image or Save to Files, so you can pick it in step 3.")) {
                 saveIconButton
-                if let iconError { Text(iconError).font(.footnote).foregroundStyle(.red) }
+                if let iconError { Text(iconError).font(.footnote).foregroundStyle(.red) } // l10n: String(localized:) in renderIcon
             }
-            step(2, title: "Make a shortcut",
-                 detail: "In Shortcuts, tap +, add the “Open App” action from Appwright and choose \(app.name).") {
+            step(2, title: String(localized: "Make a shortcut"),
+                 detail: String(localized: "In Shortcuts, tap +, add the “Open App” action from Appwright and choose \(app.name).")) {
                 Button { openShortcuts() } label: { Label("Open Shortcuts", systemImage: "arrow.up.forward.app") }
                     .buttonStyle(.bordered)
                     .controlSize(.large)
-                if let shortcutsMessage { Text(shortcutsMessage).font(.footnote).foregroundStyle(.red) }
+                if let shortcutsMessage { Text(shortcutsMessage).font(.footnote).foregroundStyle(.red) } // l10n: String(localized:) in openShortcuts
             }
-            step(3, title: "Add it to the Home Screen",
-                 detail: "Tap Share, then Add to Home Screen. Tap the icon, choose the saved image, then name it \(app.name).") {
+            step(3, title: String(localized: "Add it to the Home Screen"),
+                 detail: String(localized: "Tap Share, then Add to Home Screen. Tap the icon, choose the saved image, then name it \(app.name).")) {
                 EmptyView()
             }
         }
@@ -121,15 +122,15 @@ struct AddToHomeScreenSheet: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
             : AnyLayout(HStackLayout(alignment: .top, spacing: 14))
         return layout {
-            Text("\(number)")
+            Text(verbatim: String(number))
                 .font(.headline.monospacedDigit())
                 .foregroundStyle(.white)
                 .frame(width: badgeSize, height: badgeSize)
                 .background(Circle().fill(Color.accentColor))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 8) {
-                Text(title).font(.headline)
-                Text(detail).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(title).font(.headline) // l10n: String(localized:) from steps
+                Text(detail).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) // l10n: String(localized:) from steps
                 actions()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -169,14 +170,14 @@ struct AddToHomeScreenSheet: View {
         do {
             iconFile = try AppIconRenderer.writePNG(for: app.icon, appName: app.name)
         } catch {
-            iconError = "Couldn't create the icon image."
+            iconError = String(localized: "Couldn't create the icon image.")
         }
     }
 
     private func openShortcuts() {
         shortcutsMessage = nil
         openURL(Self.shortcutsURL) { accepted in
-            if !accepted { shortcutsMessage = "Couldn't open Shortcuts. Open it from the Home Screen." }
+            if !accepted { shortcutsMessage = String(localized: "Couldn't open Shortcuts. Open it from the Home Screen.") }
         }
     }
 }

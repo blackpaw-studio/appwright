@@ -48,7 +48,7 @@ struct AgentPromptSheet: View {
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("The agent writes a new SwiftUI project, builds it on this iPhone, and fixes compile errors up to 3 times. Then it opens, ready to use.")
-                    Text(Self.keyLine(settings.model))
+                    Text(Self.keyLine(settings.model)) // l10n: String(localized:) in keyLine
                 }
             }
         }
@@ -82,9 +82,9 @@ struct AgentPromptSheet: View {
     /// Whose key the chat spends.
     static func keyLine(_ model: AgentModel?) -> String {
         switch model?.provider {
-        case nil: "Cost is estimated as the run goes."
-        case .custom: "Uses your custom endpoint. Cost is estimated when it has prices."
-        case let provider?: "Uses your \(provider.displayName) API key. Cost is estimated as the run goes."
+        case nil: String(localized: "Cost is estimated as the run goes.")
+        case .custom: String(localized: "Uses your custom endpoint. Cost is estimated when it has prices.")
+        case let provider?: String(localized: "Uses your \(provider.displayName) API key. Cost is estimated as the run goes.")
         }
     }
 }

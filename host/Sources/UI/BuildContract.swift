@@ -9,19 +9,19 @@ extension BuildPhase: Identifiable {
 
     var title: String {
         switch self {
-        case .frontend: "Compiling"
-        case .link: "Linking"
-        case .package: "Packaging"
-        case .launch: "Launching"
+        case .frontend: String(localized: "Compiling")
+        case .link: String(localized: "Linking")
+        case .package: String(localized: "Packaging")
+        case .launch: String(localized: "Launching")
         }
     }
 
     var shortTitle: String {
         switch self {
-        case .frontend: "Frontend"
-        case .link: "Link"
-        case .package: "Package"
-        case .launch: "Launch"
+        case .frontend: String(localized: "Frontend")
+        case .link: String(localized: "Link")
+        case .package: String(localized: "Package")
+        case .launch: String(localized: "Launch")
         }
     }
 
@@ -75,11 +75,11 @@ struct BuildReport: Equatable, Sendable {
     /// One-line summary persisted as `LastBuild.summary`.
     var summary: String {
         if succeeded {
-            return warningCount == 0 ? "Succeeded" : "Succeeded · \(Self.count(warningCount, "warning"))"
+            return warningCount == 0 ? String(localized: "Succeeded") : String(localized: "Succeeded · \(warningCount) warnings")
         }
         // A message wins over a count: "WordKit failed to compile (not your code)" says more than "3 errors".
         if let failureMessage { return failureMessage }
-        return errorCount > 0 ? Self.count(errorCount, "error") : "Failed"
+        return errorCount > 0 ? String(localized: "\(errorCount) errors") : String(localized: "Failed")
     }
 
     static func count(_ n: Int, _ noun: String) -> String { "\(n) \(noun)\(n == 1 ? "" : "s")" }
