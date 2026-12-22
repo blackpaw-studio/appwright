@@ -21,7 +21,7 @@ public enum SDKCatalog {
             indexSHA256: "9698007164c9b79921151493bf21fe90e7742ca4c65347c357b18ce01dc5607a",
             resourceName: "iphoneos-27.3"),
         Pin(sdkName: "iphoneos", sdkVersion: "27.2",
-            indexSHA256: "4e890268b5cb328190914f7c5c36037e835dc9d6bdcba0e97c7e47e2d570731d",
+            indexSHA256: "b59938632a31dd720f5e37b6eac6d8ebb7f46bb93c9f677e45baff52ba51b40d",
             resourceName: "iphoneos-27.2"),
     ]
 
