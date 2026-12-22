@@ -6,10 +6,10 @@ Shared by lint.py and sync.sh so both agree. Paths are relative to the repositor
 import fnmatch
 
 # Stays English: the hidden developer screens (spec §3), demo scenes and stubs (their content stands in for user data)
-# and the E2E drivers and probes. Matched against the file name.
+# and the E2E drivers, probes and fixtures. Matched against the file name.
 ENGLISH_FILES = (
-    "AgentEvalView.swift", "LabView.swift", "RunestoneLab.swift", "BackgroundSpike*.swift", "FrameworkProbe*.swift",
-    "*Demo*.swift", "Stub*.swift", "*E2E*.swift", "*Probe*.swift", "*Verdict.swift", "Gate0.swift",
+    "AgentEvalView.swift", "Lab*.swift", "RunestoneLab.swift", "BackgroundSpike*.swift", "FrameworkProbe*.swift",
+    "*Demo*.swift", "Stub*.swift", "Fixture*.swift", "*E2E*.swift", "*Probe*.swift", "*Verdict.swift", "Gate0.swift",
     "PackageBuildCheck.swift",
 )
 
