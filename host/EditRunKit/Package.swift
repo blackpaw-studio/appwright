@@ -3,6 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "EditRunKit",
+    defaultLocalization: "en",
     platforms: [.iOS(.v17), .macOS(.v14)],
     products: [.library(name: "EditRunKit", targets: ["EditRunKit"])],
     dependencies: [
@@ -17,7 +18,8 @@ let package = Package(
                           cSettings: [.unsafeFlags(["-O2"])]),
         // Installs the iOS SDK from a local Range server, for scripts/sdk-e2e.sh.
         .executableTarget(name: "SDKFetchE2E", dependencies: ["EditRunKit"], swiftSettings: [.swiftLanguageMode(.v5)]),
-        .target(name: "EditRunKit", dependencies: [.product(name: "AgentKit", package: "agentkit-swift")], swiftSettings: [.swiftLanguageMode(.v5)]),
+        .target(name: "EditRunKit", dependencies: [.product(name: "AgentKit", package: "agentkit-swift")],
+                resources: [.process("Resources")], swiftSettings: [.swiftLanguageMode(.v5)]),
         .testTarget(name: "EditRunKitTests", dependencies: ["EditRunKit", .product(name: "AgentKit", package: "agentkit-swift"),
                                                       "GuestCapture", "GuestCaptureProbe"],
                     resources: [.copy("Fixtures")],

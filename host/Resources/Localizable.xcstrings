@@ -1,0 +1,1215 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "" : {
+
+    },
+    "#%lld" : {
+
+    },
+    "%@" : {
+
+    },
+    "%@ couldn't be read and %@ hidden." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ couldn't be read and %2$@ hidden."
+          }
+        }
+      }
+    },
+    "%@ of %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@"
+          }
+        }
+      }
+    },
+    "%@ of %@ bytes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@ bytes"
+          }
+        }
+      }
+    },
+    "%@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%@ · Don't touch" : {
+
+    },
+    "%@, %lld %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$lld %3$@"
+          }
+        }
+      }
+    },
+    "%@. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@. %2$@"
+          }
+        }
+      }
+    },
+    "%@: %@%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$@%3$@"
+          }
+        }
+      }
+    },
+    "%@… %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@… %2$lld of %3$lld"
+          }
+        }
+      }
+    },
+    "%lld" : {
+
+    },
+    "%lld files" : {
+
+    },
+    "%lld pt" : {
+
+    },
+    "%llds" : {
+
+    },
+    "1 file" : {
+
+    },
+    "A token is needed only to import private repos." : {
+
+    },
+    "API key" : {
+
+    },
+    "API key (optional)" : {
+
+    },
+    "Accepts images" : {
+
+    },
+    "Acknowledgements" : {
+
+    },
+    "Add" : {
+
+    },
+    "Add Custom Server" : {
+
+    },
+    "Add File" : {
+
+    },
+    "Add Package" : {
+
+    },
+    "Add a Swift package from GitHub, or let the agent add one." : {
+
+    },
+    "Add file" : {
+
+    },
+    "Add images, data and other files, or let the agent add them." : {
+
+    },
+    "Add to Home Screen" : {
+
+    },
+    "Added and removed with the packages that need them." : {
+
+    },
+    "Advanced" : {
+
+    },
+    "Agent" : {
+
+    },
+    "Agent, waiting for your answers" : {
+
+    },
+    "Agent, working" : {
+
+    },
+    "Anthropic" : {
+
+    },
+    "App" : {
+
+    },
+    "App runtime" : {
+
+    },
+    "Apps" : {
+
+    },
+    "Apps you build and run show up here, ready to launch." : {
+
+    },
+    "Appwright" : {
+
+    },
+    "Appwright builds your apps with Apple's iOS SDK. Download it from Apple with your Apple ID. A free one works." : {
+
+    },
+    "Appwright builds your apps with Apple's iOS SDKs, which you get from Apple with your Apple ID." : {
+
+    },
+    "Appwright projects hold Swift files and assets, so other files are left out." : {
+
+    },
+    "Appwright reads only Apple's download session from the sign-in page and keeps it in memory. It's never saved." : {
+
+    },
+    "Assets" : {
+
+    },
+    "Attach" : {
+
+    },
+    "Attached in chat" : {
+
+    },
+    "Back" : {
+
+    },
+    "Back to editor" : {
+
+    },
+    "Background Spike" : {
+
+    },
+    "Build #%lld · %@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Build #%1$lld · %2$@ · %3$@"
+          }
+        }
+      }
+    },
+    "Build Failed · %@" : {
+
+    },
+    "Build Settings" : {
+
+    },
+    "Build Status" : {
+
+    },
+    "Build Succeeded · %lld ms" : {
+
+    },
+    "Build failed · %llds" : {
+
+    },
+    "Build iPhone apps on your iPhone" : {
+
+    },
+    "Building" : {
+
+    },
+    "Building needs the iOS SDK." : {
+
+    },
+    "Builds the app and runs it" : {
+
+    },
+    "Built in %llds" : {
+
+    },
+    "Can't do that" : {
+
+    },
+    "Cancel" : {
+
+    },
+    "Cancel download" : {
+
+    },
+    "Cancel the download?" : {
+
+    },
+    "Check Key" : {
+
+    },
+    "Checkpoints" : {
+
+    },
+    "Choose another default first." : {
+
+    },
+    "Choose another zip" : {
+
+    },
+    "Choose…" : {
+
+    },
+    "Clear Notes" : {
+
+    },
+    "Clear the notes?" : {
+
+    },
+    "Close" : {
+
+    },
+    "Closes your app and tells the agent you stopped the check." : {
+
+    },
+    "Code that imports it will stop compiling until you take the import out." : {
+
+    },
+    "Compile" : {
+
+    },
+    "Compile + link" : {
+
+    },
+    "Compiled on this device the first time you build, then kept. Packages come from GitHub release tags." : {
+
+    },
+    "Compiling %@ (%lld of %lld)…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Compiling %1$@ (%2$lld of %3$lld)…"
+          }
+        }
+      }
+    },
+    "Continue" : {
+
+    },
+    "Copied" : {
+
+    },
+    "Copy" : {
+
+    },
+    "Copy Link" : {
+
+    },
+    "Couldn't Create Project" : {
+
+    },
+    "Couldn't Import" : {
+
+    },
+    "Couldn't Save" : {
+
+    },
+    "Couldn't Save Notes" : {
+
+    },
+    "Couldn't Share Source" : {
+
+    },
+    "Couldn't add everything" : {
+
+    },
+    "Crash Log" : {
+
+    },
+    "Create" : {
+
+    },
+    "Create a SwiftUI app, edit it here, and run it on this iPhone. Or describe one and let the agent build it." : {
+
+    },
+    "Create a folder first, then move “%@” into it." : {
+
+    },
+    "Custom" : {
+
+    },
+    "Custom Server" : {
+
+    },
+    "Custom flags" : {
+
+    },
+    "Default" : {
+
+    },
+    "Delete" : {
+
+    },
+    "Delete %@?" : {
+
+    },
+    "Delete App" : {
+
+    },
+    "Delete File" : {
+
+    },
+    "Delete Project" : {
+
+    },
+    "Delete all" : {
+
+    },
+    "Delete all?" : {
+
+    },
+    "Delete the iOS %@ SDK?" : {
+
+    },
+    "Delete “%@”?" : {
+
+    },
+    "Describe the app you want" : {
+
+    },
+    "Developer" : {
+
+    },
+    "Developer tools are on" : {
+
+    },
+    "Discard Changes" : {
+
+    },
+    "Discard changes?" : {
+
+    },
+    "Don't touch" : {
+
+    },
+    "Done" : {
+
+    },
+    "Download" : {
+
+    },
+    "Download test support" : {
+
+    },
+    "Downloading" : {
+
+    },
+    "Downloading the iOS %@ SDK…" : {
+
+    },
+    "Edit" : {
+
+    },
+    "Edit Icon" : {
+
+    },
+    "Empty" : {
+
+    },
+    "Error: %@" : {
+
+    },
+    "Every file is checked against Apple's iOS %@ SDK." : {
+
+    },
+    "Export %@" : {
+
+    },
+    "Fault address %@" : {
+
+    },
+    "Flag name" : {
+
+    },
+    "Format" : {
+
+    },
+    "Framework Probe" : {
+
+    },
+    "Free storage needed" : {
+
+    },
+    "Gate 0: 10× macros" : {
+
+    },
+    "Get a %@" : {
+
+    },
+    "Get the iOS %@ SDK" : {
+
+    },
+    "Get the iOS SDK" : {
+
+    },
+    "GitHub" : {
+
+    },
+    "Go to Projects" : {
+
+    },
+    "Groceries" : {
+
+    },
+    "Hide Developer Tools" : {
+
+    },
+    "Hide Preview" : {
+
+    },
+    "Hide issues" : {
+
+    },
+    "Hides them" : {
+
+    },
+    "How strictly the compiler checks code that runs at the same time." : {
+
+    },
+    "Icon preview for %@" : {
+
+    },
+    "Import" : {
+
+    },
+    "Import Project" : {
+
+    },
+    "Import Zip…" : {
+
+    },
+    "Import as Copy" : {
+
+    },
+    "Import from GitHub" : {
+
+    },
+    "Import from GitHub…" : {
+
+    },
+    "Import from a Mac" : {
+
+    },
+    "Imported" : {
+
+    },
+    "Importing" : {
+
+    },
+    "In the app" : {
+
+    },
+    "Installed" : {
+
+    },
+    "Installed with" : {
+
+    },
+    "Installing the iOS %@ SDK…" : {
+
+    },
+    "Issues" : {
+
+    },
+    "It came from Apple and stays on this iPhone." : {
+
+    },
+    "It may have been deleted." : {
+
+    },
+    "Its files, installed app and app data will be removed. This can't be undone." : {
+
+    },
+    "Its key is deleted too. Chats on its model will ask you to set it up again." : {
+
+    },
+    "Keep Appwright open while it downloads. If it stops, it continues from where it left off." : {
+
+    },
+    "Keep Editing" : {
+
+    },
+    "Keep downloading" : {
+
+    },
+    "Keeps it as it is while you edit" : {
+
+    },
+    "Keys stay in this device's Keychain and go only to their provider." : {
+
+    },
+    "Lab" : {
+
+    },
+    "Last Build" : {
+
+    },
+    "Last build failed after %lld seconds" : {
+
+    },
+    "Last build succeeded in %lld seconds" : {
+
+    },
+    "Launches the app" : {
+
+    },
+    "Leave it empty if the file has no password. It's saved with the certificate in this device's Keychain." : {
+
+    },
+    "Lists them" : {
+
+    },
+    "Load Models" : {
+
+    },
+    "Loading…" : {
+
+    },
+    "Log" : {
+
+    },
+    "Make default" : {
+
+    },
+    "Minimum iOS" : {
+
+    },
+    "Missing" : {
+
+    },
+    "Model" : {
+
+    },
+    "Model ID" : {
+
+    },
+    "Model: %@" : {
+
+    },
+    "Module cache" : {
+
+    },
+    "More" : {
+
+    },
+    "Move to" : {
+
+    },
+    "Move to…" : {
+
+    },
+    "Move “%@”" : {
+
+    },
+    "Name" : {
+
+    },
+    "Name (optional)" : {
+
+    },
+    "Name.swift" : {
+
+    },
+    "Names you can test with `#if`, like `SHOW_DEBUG_MENU`." : {
+
+    },
+    "Needed by those" : {
+
+    },
+    "Network Access" : {
+
+    },
+    "New Folder" : {
+
+    },
+    "New Project" : {
+
+    },
+    "New chats start with this model." : {
+
+    },
+    "New item" : {
+
+    },
+    "New projects use the default. A project keeps the SDK it was created with until you change it in its Build Settings." : {
+
+    },
+    "New projects use this SDK. It came from Apple and stays on this iPhone." : {
+
+    },
+    "New projects will use iOS %@. Existing projects keep their SDK." : {
+
+    },
+    "New with Agent" : {
+
+    },
+    "No Apps Yet" : {
+
+    },
+    "No Assets" : {
+
+    },
+    "No Checkpoints" : {
+
+    },
+    "No Domains" : {
+
+    },
+    "No Files" : {
+
+    },
+    "No Licenses Bundled" : {
+
+    },
+    "No Notes" : {
+
+    },
+    "No Other Folders" : {
+
+    },
+    "No Packages" : {
+
+    },
+    "No Projects" : {
+
+    },
+    "No Scheduled Notifications" : {
+
+    },
+    "Not Imported" : {
+
+    },
+    "Not built yet" : {
+
+    },
+    "Not now" : {
+
+    },
+    "Notes" : {
+
+    },
+    "Nothing here yet" : {
+
+    },
+    "Nothing to Share" : {
+
+    },
+    "Notifications" : {
+
+    },
+    "Notifications this app schedules appear here until they're delivered." : {
+
+    },
+    "OK" : {
+
+    },
+    "On a Mac with Xcode %@, run make-sdk-slice.py with --zip, then choose the zip here." : {
+
+    },
+    "On a Mac with Xcode, run make-sdk-slice.py with --zip, then choose the zip here. It installs the iOS version it was made from." : {
+
+    },
+    "On your local network" : {
+
+    },
+    "One is saved before every agent request. Save your own with the + button." : {
+
+    },
+    "Open ${app}" : {
+
+    },
+    "Open App" : {
+
+    },
+    "Open Project" : {
+
+    },
+    "Open Shortcuts" : {
+
+    },
+    "Open the agreement" : {
+
+    },
+    "Opens an app you built in Appwright." : {
+
+    },
+    "Opens the model list" : {
+
+    },
+    "Optimization" : {
+
+    },
+    "Optional. These only affect cost tracking and image attachments." : {
+
+    },
+    "Output was cut at 1 MB." : {
+
+    },
+    "Package" : {
+
+    },
+    "Packages" : {
+
+    },
+    "Password" : {
+
+    },
+    "Paste key" : {
+
+    },
+    "Pause" : {
+
+    },
+    "Pause Preview" : {
+
+    },
+    "Paused" : {
+
+    },
+    "Per-build bundle ID (.b<N>)" : {
+
+    },
+    "Picks another preview in this file" : {
+
+    },
+    "Prefer the “Open URLs” action? Use this link instead." : {
+
+    },
+    "Preview" : {
+
+    },
+    "Preview errors: %lld" : {
+
+    },
+    "Preview is refreshing" : {
+
+    },
+    "Preview: %@" : {
+
+    },
+    "Private repos use the token saved in Settings › GitHub." : {
+
+    },
+    "Project Already Exists" : {
+
+    },
+    "Project Not Found" : {
+
+    },
+    "Project Settings" : {
+
+    },
+    "Projects" : {
+
+    },
+    "Prompt" : {
+
+    },
+    "Providers" : {
+
+    },
+    "Public repos need no account. To import a private repo, add a token in Settings › GitHub." : {
+
+    },
+    "Re-download" : {
+
+    },
+    "Ready" : {
+
+    },
+    "Rebuild" : {
+
+    },
+    "Refreshes it with your edits again" : {
+
+    },
+    "Release runs faster but builds slower and is harder to debug." : {
+
+    },
+    "Reminders" : {
+
+    },
+    "Remove" : {
+
+    },
+    "Remove %@" : {
+
+    },
+    "Remove %@?" : {
+
+    },
+    "Remove All" : {
+
+    },
+    "Remove Package" : {
+
+    },
+    "Remove Server" : {
+
+    },
+    "Remove all scheduled notifications?" : {
+
+    },
+    "Rename" : {
+
+    },
+    "Rename Project" : {
+
+    },
+    "Renamed" : {
+
+    },
+    "Rename…" : {
+
+    },
+    "Replace “%@”" : {
+
+    },
+    "Repository" : {
+
+    },
+    "Restore" : {
+
+    },
+    "Restores the project to this checkpoint" : {
+
+    },
+    "Results" : {
+
+    },
+    "Resume" : {
+
+    },
+    "Resume Preview" : {
+
+    },
+    "Run" : {
+
+    },
+    "Run Again" : {
+
+    },
+    "Run Eval" : {
+
+    },
+    "Runestone (stage 3 lab)" : {
+
+    },
+    "Running…" : {
+
+    },
+    "Runtime" : {
+
+    },
+    "Sample" : {
+
+    },
+    "Save" : {
+
+    },
+    "Save Checkpoint" : {
+
+    },
+    "Save Icon" : {
+
+    },
+    "Save to Files" : {
+
+    },
+    "Saves the files, assets and packages as they are now." : {
+
+    },
+    "Saving…" : {
+
+    },
+    "Search symbols" : {
+
+    },
+    "Server" : {
+
+    },
+    "Server address" : {
+
+    },
+    "Servers you allow the agent to use for this app appear here." : {
+
+    },
+    "Settings" : {
+
+    },
+    "Share All Runs" : {
+
+    },
+    "Share Source…" : {
+
+    },
+    "Share all runs (.zip)" : {
+
+    },
+    "Share result.json" : {
+
+    },
+    "Show App" : {
+
+    },
+    "Show Preview" : {
+
+    },
+    "Show issues" : {
+
+    },
+    "Show log" : {
+
+    },
+    "Shows the app" : {
+
+    },
+    "Shows the line in the editor" : {
+
+    },
+    "Sign in to Apple" : {
+
+    },
+    "Sign in with Apple ID" : {
+
+    },
+    "Signing" : {
+
+    },
+    "Signing & Runtime" : {
+
+    },
+    "Size" : {
+
+    },
+    "Something Went Wrong" : {
+
+    },
+    "Spawn probe" : {
+
+    },
+    "Start" : {
+
+    },
+    "Start over" : {
+
+    },
+    "Step %lld: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Step %1$lld: %2$@"
+          }
+        }
+      }
+    },
+    "Stop" : {
+
+    },
+    "Stop Check" : {
+
+    },
+    "Stops the app" : {
+
+    },
+    "Strict concurrency" : {
+
+    },
+    "Swift %lld" : {
+
+    },
+    "Swift 6 always uses Complete." : {
+
+    },
+    "Swift 6 turns data-race warnings into errors." : {
+
+    },
+    "Swift Files" : {
+
+    },
+    "Swift language mode" : {
+
+    },
+    "Tapping the icon opens this app straight away." : {
+
+    },
+    "Target" : {
+
+    },
+    "Team ID" : {
+
+    },
+    "Template" : {
+
+    },
+    "Tests" : {
+
+    },
+    "The agent is working. Build settings unlock when it finishes." : {
+
+    },
+    "The agent is working. Checkpoints are locked until it finishes." : {
+
+    },
+    "The agent is working. Notes are locked until it finishes." : {
+
+    },
+    "The agent keeps notes here: what the app is for and what you decided. You can add your own." : {
+
+    },
+    "The agent will start its next request without them." : {
+
+    },
+    "The agent writes a new SwiftUI project, builds it on this iPhone, and fixes compile errors up to 3 times. Then it opens, ready to use." : {
+
+    },
+    "The assistant writes these tests and runs them to check the app's logic. They aren't part of the app you run or share." : {
+
+    },
+    "The current state is saved first, so you can restore it again." : {
+
+    },
+    "The installed app and its data will be removed. The project stays in Projects." : {
+
+    },
+    "The installed iOS %@ SDK doesn't match this version of Appwright. Get the new one to keep building." : {
+
+    },
+    "The server didn't list its models. Type the model's ID." : {
+
+    },
+    "This app's notifications won't be delivered. The app can schedule new ones the next time it runs." : {
+
+    },
+    "This can't be undone." : {
+
+    },
+    "This version of Appwright can't download that SDK." : {
+
+    },
+    "Total" : {
+
+    },
+    "Try again" : {
+
+    },
+    "Turn %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Turn %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "Until an SDK is installed, you can browse and edit projects, but not build or run them." : {
+
+    },
+    "Update" : {
+
+    },
+    "Use https, or plain http for this device or your local network. OpenAI format: the URL ends in its version, like …/v1. Claude format: the server's root." : {
+
+    },
+    "Version" : {
+
+    },
+    "Version (optional)" : {
+
+    },
+    "Waiting to be delivered" : {
+
+    },
+    "Warnings" : {
+
+    },
+    "Web Search" : {
+
+    },
+    "What has downloaded so far will be deleted." : {
+
+    },
+    "What's New" : {
+
+    },
+    "What's New in Appwright" : {
+
+    },
+    "Yes" : {
+
+    },
+    "You can delete the SDK once the current build finishes." : {
+
+    },
+    "Your app can use any API up to this version without an availability check. It follows the iPhone, or the SDK when that is older." : {
+
+    },
+    "has errors" : {
+
+    },
+    "has warnings" : {
+
+    },
+    "http://192.168.1.20:11434/v1" : {
+
+    },
+    "https://github.com/owner/repo" : {
+
+    },
+    "iOS %@" : {
+
+    },
+    "iOS %@ isn't available" : {
+
+    },
+    "iOS SDK" : {
+
+    },
+    "iOS SDKs" : {
+
+    },
+    "llama3.1:8b" : {
+
+    },
+    "owner/repo or a GitHub link" : {
+
+    },
+    "✓" : {
+
+    },
+    "✗" : {
+
+    }
+  },
+  "version" : "1.0"
+}
