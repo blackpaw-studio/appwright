@@ -1,0 +1,18 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%lld installed": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": { "stringUnit": { "state": "translated", "value": "%lld installed" } },
+              "other": { "stringUnit": { "state": "translated", "value": "%lld installed" } }
+            }
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

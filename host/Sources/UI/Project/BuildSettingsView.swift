@@ -63,7 +63,7 @@ struct BuildSettingsView: View {
             .toolbar { if !isEmbedded { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } } }
             .alert("Couldn't Save", isPresented: Binding(get: { saveError != nil }, set: { if !$0 { saveError = nil } })) {
                 Button("OK", role: .cancel) {}
-            } message: { Text(saveError ?? "") }
+            } message: { Text(saveError ?? "") } // l10n: Error
             .onChange(of: isLocked) { _, locked in
                 if !locked { settings = (try? store.load(projectID).build) ?? settings }
             }
@@ -96,14 +96,14 @@ struct BuildSettingsView: View {
                 }
             }
         } footer: {
-            Text(sdkFooter(current))
+            Text(sdkFooter(current)) // l10n: String
         }
     }
 
     private func sdkFooter(_ current: SDKChoices.Option?) -> String {
-        guard let current, !current.isInstalled else { return "The SDK your app is built with. Versions marked with an arrow download when you choose them." }
-        guard current.isCataloged else { return "This version of Appwright can't download iOS \(current.version). Choose another SDK to build." }
-        return "iOS \(current.version) isn't installed. Building asks to download it, or download it in Settings."
+        guard let current, !current.isInstalled else { return String(localized: "The SDK your app is built with. Versions marked with an arrow download when you choose them.") }
+        guard current.isCataloged else { return String(localized: "This version of Appwright can't download iOS \(current.version). Choose another SDK to build.") }
+        return String(localized: "iOS \(current.version) isn't installed. Building asks to download it, or download it in Settings.")
     }
 
     /// Writes the choice into the project; a version that isn't installed starts downloading at once.
@@ -146,7 +146,7 @@ struct BuildSettingsView: View {
     private var concurrencySection: some View {
         Section {
             Picker("Strict concurrency", selection: binding(.strictConcurrency, value: { $0.effectiveConcurrency.rawValue })) {
-                ForEach(StrictConcurrency.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0.rawValue) }
+                ForEach(StrictConcurrency.allCases, id: \.self) { Text($0.title).tag($0.rawValue) } // l10n: LocalizedStringKey
             }
             .disabled(settings.swiftMode == .six)
         } footer: {
@@ -158,7 +158,7 @@ struct BuildSettingsView: View {
     private var optimizationSection: some View {
         Section {
             Picker("Optimization", selection: binding(.optimization, value: { $0.optimization.rawValue })) {
-                ForEach(Optimization.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0.rawValue) }
+                ForEach(Optimization.allCases, id: \.self) { Text($0.title).tag($0.rawValue) } // l10n: LocalizedStringKey
             }
         } footer: {
             Text("Release runs faster but builds slower and is harder to debug.")
@@ -169,13 +169,13 @@ struct BuildSettingsView: View {
         Section {
             // Long names break after an underscore instead of being hyphenated mid-word.
             ForEach(settings.customFlags, id: \.self) {
-                Text($0.replacingOccurrences(of: "_", with: "_\u{200B}")).font(.body.monospaced())
-                    .accessibilityLabel($0)
+                Text(verbatim: $0.replacingOccurrences(of: "_", with: "_\u{200B}")).font(.body.monospaced())
+                    .accessibilityLabel(Text(verbatim: $0))
             }
             .onDelete(perform: removeFlags)
             addFlagRow
             if let flagError {
-                Label(flagError, systemImage: "exclamationmark.triangle.fill")
+                Label(flagError, systemImage: "exclamationmark.triangle.fill") // l10n: String
                     .font(.footnote)
                     .foregroundStyle(.red)
             }
@@ -240,6 +240,25 @@ struct BuildSettingsView: View {
         let name = draft.trimmingCharacters(in: .whitespaces)
         guard !name.isEmpty else { return nil }
         do { _ = try BuildSettings.default.setting(.customFlags, to: name) } catch { return error.localizedDescription }
-        return name.contains(where: { $0.isWhitespace || $0 == "," }) ? "Add one flag name at a time." : nil
+        return name.contains(where: { $0.isWhitespace || $0 == "," }) ? String(localized: "Add one flag name at a time.") : nil
+    }
+}
+
+private extension StrictConcurrency {
+    var title: LocalizedStringKey {
+        switch self {
+        case .minimal: "Minimal"
+        case .targeted: "Targeted"
+        case .complete: "Complete"
+        }
+    }
+}
+
+private extension Optimization {
+    var title: LocalizedStringKey {
+        switch self {
+        case .debug: "Debug"
+        case .release: "Release"
+        }
     }
 }

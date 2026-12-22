@@ -36,7 +36,7 @@ struct GitHubImportSheet: View {
                     Section {
                         HStack(spacing: 12) {
                             ProgressView()
-                            Text(ImportProgressText.text(for: model.phase))
+                            Text(ImportProgressText.text(for: model.phase)) // l10n: ImportProgressText
                         }
                         .accessibilityElement(children: .combine)
                     }
@@ -44,7 +44,7 @@ struct GitHubImportSheet: View {
                 if case .failed(let message) = model.phase {
                     Section {
                         Label {
-                            Text(message)
+                            Text(message) // l10n: ProjectImportModel
                         } icon: {
                             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red)
                         }
@@ -93,9 +93,9 @@ private struct ProminentConfirmation: ViewModifier {
 enum ImportProgressText {
     static func text(for phase: ProjectImportModel.Phase) -> String {
         switch phase {
-        case .fetching: "Downloading…"
-        case .mapping: "Reading files…"
-        case .committing: "Creating the project…"
+        case .fetching: String(localized: "Downloading…")
+        case .mapping: String(localized: "Reading files…")
+        case .committing: String(localized: "Creating the project…")
         default: ""
         }
     }

@@ -15,7 +15,7 @@ struct AgentKeySetupView: View {
         let state = AgentKeySetupState(settings: settings, chatProvider: chatProvider)
         Form {
             Section {
-                WelcomeStepHeader(symbol: "sparkles", tint: .purple, title: title, message: state.message)
+                WelcomeStepHeader(symbol: "sparkles", tint: .purple, title: title, message: state.message) // l10n: AgentKeySetupCopy
             }
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 8, trailing: 4))
@@ -28,7 +28,7 @@ struct AgentKeySetupView: View {
             } header: {
                 Text("Providers")
             } footer: {
-                if !state.showsModelChoice { Text(AgentKeySetupCopy.footer) }
+                if !state.showsModelChoice { Text(AgentKeySetupCopy.footer) } // l10n: AgentKeySetupCopy
             }
             if state.showsModelChoice {
                 Section {
@@ -36,7 +36,7 @@ struct AgentKeySetupView: View {
                         SettingsRow(icon: .model, title: "Model", value: AgentModelBadge.name(settings.model))
                     }
                 } footer: {
-                    Text(AgentKeySetupCopy.modelFooter)
+                    Text(AgentKeySetupCopy.modelFooter) // l10n: AgentKeySetupCopy
                 }
             }
         }
@@ -79,8 +79,8 @@ private struct AgentProviderRow: View {
         } label: {
             Label {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(choice.title)
-                    Text(choice.detail).font(.subheadline).foregroundStyle(.secondary)
+                    Text(choice.title) // l10n: AgentProviderChoice
+                    Text(choice.detail).font(.subheadline).foregroundStyle(.secondary) // l10n: AgentProviderChoice
                 }
             } icon: {
                 SettingsIconTile(icon: .provider(choice.provider))
@@ -106,10 +106,10 @@ struct WelcomeStepHeader: View {
                 .font(.system(.largeTitle).weight(.medium))
                 .foregroundStyle(tint)
                 .accessibilityHidden(true)
-            Text(title)
+            Text(title) // l10n: AgentKeySetupCopy
                 .font(.largeTitle.bold())
                 .accessibilityAddTraits(.isHeader)
-            Text(message)
+            Text(message) // l10n: AgentKeySetupState
                 .font(.body)
                 .foregroundStyle(.secondary)
         }
@@ -134,7 +134,7 @@ struct AgentKeyDestinationView: View {
                 .toolbar {
                     if AgentKeySetupState(settings: settings, chatProvider: chatProvider).action == .done {
                         ToolbarItem(placement: .confirmationAction) {
-                            Button(WelcomeFlow.AgentStepAction.done.title, action: onDone).fontWeight(.semibold)
+                            Button(WelcomeFlow.AgentStepAction.done.title, action: onDone).fontWeight(.semibold) // l10n: WelcomeFlow.AgentStepAction
                         }
                     }
                 }

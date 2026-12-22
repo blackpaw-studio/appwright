@@ -42,13 +42,13 @@ struct MissingSDKSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     Label {
-                        Text(prompt?.title ?? "This project uses the iOS \(version) SDK").font(.headline)
+                        Text(prompt?.title ?? String(localized: "This project uses the iOS \(version) SDK")).font(.headline) // l10n: MissingSDKPrompt
                             .fixedSize(horizontal: false, vertical: true)
                     } icon: {
                         Image(systemName: "shippingbox").foregroundStyle(.orange)
                     }
                     if let message = prompt?.message {
-                        Text(message).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        Text(message).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) // l10n: MissingSDKPrompt
                     }
                     progress
                     actions
@@ -86,8 +86,8 @@ struct MissingSDKSheet: View {
             Label("Installing the iOS \(shownVersion) SDK…", systemImage: "arrow.down.circle").font(.footnote).foregroundStyle(.secondary)
         case let .failed(problem):
             VStack(alignment: .leading, spacing: 4) {
-                Text(problem.title).font(.subheadline.weight(.semibold))
-                Text(problem.message).font(.footnote).foregroundStyle(.secondary)
+                Text(problem.title).font(.subheadline.weight(.semibold)) // l10n: SDKProblem
+                Text(problem.message).font(.footnote).foregroundStyle(.secondary) // l10n: SDKProblem
             }
         default:
             EmptyView()
@@ -120,8 +120,8 @@ struct MissingSDKSheet: View {
         .controlSize(.large)
     }
 
-    private func actionButton(_ title: String, prominent: Bool, action: @escaping () -> Void) -> some View {
-        let label = Text(title).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity)
+    private func actionButton(_ title: LocalizedStringKey, prominent: Bool, action: @escaping () -> Void) -> some View {
+        let label = Text(title).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity) // l10n: LocalizedStringKey
         return Group {
             if prominent { Button(action: action) { label }.buttonStyle(.borderedProminent) }
             else { Button(action: action) { label }.buttonStyle(.bordered) }

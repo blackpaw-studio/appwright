@@ -30,12 +30,12 @@ struct P12PasswordSheet: View {
                         .submitLabel(.go)
                         .onSubmit(submit)
                     if let error {
-                        Label(error, systemImage: "exclamationmark.triangle.fill")
+                        Label(error, systemImage: "exclamationmark.triangle.fill") // l10n: String
                             .font(.footnote)
                             .foregroundStyle(.red)
                     }
                 } header: {
-                    Text(fileName).lineLimit(1).truncationMode(.middle)
+                    Text(verbatim: fileName).lineLimit(1).truncationMode(.middle)
                 } footer: {
                     Text("Leave it empty if the file has no password. It's saved with the certificate in this device's Keychain.")
                 }

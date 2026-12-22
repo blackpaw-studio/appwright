@@ -26,7 +26,7 @@ struct WelcomeSheet: View {
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         let action = WelcomeFlow.SDKStepAction(sdk.defaultEntry?.model.phase ?? .missing)
-                        Button(action.title, action: flow.leaveSDKStep)
+                        Button(action.title, action: flow.leaveSDKStep) // l10n: WelcomeFlow.SDKStepAction
                             .fontWeight(action == .continue ? .semibold : .regular)
                     }
                 }
@@ -48,10 +48,10 @@ struct AgentStepToolbar: ToolbarContent {
     var body: some ToolbarContent {
         switch AgentKeySetupState(settings: settings, chatProvider: chatProvider).action {
         case .notNow:
-            ToolbarItem(placement: .topBarTrailing) { Button(WelcomeFlow.AgentStepAction.notNow.title, action: action) }
+            ToolbarItem(placement: .topBarTrailing) { Button(WelcomeFlow.AgentStepAction.notNow.title, action: action) } // l10n: WelcomeFlow.AgentStepAction
         case .done:
             ToolbarItem(placement: .confirmationAction) {
-                Button(WelcomeFlow.AgentStepAction.done.title, action: action).fontWeight(.semibold)
+                Button(WelcomeFlow.AgentStepAction.done.title, action: action).fontWeight(.semibold) // l10n: WelcomeFlow.AgentStepAction
             }
         }
     }
@@ -110,7 +110,7 @@ struct WelcomeIntroView: View {
 private struct WelcomeFeatureRow: View {
     let symbol: String
     let tint: Color
-    let text: String
+    let text: LocalizedStringKey
 
     @ScaledMetric(relativeTo: .title) private var column = 40
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -126,7 +126,7 @@ private struct WelcomeFeatureRow: View {
                 .foregroundStyle(tint)
                 .frame(width: typeSize.isAccessibilitySize ? nil : column)
                 .accessibilityHidden(true)
-            Text(text)
+            Text(text) // l10n: LocalizedStringKey
                 .font(.body)
                 .fixedSize(horizontal: false, vertical: true)
         }

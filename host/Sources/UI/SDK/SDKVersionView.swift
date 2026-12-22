@@ -34,7 +34,7 @@ struct SDKVersionView: View {
                         Button("Delete", role: .destructive) { try? library.delete(version) }
                         Button("Cancel", role: .cancel) {}
                     } message: {
-                        Text(deleteMessage)
+                        Text(deleteMessage) // l10n: String
                     }
                     .alert("Cancel the download?", isPresented: $isConfirmingCancel) {
                         Button("Cancel download", role: .destructive, action: model.cancel)
@@ -130,12 +130,12 @@ struct SDKVersionView: View {
         Section {
             VStack(alignment: .leading, spacing: 6) {
                 Label {
-                    Text(problem.title)
+                    Text(problem.title) // l10n: SDKProblem
                 } icon: {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                 }
                 .font(.headline)
-                Text(problem.message).foregroundStyle(.secondary)
+                Text(problem.message).foregroundStyle(.secondary) // l10n: SDKProblem
             }
             .padding(.vertical, 4)
             .accessibilityElement(children: .combine)
@@ -159,7 +159,7 @@ struct SDKVersionView: View {
     @ViewBuilder private func installedSections(_ model: SDKSetupModel, version installed: String?, bytes: Int) -> some View {
         let isDefault = version == library.defaultVersion
         Section {
-            LabeledContent("Version", value: installed.map { "iOS \($0)" } ?? "Included in this build")
+            LabeledContent("Version", value: installed.map { "iOS \($0)" } ?? String(localized: "Included in this build"))
             if bytes > 0 { LabeledContent("Size", value: SDKSizes.text(bytes)) }
             if isDefault {
                 LabeledContent("Default") { Image(systemName: "checkmark").accessibilityLabel("Yes") }
@@ -181,11 +181,15 @@ struct SDKVersionView: View {
 
     /// An SDK installed before its Testing component existed gets it on its own, without fetching the SDK again.
     private func testingSection(_ model: SDKSetupModel) -> some View {
-        let size = model.sizes.map(\.testingDownload).flatMap { $0 > 0 ? " It's a \(SDKSizes.text($0)) download from Apple." : nil }
+        let size = model.sizes.map(\.testingDownload).flatMap { $0 > 0 ? SDKSizes.text($0) : nil }
         return Section {
             Button(action: model.startDownload) { Label("Download test support", systemImage: "checkmark.diamond") }
         } footer: {
-            Text("Needed to run the tests in a project's Tests folder on this iPhone." + (size ?? ""))
+            if let size {
+                Text("Needed to run the tests in a project's Tests folder on this iPhone. It's a \(size) download from Apple.")
+            } else {
+                Text("Needed to run the tests in a project's Tests folder on this iPhone.")
+            }
         }
     }
 
@@ -209,8 +213,8 @@ struct SDKVersionView: View {
 
     private var deleteMessage: String {
         let used = SDKChoices.usedByText(library.usedBy(version))
-        let consequence = used == nil ? "Building with iOS \(version) stays off until you get the SDK again."
-                                      : "Those projects ask to download it again the next time you build."
+        let consequence = used == nil ? String(localized: "Building with iOS \(version) stays off until you get the SDK again.")
+                                      : String(localized: "Those projects ask to download it again the next time you build.")
         return [used, consequence].compactMap { $0 }.joined(separator: "\n")
     }
 }

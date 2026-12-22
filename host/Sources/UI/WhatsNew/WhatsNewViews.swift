@@ -90,7 +90,7 @@ private struct WhatsNewGroups: View {
             ForEach(entries) { entry in
                 VStack(alignment: .leading, spacing: 20) {
                     if showsHeaders {
-                        Text(entry.title).font(.title3.bold()).accessibilityAddTraits(.isHeader)
+                        Text(entry.title).font(.title3.bold()).accessibilityAddTraits(.isHeader) // l10n: WhatsNew.Entry
                     }
                     ForEach(entry.features, id: \.title) { WhatsNewFeatureRow(feature: $0) }
                 }
@@ -112,8 +112,8 @@ private struct WhatsNewFeatureRow: View {
                 .frame(width: min(symbolWidth, 72))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(feature.title).font(.headline)
-                Text(feature.detail).font(.subheadline).foregroundStyle(.secondary)
+                Text(feature.title).font(.headline) // l10n: WhatsNew.Feature
+                Text(feature.detail).font(.subheadline).foregroundStyle(.secondary) // l10n: WhatsNew.Feature
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
