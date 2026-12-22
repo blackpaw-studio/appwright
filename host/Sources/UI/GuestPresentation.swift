@@ -234,7 +234,7 @@ struct GuestSceneCover: View {
 /// The run bar's screenshot button and what it needs: offered while the app is up, disabled while a capture is under
 /// way, with the reason a capture gave nothing shown under the buttons for a few seconds.
 struct GuestCapsuleScreenshot {
-    static let label = "Screenshot for agent"
+    static let label = String(localized: "Screenshot for agent")
     static let errorLingers: Duration = .seconds(5)
     var isOffered: Bool
     var isCapturing: Bool
@@ -280,7 +280,7 @@ struct GuestCapsule: View {
             Button("Stop", systemImage: "stop.fill", role: .destructive, action: onStop)
             Button("Rebuild", systemImage: "arrow.clockwise", action: onRebuild)
             if screenshot.isOffered {
-                Button(GuestCapsuleScreenshot.label, systemImage: "camera", action: screenshot.take)
+                Button(GuestCapsuleScreenshot.label, systemImage: "camera", action: screenshot.take)  // l10n: String(localized:) above
                     .disabled(screenshot.isCapturing)
             }
         }
@@ -289,7 +289,7 @@ struct GuestCapsule: View {
     }
 
     private func errorLine(_ text: String) -> some View {
-        Text(text)
+        Text(text)  // l10n: GuestLauncher.shotError
             .font(.footnote)
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)

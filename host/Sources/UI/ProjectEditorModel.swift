@@ -155,7 +155,7 @@ final class ProjectEditorModel: AgentEditorHooks {
             sourceChanged()
         }
         do { _ = try action(try store.assetOrganizer(for: project.id)); return nil } catch {
-            return (error as? ToolInputError)?.message ?? error.localizedDescription
+            return error.localizedDescription
         }
     }
 
@@ -256,7 +256,7 @@ final class ProjectEditorModel: AgentEditorHooks {
                 try store.write(file: file, contents: text, in: project.id)
                 dirty.remove(file)
             } catch {
-                errorMessage = "Couldn't save \(file): \(error.localizedDescription)"
+                errorMessage = String(localized: "Couldn't save \(file): \(error.localizedDescription)")
             }
         }
         return dirty.isEmpty
@@ -269,7 +269,7 @@ final class ProjectEditorModel: AgentEditorHooks {
         autosaveTask?.cancel()
         autosaveTask = nil
         do { project = try store.load(project.id) } catch {
-            errorMessage = "Couldn't reload the project: \(error.localizedDescription)"
+            errorMessage = String(localized: "Couldn't reload the project: \(error.localizedDescription)")
             if !dirty.isEmpty { scheduleAutosave() }
             return
         }
@@ -345,7 +345,7 @@ final class ProjectEditorModel: AgentEditorHooks {
         do {
             return try store.read(file: file, in: project.id)
         } catch {
-            errorMessage = "Couldn't open \(file): \(error.localizedDescription)"
+            errorMessage = String(localized: "Couldn't open \(file): \(error.localizedDescription)")
             return ""
         }
     }

@@ -12,7 +12,11 @@ struct TestsSheet: View {
                 Section {
                     ForEach(files, id: \.self) { path in
                         NavigationLink(value: path) {
-                            Label(URL(fileURLWithPath: path).lastPathComponent, systemImage: "swift")
+                            Label {
+                                Text(verbatim: URL(fileURLWithPath: path).lastPathComponent)
+                            } icon: {
+                                Image(systemName: "swift")
+                            }
                         }
                     }
                 } footer: {
@@ -34,14 +38,14 @@ private struct TestFileView: View {
 
     var body: some View {
         ScrollView([.vertical, .horizontal]) {
-            Text(text ?? "This file can't be read.")
+            (text.map { Text(verbatim: $0) } ?? Text("This file can't be read."))
                 .font(.system(.footnote, design: .monospaced))
                 .foregroundStyle(text == nil ? .secondary : .primary)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding()
         }
-        .navigationTitle(URL(fileURLWithPath: path).lastPathComponent)
+        .navigationTitle(Text(verbatim: URL(fileURLWithPath: path).lastPathComponent))
         .navigationBarTitleDisplayMode(.inline)
     }
 }

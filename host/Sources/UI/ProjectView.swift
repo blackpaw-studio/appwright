@@ -82,12 +82,12 @@ struct ProjectView: View {
 
     var body: some View {
         sheeted
-            .alert(fileNamePrompt?.title ?? "", isPresented: isPromptingFileName, presenting: fileNamePrompt) { prompt in
+            .alert(fileNamePrompt?.title ?? "", isPresented: isPromptingFileName, presenting: fileNamePrompt) { prompt in  // l10n: FileNamePrompt
                 TextField("Name.swift", text: $fileNameDraft)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                 Button("Cancel", role: .cancel) {}
-                Button(prompt.confirmTitle) { commit(prompt) }
+                Button(prompt.confirmTitle) { commit(prompt) }  // l10n: FileNamePrompt
                     .disabled(!NameDraft.isSubmittable(fileNameDraft))
             }
             .confirmationDialog("Delete \(fileToDelete ?? "")?", isPresented: isConfirmingDelete,
@@ -99,7 +99,7 @@ struct ProjectView: View {
             .alert("Something Went Wrong", isPresented: isShowingError) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text(model.errorMessage ?? "")
+                Text(model.errorMessage ?? "")  // l10n: ProjectEditorModel
             }
             .onChange(of: scenePhase) { _, phase in if phase != .active { model.flush() } }
             .modifier(ScenarioPresentations(scenario: env.scenario, preview: $isShowingPreview, agent: $isShowingAgent, notes: $isShowingNotes))
@@ -153,7 +153,7 @@ struct ProjectView: View {
         editor
             .safeAreaInset(edge: .top, spacing: 0) { topBar }
             .safeAreaInset(edge: .bottom, spacing: 0) { issues }
-            .navigationTitle(model.project.name)
+            .navigationTitle(Text(verbatim: model.project.name))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
             .toolbarBackground(.visible, for: .navigationBar)
@@ -345,9 +345,9 @@ struct ProjectView: View {
                 Section {
                     Button("Add to Home Screen", systemImage: "plus.app") { isShowingAddToHomeScreen = true }
                     Button { isShowingExport = true } label: {
-                        Text(StoreCopy.exportLabel)
+                        Text(StoreCopy.exportLabel)  // l10n: StoreCopy
                         // A subtitle on the item it explains, not a row of its own.
-                        if let reason = exportAvailability.disabledReason { Text(reason) }
+                        if let reason = exportAvailability.disabledReason { Text(reason) }  // l10n: ExportAvailability
                         Image(systemName: "square.and.arrow.up")
                     }
                     .disabled(!exportAvailability.isEnabled)
@@ -460,8 +460,8 @@ struct ProjectView: View {
         case rename(String)
 
         var id: String { if case .rename(let f) = self { "rename-\(f)" } else { "add" } }
-        var title: String { if case .rename = self { "Rename File" } else { "New File" } }
-        var confirmTitle: String { if case .rename = self { "Rename" } else { "Add" } }
+        var title: String { if case .rename = self { String(localized: "Rename File") } else { String(localized: "New File") } }
+        var confirmTitle: String { if case .rename = self { String(localized: "Rename") } else { String(localized: "Add") } }
     }
 
     private func prompt(_ kind: FileNamePrompt) {
@@ -622,7 +622,7 @@ struct BuildActivityView: View {
 
     var body: some View {
         VStack(alignment: alignment, spacing: 1) {
-            Text(title).font(.headline).lineLimit(1)
+            Text(verbatim: title).font(.headline).lineLimit(1)
             HStack(spacing: 4) {
                 status
             }

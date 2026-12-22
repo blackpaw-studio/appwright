@@ -28,7 +28,9 @@ final class SourceSharing {
             do {
                 archive = try await Task.detached(priority: .userInitiated) { try Self.makeArchive(projectID: projectID, store: store) }.value
             } catch {
-                errorMessage = error.localizedDescription.prefix(1).uppercased() + error.localizedDescription.dropFirst() + "."
+                let reason = error.localizedDescription
+                errorMessage = String(localized: "\(reason.prefix(1).uppercased() + reason.dropFirst()).",
+                                      comment: "An error message ending its sentence")
             }
         }
     }
@@ -72,7 +74,7 @@ private struct SourceSharingModifier: ViewModifier {
                                                                  set: { if !$0 { sharing.errorMessage = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text(sharing.errorMessage ?? "")
+                Text(sharing.errorMessage ?? "")  // l10n: share()
             }
     }
 }

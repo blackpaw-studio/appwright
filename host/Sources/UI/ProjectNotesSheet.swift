@@ -36,7 +36,7 @@ struct ProjectNotesSheet: View {
             .alert("Couldn't Save Notes", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text(errorMessage ?? "")
+                Text(errorMessage ?? "")  // l10n: errorMessage
             }
         }
         .onAppear { reload() }
@@ -71,7 +71,7 @@ struct ProjectNotesSheet: View {
     @ViewBuilder private var reader: some View {
         if let saved {
             ScrollView {
-                Text(saved)
+                Text(verbatim: saved)
                     .font(.body)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding()
