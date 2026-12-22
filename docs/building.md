@@ -2,6 +2,8 @@
 
 This is the complete recipe, from a fresh clone to an installable IPA. Appwright links the Swift compiler and lld into the app, so the build has a long first stage (the toolchain) and a short last one (the app).
 
+**You only need this document to change the toolchain.** Otherwise `scripts/fetch-deps.sh` downloads it prebuilt: see [CONTRIBUTING.md](../CONTRIBUTING.md).
+
 Everything the app build needs sits under `work/` (gitignored). The scripts create it.
 
 ## What the app build needs
@@ -76,6 +78,7 @@ scripts/package-toolchain.sh ios iossim
 - `build-host.sh` writes `work/build/host/{llvm,swift,cmark}-macosx-arm64`. `build-ios.sh` reuses its tablegens and native tools, so run it first.
 - `build-ios.sh <variant>` builds static libraries and writes `work/build/<variant>/{llvm,cmark,swift}`. Set `JOBS_N` to change the job count (default 8).
 - `package-toolchain.sh` merges the static libraries of the final `swift-frontend` and `lld` links with `host/Toolchain/ToolchainShim.cpp` into one library per variant, and writes `work/dist/ToolchainKit.xcframework` and `work/dist/ToolchainKit-headers`. Pass only the variants you built.
+- Both scripts rewrite this checkout's paths to `/appwright` in what they compile.
 
 ## 4. Assemble the resource directory
 
@@ -125,11 +128,24 @@ xcodebuild -project OnDeviceSwift.xcodeproj -scheme OnDeviceSwift -sdk iphonesim
 
 `scripts/sim-*.sh` then install and drive the app. They read the simulator's UDID from `work/sim-udid`; create it with `xcrun simctl create appwright com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro com.apple.CoreSimulator.SimRuntime.iOS-27-2 > work/sim-udid`.
 
+## Refreshing the prebuilt set (maintainers)
+
+`scripts/fetch-deps.sh` downloads what `scripts/deps.json` lists, and only while its key matches `scripts/deps-key.sh`. The key covers the commit table above, `patches/`, `host/Toolchain/`, `build-host.sh`, `build-ios.sh`, `package-toolchain.sh`, and the pinned Xcode build and minimum iOS in `scripts/deps-lib.sh`. A change to any of them needs a new set, in the same pull request.
+
+1. Use the pinned Xcode, with the sources at the table's commits and nothing modified beyond `patches/`.
+2. Build both variants completely (`scripts/build-ios.sh ios`, then `iossim`) and package them: `scripts/package-toolchain.sh ios iossim`. Only complete builds are stamped, and `package-toolchain.sh` says why when it writes no `work/dist/ToolchainKit.build-key`. If only comments in an input changed, rerunning `build-ios.sh` re-stamps without recompiling.
+3. `scripts/publish-deps.sh` checks that no build paths or Apple files are in the libraries and headers, packs them with their licenses into `work/dist/deps-assets/`, and writes `scripts/deps.json`. It uses no network. It needs `zstd`.
+4. Commit and push `scripts/deps.json`.
+5. `scripts/publish-deps.sh --publish` creates the pre-release `deps-<key>` with `gh`, then downloads each asset back and checks it. It is public as soon as it runs.
+
+Keep old `deps-*` releases: old commits still download them.
+
 ## Tests
 
 ```sh
 python3 -I -m unittest discover -s scripts/sideload/tests    # source.json generator
 cd host/EditRunKit && swift test                             # app logic
+for t in scripts/tests/test_*.sh; do bash "$t"; done         # build and release scripts
 ```
 
 ## Checked by reading and by comparison, not by a fresh build

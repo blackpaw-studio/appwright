@@ -110,13 +110,9 @@ The agent edits your project, builds it, reads the compiler errors and tries aga
 
 ## Building from source
 
-The full recipe, from a fresh clone to an IPA, is in [docs/building.md](docs/building.md). In short:
+[CONTRIBUTING.md](CONTRIBUTING.md) is the quick way: `scripts/fetch-deps.sh` downloads the prebuilt compiler, and you build the app with Xcode 27.2 and XcodeGen.
 
-1. Check out Swift and LLVM at `swift-6.4.2-RELEASE`, apply the two patches in `patches/`, and build them for iOS with `scripts/build-host.sh`, `scripts/build-ios.sh` and `scripts/package-toolchain.sh`. This is the long step.
-2. Assemble the rest of `work/dist` (`scripts/make-resource-dir.sh`, `scripts/retag-plugins.sh`, and for the simulator `scripts/build-slice.sh`).
-3. Run `scripts/build-device-ipa.sh 1.0.0 --dev` for an IPA, or `xcodegen generate` in `host/` and build the `OnDeviceSwift` scheme.
-
-You need Xcode 27.2, CMake, Ninja, XcodeGen, Python 3 and about 60 GB of free disk.
+To change the compiler itself, build it from the Swift and LLVM sources instead: [docs/building.md](docs/building.md). That needs CMake, Ninja and about 60 GB of free disk.
 
 The `scripts/sim-*.sh` scripts run the app in the simulator, including the DEBUG demo scenes behind the screenshots in `site/screenshots/`.
 
