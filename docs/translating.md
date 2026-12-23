@@ -8,7 +8,9 @@ Appwright's text lives in String Catalogs. Adding a language is a translation-on
 2. Open a catalog, click **+** at the bottom of the language list and pick your language. Translate, then repeat for
    the other catalogs.
 3. Run `cd host && xcodegen generate` again, so the project picks up the new language. Never edit the project file.
-4. Commit only the `.xcstrings` files.
+4. Building in Xcode can add developer-only strings to the catalogs. Run `scripts/l10n/sync.sh`, then
+   `scripts/l10n/sync.sh --check`, before committing.
+5. Commit only the `.xcstrings` files.
 
 | Catalog | What's in it |
 |---|---|
@@ -39,9 +41,13 @@ Appwright's own catalog has the language**, and they reach Appwright when it mov
 Text the model reads (prompts, tool descriptions and results, run logs), generated code, and the hidden developer
 screens. The agent itself answers in whatever language you write to it.
 
+Some build errors also stay English on purpose, because the AI agent reads the same text: the app's messages about a
+project's `.xcstrings` files, and package setup failures.
+
 ## Check it
 
-Build for the simulator ([building.md](building.md), section 7b), install, and launch with your language:
+First set up the checkout with `scripts/fetch-deps.sh` ([CONTRIBUTING.md](../CONTRIBUTING.md)); the sync script needs
+it too. Build for the simulator ([building.md](building.md), section 7b), install, and launch with your language:
 
 ```sh
 xcrun simctl launch <udid> studio.blackpaw.appwright -AppleLanguages "(zh-Hans)"
