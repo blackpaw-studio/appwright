@@ -14,6 +14,12 @@
         }
       }
     },
+    "%@ couldn't be read" : {
+      "comment" : "The value is a file name"
+    },
+    "%@ couldn't be written" : {
+      "comment" : "The value is a file name"
+    },
     "%@ doesn't match iOS %@. Make the zip from Xcode %@, then choose it again." : {
       "localizations" : {
         "en" : {
@@ -53,6 +59,23 @@
           }
         }
       }
+    },
+    "%@ is a link, not a file" : {
+      "comment" : "The value is a file name"
+    },
+    "%@ is larger than %@" : {
+      "comment" : "The values are a file name and a size limit",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is larger than %2$@"
+          }
+        }
+      }
+    },
+    "%@ isn't a plain file" : {
+      "comment" : "The value is a file name"
     },
     "%@ isn't a valid string catalog: %@" : {
       "localizations" : {
