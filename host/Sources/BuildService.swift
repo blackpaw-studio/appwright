@@ -220,7 +220,7 @@ struct BuildPipeline: Sendable {
              packageProgress: @escaping @Sendable (PackageBuildProgress) -> Void = { _ in },
              log: @escaping @Sendable (String) -> Void) -> BuildOutcome {
         let fm = FileManager.default
-        let store = ProjectStore(root: paths.projectsRoot)
+        let store = ProjectStore(root: paths.projectsRoot, rootFiles: ProjectRootFile.agentRootFiles())
         let footprintBefore = Memory.snapshot()?.physFootprint ?? 0
         func fail(_ status: BuildStatus, _ message: BuildMessage, module: String = "") -> BuildOutcome {
             log(message.model)
@@ -494,7 +494,7 @@ struct BuildPipeline: Sendable {
         case .compileFailed: summary = String(localized: "\(outcome.errorCount) errors")
         default: summary = outcome.message ?? outcome.status.rawValue
         }
-        try? ProjectStore(root: paths.projectsRoot).saveLastBuild(
+        try? ProjectStore(root: paths.projectsRoot, rootFiles: ProjectRootFile.agentRootFiles()).saveLastBuild(
             LastBuild(succeeded: outcome.succeeded, finishedAt: Date(), summary: summary,
                       sourceDigest: outcome.sourceDigest, executablePath: outcome.executablePath), for: outcome.projectID)
     }

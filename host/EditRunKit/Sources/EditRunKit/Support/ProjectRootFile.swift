@@ -21,6 +21,24 @@ public enum ProjectRootFile: String, CaseIterable, Sendable {
     }
 }
 
+/// How AgentKit sees these files. Every store that reads, checkpoints or restores a project is given them.
+extension ProjectRootFile {
+    /// Whether the agent may edit `App.entitlements` and is told about it. False until a signer test on a phone shows
+    /// that exported entitlements work. Checkpoints cover the file either way.
+    public static let agentEditsEntitlements = false
+
+    public static func agentRootFiles(editsEntitlements: Bool = agentEditsEntitlements) -> [RootFile] {
+        allCases.map { file in
+            let editable = switch file {
+            case .infoPlist: true
+            case .entitlements: editsEntitlements
+            case .appIcon: false
+            }
+            return RootFile(name: file.rawValue, maxBytes: file.maxBytes, isAgentEditable: editable)
+        }
+    }
+}
+
 public enum ProjectRootFileError: Error, Equatable, AudienceDescribing {
     /// A symbolic or hard link: its bytes belong to something else.
     case link(ProjectRootFile)

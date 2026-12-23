@@ -79,7 +79,8 @@ extension EditorEnvironment {
         #endif
         let model = ProjectBuildModel.live(launcher: launcher, trace: buildTrace)
         let store = ProjectStore(root: model.projectsRoot, didChangeProjects: AppShortcutsRefresh.update,
-                                defaultSDKVersion: AppCatalog.defaultSDKVersion)
+                                defaultSDKVersion: AppCatalog.defaultSDKVersion,
+                                rootFiles: ProjectRootFile.agentRootFiles())
         let agentSettings = AgentSettings.live()
         let agent = AgentAssembly.live(model: model, documents: documents,
                                   background: .live(router: router))

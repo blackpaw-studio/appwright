@@ -370,7 +370,8 @@ struct UIDemo: ScriptedScenario {
     /// order), so a script can address one by `appwright://run/<id>` before the app is up.
     static func projectStore() -> ProjectStore {
         let counter = IDCounter()
-        return ProjectStore(root: projectsRoot, makeUUID: { counter.next() })
+        return ProjectStore(root: projectsRoot, makeUUID: { counter.next() },
+                            rootFiles: ProjectRootFile.agentRootFiles())
     }
 
     private final class IDCounter: @unchecked Sendable {
