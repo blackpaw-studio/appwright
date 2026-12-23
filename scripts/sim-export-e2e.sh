@@ -6,6 +6,7 @@
 # The scenario patches the installed copy to MH_DYLIB first, as LiveContainer does on a device; the export must still
 # be MH_EXECUTE because it reads the pristine snapshot.
 # The same build is then exported with an App.entitlements in the project, and codesign checks what the executable carries.
+# And with an AppIcon.png, whose colours must be in all four icon files.
 # A second launch (-entitlements-probe-e2e, real guest runtime) imports, runs, screenshots and exports the two projects of
 # samples/entitlements-probe; its results go to work/dist/sim-runs/export-e2e/probes/.
 #
@@ -156,6 +157,50 @@ for spec in "AppIcon60x60@2x.png:120" "AppIcon60x60@3x.png:180" "AppIcon76x76@2x
   name=${spec%%:*}; px=${spec#*:}
   check "$name is ${px}x${px}" bash -c "[ \"\$(sips -g pixelWidth -g pixelHeight '$app/$name' | awk '/pixel(Width|Height)/{print \$2}' | tr '\n' ' ')\" = '$px $px ' ]"
 done
+
+# An image icon: the same build again with an AppIcon.png, green on the left and white (it was transparent) on the right.
+check "a bad AppIcon.png only warns in the build log" test -n "$(jget badIconWarning)"
+image_ipa="$OUT/image-icon/$(jget imageIconIPAName)"
+rm -rf "$OUT/image-icon/unzipped"
+ditto -x -k "$image_ipa" "$OUT/image-icon/unzipped"
+check "every icon in the image export is the image, at its exact size and opaque" python3 -I - "$OUT"/image-icon/unzipped/Payload/*.app <<'PY'
+import pathlib, struct, sys, zlib
+SIZES = {"AppIcon60x60@2x.png": 120, "AppIcon60x60@3x.png": 180, "AppIcon76x76@2x.png": 152, "AppIcon83.5x83.5@2x.png": 167}
+
+def rows(path):
+    """An 8-bit RGB PNG's rows, unfiltered. Any other colour type (alpha) raises."""
+    data, at, idat, header = path.read_bytes(), 8, b"", None
+    while at < len(data):
+        length, kind = struct.unpack(">I4s", data[at:at + 8])
+        body = data[at + 8:at + 8 + length]
+        header = struct.unpack(">IIBBBBB", body) if kind == b"IHDR" else header
+        idat += body if kind == b"IDAT" else b""
+        at += length + 12
+    width, height, depth, color, _, _, interlace = header
+    assert (depth, color, interlace) == (8, 2, 0), f"{path.name}: {header}"
+    raw, stride, previous, out = zlib.decompress(idat), width * 3, bytearray(width * 3), []
+    for y in range(height):
+        start = y * (stride + 1)
+        kind, line = raw[start], bytearray(raw[start + 1:start + 1 + stride])
+        for i in range(stride):
+            a, b, c = (line[i - 3] if i >= 3 else 0), previous[i], (previous[i - 3] if i >= 3 else 0)
+            nearest = min((abs(b - c), 0, a), (abs(a - c), 1, b), (abs(a + b - 2 * c), 2, c))[2]
+            line[i] = (line[i] + (0, a, b, (a + b) // 2, nearest)[kind]) & 255
+        out.append(line)
+        previous = line
+    return width, height, out
+
+for name, side in SIZES.items():
+    width, height, lines = rows(pathlib.Path(sys.argv[1]) / name)
+    middle = lines[side // 2]
+    pixel = lambda x: tuple(middle[x * 3:x * 3 + 3])
+    assert (width, height) == (side, side), name
+    left, right = pixel(side // 4), pixel(side * 3 // 4)
+    assert left[0] < 12 and left[1] > 243 and left[2] < 12 and right == (255, 255, 255), f"{name}: {left} {right}"
+PY
+check "AppIcon.png itself is not in the archive" bash -c "! zipinfo -1 '$image_ipa' | grep -q '/AppIcon.png\$'"
+check "the archives hold the same files with and without an image icon" bash -c \
+  "diff <(zipinfo -1 '$ipa' | sort) <(zipinfo -1 '$image_ipa' | sort)"
 
 # Entitlements. Every export above came from the pristine snapshot, so its executable must still be the one the first
 # exports carried, byte for byte.
