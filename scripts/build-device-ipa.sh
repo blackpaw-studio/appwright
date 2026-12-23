@@ -52,7 +52,7 @@ HEAVY=(); command -v heavy >/dev/null && HEAVY=(heavy)
 "$ROOT/scripts/fetch-lc-deps.sh"   # OpenSSL.xcframework for the vendored LiveContainer ZSign
 (cd "$ROOT/host" && xcodegen generate)
 rm -rf "$ARCHIVE"
-(cd "$ROOT/host" && "${HEAVY[@]}" xcodebuild -project OnDeviceSwift.xcodeproj -scheme OnDeviceSwift \
+(cd "$ROOT/host" && ${HEAVY[@]+"${HEAVY[@]}"} xcodebuild -project OnDeviceSwift.xcodeproj -scheme OnDeviceSwift \
   -configuration Release -sdk iphoneos -destination generic/platform=iOS \
   -derivedDataPath "$ROOT/work/build/host-app-device" -archivePath "$ARCHIVE" \
   archive CODE_SIGNING_ALLOWED=NO \

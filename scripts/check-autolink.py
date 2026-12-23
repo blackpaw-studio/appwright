@@ -12,6 +12,8 @@ Only libraries the full SDK ships count: an autolink entry the SDK itself can't 
 The reference SDK is `xcrun --show-sdk-path --sdk <slice dir name>` (override: AUTOLINK_REFERENCE_SDK).
 Prints what is unresolved and exits 1 if anything is.
 """
+from __future__ import annotations
+
 import os
 import re
 import subprocess

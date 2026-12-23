@@ -59,7 +59,7 @@ FE_ARGS=(-frontend -c -primary-file "$SRC"
   -module-cache-path "$CACHE" -enable-cross-import-overlays
   -emit-dependencies-path "$OUT/$SAMPLE.d"
   -emit-loaded-module-trace-path "$OUT/$SAMPLE.trace.json"
-  "${EXTRA[@]}" -o "$OUT/$SAMPLE.o")
+  ${EXTRA[@]+"${EXTRA[@]}"} -o "$OUT/$SAMPLE.o")
 
 LD_ARGS=(-arch arm64 -platform_version "$PLAT" "$MIN_OS" "$SDK_VER"
   -syslibroot "$SDKDIR" -L"$SDKDIR/usr/lib/swift" -rpath /usr/lib/swift
