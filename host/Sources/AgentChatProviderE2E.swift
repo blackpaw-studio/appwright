@@ -72,7 +72,7 @@ final class AgentChatProviderE2EScenario: ScriptedScenario {
     lazy var kit: AgentAssembly = AgentAssembly(
         makeBackend: { [unowned self] key, model in
             (try? AgentBackendFactory.make(model: model, keys: { $0 == model.provider ? key : nil }, custom: nil,
-                                           transport: transport)) ?? FailingBackend(error: .unauthorized)
+                                           transport: transport)) ?? FailingBackend(error: AgentError.unauthorized)
         },
         makeBuilder: { [unowned self] in BuildOnly(inner: AgentBuildAdapter(model: buildModel)) },
         launch: {},
