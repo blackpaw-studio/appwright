@@ -52,7 +52,7 @@ import Testing
 
     @Test func whatNormalizeWritesIsAValidIconThatFitsItsFile() throws {
         let png = try AppIconImage.normalize(IconFixtures.stripes([.red, nil, .blue], width: 700, height: 400)).png
-        try AppIconImage.validate(png)
+        _ = try AppIconImage.icon(png)
         #expect(png.count <= ProjectRootFile.appIcon.maxBytes)
     }
 
@@ -67,8 +67,7 @@ import Testing
     @Test(arguments: unreadable)
     func garbageIsRefused(data: Data) {
         #expect(throws: AppIconImageError.unreadable) { try AppIconImage.normalize(data) }
-        #expect(throws: AppIconImageError.unreadable) { try AppIconImage.validate(data) }
-        #expect(throws: AppIconImageError.unreadable) { try AppIconImage.resized(data, to: 120) }
+        #expect(throws: AppIconImageError.unreadable) { try AppIconImage.icon(data) }
     }
 
     @Test func hugeDimensionsAreRefusedFromTheHeaderAlone() {
@@ -76,37 +75,58 @@ import Testing
         let bomb = IconFixtures.blackPNG(width: 9_000, height: 9_000)
         #expect(bomb.count < 20_000)
         #expect(throws: AppIconImageError.tooLarge) { try AppIconImage.normalize(bomb) }
-        #expect(throws: AppIconImageError.tooLarge) { try AppIconImage.validate(bomb) }
-        #expect(throws: AppIconImageError.tooLarge) { try AppIconImage.resized(bomb, to: 120) }
+        #expect(throws: AppIconImageError.tooLarge) { try AppIconImage.icon(bomb) }
         #expect(throws: AppIconImageError.tooLarge) { try AppIconImage.thumbnail(bomb, maxPixels: 120) }
     }
 
     @Test func aCompactImageWithinTheLimitIsAccepted() throws {
-        try AppIconImage.validate(IconFixtures.blackPNG(width: 2_048, height: 2_048))
+        _ = try AppIconImage.icon(IconFixtures.blackPNG(width: 2_048, height: 2_048))
     }
 
     @Test func aPhoneCameraPhotoIsNotTooLarge() {
-        #expect(AppIconImage.isAllowed(width: 8_064, height: 6_048))
-        #expect(!AppIconImage.isAllowed(width: 100_000, height: 100_000))
-        #expect(!AppIconImage.isAllowed(width: .max, height: .max))
-        #expect(!AppIconImage.isAllowed(width: 1, height: 1_000_000))
+        #expect(AppIconImage.Limit.picked.allows(width: 8_064, height: 6_048))
+        #expect(!AppIconImage.Limit.picked.allows(width: 100_000, height: 100_000))
+        #expect(!AppIconImage.Limit.picked.allows(width: .max, height: .max))
+        #expect(!AppIconImage.Limit.picked.allows(width: 1, height: 1_000_000))
     }
 
-    // MARK: validate, resized
+    // MARK: Limits
 
-    @Test func aNonSquareFileFailsValidation() {
+    @Test func aStoredIconHasALowerLimitThanAPickedPicture() throws {
+        let side = AppIconImage.Limit.stored.maxDimension
+        let (atLimit, over) = (IconFixtures.blackPNG(width: side, height: side), IconFixtures.blackPNG(width: side + 1, height: side + 1))
+        _ = try AppIconImage.icon(atLimit)
+        #expect(throws: AppIconImageError.tooLarge) { try AppIconImage.icon(over) }
+
+        _ = try AppIconImage.normalize(over)
+        _ = try AppIconImage.normalize(atLimit, limit: .stored)
+        #expect(throws: AppIconImageError.tooLarge) { try AppIconImage.normalize(over, limit: .stored) }
+    }
+
+    @Test func anInterlacedPNGGetsTheLowerLimitEvenWhenPicked() throws {
+        // ImageIO holds every pixel of one while it decodes, however small the result.
+        let side = AppIconImage.Limit.stored.maxDimension
+        _ = try AppIconImage.normalize(IconFixtures.blackPNG(width: side, height: side, isInterlaced: true))
+        let over = IconFixtures.blackPNG(width: side + 1, height: side + 1, isInterlaced: true)
+        #expect(throws: AppIconImageError.tooLarge) { try AppIconImage.normalize(over) }
+        #expect(throws: AppIconImageError.tooLarge) { try AppIconImage.thumbnail(over, maxPixels: 120) }
+    }
+
+    // MARK: icon, resized
+
+    @Test func aNonSquareFileIsNotAnIcon() {
         let wide = IconFixtures.stripes([.red], width: 200, height: 100)
-        #expect(throws: AppIconImageError.notSquare(width: 200, height: 100)) { try AppIconImage.validate(wide) }
-        #expect(throws: AppIconImageError.notSquare(width: 200, height: 100)) { try AppIconImage.resized(wide, to: 120) }
+        #expect(throws: AppIconImageError.notSquare(width: 200, height: 100)) { try AppIconImage.icon(wide) }
     }
 
     @Test func aSquareJPEGNamedPNGIsFine() throws {
-        try AppIconImage.validate(IconFixtures.stripes([.red], width: 256, height: 256, type: .jpeg))
+        _ = try AppIconImage.icon(IconFixtures.stripes([.red], width: 256, height: 256, type: .jpeg))
     }
 
     @Test(arguments: ExportIcon.files.map(\.pixels))
     func resizedIsAnOpaquePNGOfTheExactSize(pixels: Int) throws {
-        let data = try AppIconImage.resized(IconFixtures.stripes([nil, .green], width: 1_024, height: 1_024), to: pixels)
+        let icon = try AppIconImage.icon(IconFixtures.stripes([nil, .green], width: 1_024, height: 1_024))
+        let data = try AppIconImage.png(icon, pixels: pixels)
         #expect(data.starts(with: [0x89, 0x50, 0x4E, 0x47]))
         let image = try decoded(data)
         #expect(image.width == pixels && image.height == pixels)

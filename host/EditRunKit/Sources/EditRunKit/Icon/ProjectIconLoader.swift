@@ -88,7 +88,7 @@ public final class ProjectIconLoader {
     /// One image at a time, so a grid full of large ones never holds them all in memory at once.
     private actor Decoder {
         func image(in folder: URL) -> CGImage? {
-            ProjectAppIcon.load(in: folder).thumbnail(maxPixels: ProjectIconLoader.displayPixels)
+            ProjectAppIcon.load(in: folder).scaled(pixels: ProjectIconLoader.displayPixels)
         }
     }
 }

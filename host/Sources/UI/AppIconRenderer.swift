@@ -34,8 +34,8 @@ enum AppIconRenderer {
     /// usable one, otherwise drawn from the symbol and tint.
     static func pngData(for icon: AppIcon, projectDirectory: URL, pixelSizes: [Int]) async throws -> [Int: Data] {
         let scaled = await Task.detached { () -> [Int: Data]? in
-            guard let image = ProjectAppIcon.load(in: projectDirectory).usableData else { return nil }
-            return try? Dictionary(uniqueKeysWithValues: pixelSizes.map { ($0, try AppIconImage.resized(image, to: $0)) })
+            guard let image = ProjectAppIcon.load(in: projectDirectory).image else { return nil }
+            return try? Dictionary(uniqueKeysWithValues: pixelSizes.map { ($0, try AppIconImage.png(image, pixels: $0)) })
         }.value
         return try scaled ?? Dictionary(uniqueKeysWithValues: pixelSizes.map { ($0, try pngData(for: icon, pixelSize: CGFloat($0))) })
     }

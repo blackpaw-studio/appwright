@@ -32,12 +32,25 @@ public enum AppIconImageError: Error, Equatable, AudienceDescribing {
 public enum AppIconImage {
     /// The side of a stored icon, in pixels.
     public static let side = 1_024
-    /// Enough for a 48-megapixel phone photo; decoded, this many pixels take 256 MB.
-    static let maxPixels = 64_000_000
     /// The largest file worth reading into memory. Callers with a file check this before they load it.
     public static let maxSourceBytes = 100 * 1_024 * 1_024
-    /// Wider than any camera panorama that still makes sense as an icon.
-    static let maxDimension = 30_000
+
+    /// How large an image may be before it is decoded.
+    public struct Limit: Sendable {
+        let maxDimension: Int
+        let maxPixels: Int
+
+        /// For a picture a person chose: enough for a 48-megapixel phone photo. Decoded, this many pixels take 256 MB.
+        public static let picked = Limit(maxDimension: 30_000, maxPixels: 64_000_000)
+        /// For an icon file a project holds or brings with it, which a stranger may have made: 4096 × 4096. It is decoded
+        /// unasked, at every launch and after every build.
+        public static let stored = Limit(maxDimension: 4_096, maxPixels: 4_096 * 4_096)
+
+        func allows(width: Int, height: Int) -> Bool {
+            guard width > 0, height > 0, width <= maxDimension, height <= maxDimension else { return false }
+            return width * height <= maxPixels
+        }
+    }
 
     /// What was done to the picture that its owner may want to know.
     public enum Warning: Equatable, Sendable {
@@ -54,52 +67,35 @@ public enum AppIconImage {
     }
 
     /// The centre square of a picture, upright, on white, at the size icons are stored in.
-    public static func normalize(_ data: Data) throws(AppIconImageError) -> Normalized {
-        let source = try Source(data, types: pictureTypes)
-        let short = min(source.width, source.height)
-        let png = try png(from: source, side: side)
-        let warnings: [Warning] = (source.isSquare ? [] : [.cropped]) + (short < side ? [.upscaled(from: short)] : [])
+    /// Pass `.stored` for an image nobody looked at first, such as one an import found.
+    public static func normalize(_ data: Data, limit: Limit = .picked) throws(AppIconImageError) -> Normalized {
+        let source = try Source(data, types: pictureTypes, limit: limit)
+        let (long, short) = (max(source.width, source.height), min(source.width, source.height))
+        // Large enough that the short side still covers the icon.
+        let png = try png(source.thumbnail(maxPixels: min(long, side * long / short + 1)), pixels: side)
+        let warnings: [Warning] = (long == short ? [] : [.cropped]) + (short < side ? [.upscaled(from: short)] : [])
         return Normalized(png: png, warnings: warnings)
     }
 
-    /// Whether `data` can be used as an icon as it is: a square PNG or JPEG that decodes. ImageIO fills in what a
-    /// cut-off file is missing, so one with a good header passes.
-    public static func validate(_ data: Data) throws(AppIconImageError) {
-        _ = try iconSource(data).thumbnail(maxPixels: validationPixels)
-    }
-
-    /// An icon file's image as an opaque PNG of exactly `pixels` × `pixels`.
-    public static func resized(_ data: Data, to pixels: Int) throws(AppIconImageError) -> Data {
-        try png(from: iconSource(data), side: pixels)
+    /// The image in an icon file, no larger than `side`: `data` has to be a square PNG or JPEG within `Limit.stored`.
+    /// ImageIO fills in what a cut-off file is missing, so one with a good header passes. Decode once, then make every
+    /// size with `png(_:pixels:)` and `scaled(_:pixels:)`.
+    public static func icon(_ data: Data) throws(AppIconImageError) -> CGImage {
+        let source = try Source(data, types: iconTypes, limit: .stored)
+        guard source.width == source.height else { throw .notSquare(width: source.width, height: source.height) }
+        return try source.thumbnail(maxPixels: side)
     }
 
     /// The whole picture, upright and in its own shape, with no side longer than `maxPixels`. Never scaled up.
     public static func thumbnail(_ data: Data, maxPixels: Int) throws(AppIconImageError) -> CGImage {
-        try Source(data, types: pictureTypes).thumbnail(maxPixels: maxPixels)
-    }
-
-    /// An icon file's image for the screen: square, with no side longer than `maxPixels`.
-    public static func iconThumbnail(_ data: Data, maxPixels: Int) throws(AppIconImageError) -> CGImage {
-        try opaque(iconSource(data).thumbnail(maxPixels: maxPixels), side: maxPixels)
-    }
-
-    static func isAllowed(width: Int, height: Int) -> Bool {
-        guard width > 0, height > 0, width <= maxDimension, height <= maxDimension else { return false }
-        return width * height <= maxPixels
+        try Source(data, types: pictureTypes, limit: .picked).thumbnail(maxPixels: maxPixels)
     }
 
     // MARK: Decoding
 
-    private static let validationPixels = 64
     /// What Photos, Files and web downloads hand over. A short list, so a file can't reach ImageIO's rarer decoders.
     private static let pictureTypes: Set<UTType> = [.png, .jpeg, .heic, .heif, .webP, .tiff, .gif, .bmp]
     private static let iconTypes: Set<UTType> = [.png, .jpeg]
-
-    private static func iconSource(_ data: Data) throws(AppIconImageError) -> Source {
-        let source = try Source(data, types: iconTypes)
-        guard source.isSquare else { throw .notSquare(width: source.width, height: source.height) }
-        return source
-    }
 
     /// An image whose header has been read and found acceptable; nothing is decoded yet.
     private struct Source {
@@ -107,9 +103,8 @@ public enum AppIconImage {
         let index: Int
         let width: Int
         let height: Int
-        var isSquare: Bool { width == height }
 
-        init(_ data: Data, types: Set<UTType>) throws(AppIconImageError) {
+        init(_ data: Data, types: Set<UTType>, limit: Limit) throws(AppIconImageError) {
             let options = [kCGImageSourceShouldCache: false] as CFDictionary
             guard data.count <= maxSourceBytes else { throw .tooLarge }
             guard !data.isEmpty, let image = CGImageSourceCreateWithData(data as CFData, options),
@@ -119,7 +114,11 @@ public enum AppIconImage {
             guard let properties = CGImageSourceCopyPropertiesAtIndex(image, index, options) as? [CFString: Any],
                   let width = properties[kCGImagePropertyPixelWidth] as? Int, width > 0,
                   let height = properties[kCGImagePropertyPixelHeight] as? Int, height > 0 else { throw .unreadable }
-            guard isAllowed(width: width, height: height) else { throw .tooLarge }
+            // ImageIO holds all of an interlaced PNG in memory, whatever size it is asked for.
+            let png = properties[kCGImagePropertyPNGDictionary] as? [CFString: Any]
+            let isInterlaced = png?[kCGImagePropertyPNGInterlaceType] as? Int ?? 0 != 0
+            guard limit.allows(width: width, height: height),
+                  !isInterlaced || Limit.stored.allows(width: width, height: height) else { throw .tooLarge }
             self.image = image
             self.index = index
             self.width = width
@@ -139,10 +138,9 @@ public enum AppIconImage {
 
     // MARK: Drawing
 
-    private static func png(from source: Source, side: Int) throws(AppIconImageError) -> Data {
-        let (long, short) = (max(source.width, source.height), min(source.width, source.height))
-        // Large enough that the short side still covers the icon.
-        let square = try opaque(source.thumbnail(maxPixels: min(long, side * long / short + 1)), side: side)
+    /// The centre square of `image` as an opaque PNG of exactly `pixels` × `pixels`.
+    public static func png(_ image: CGImage, pixels: Int) throws(AppIconImageError) -> Data {
+        let square = try scaled(image, pixels: pixels)
         let data = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else { throw .unreadable }
         CGImageDestinationAddImage(destination, square, nil)
@@ -150,8 +148,8 @@ public enum AppIconImage {
         return data as Data
     }
 
-    /// The centre square of `image` drawn on white, in sRGB, without an alpha channel.
-    private static func opaque(_ image: CGImage, side: Int) throws(AppIconImageError) -> CGImage {
+    /// The centre square of `image` at `pixels` × `pixels`, drawn on white, in sRGB, without an alpha channel.
+    public static func scaled(_ image: CGImage, pixels side: Int) throws(AppIconImageError) -> CGImage {
         let crop = min(image.width, image.height)
         let centre = CGRect(x: (image.width - crop) / 2, y: (image.height - crop) / 2, width: crop, height: crop)
         guard let cropped = image.cropping(to: centre), let space = CGColorSpace(name: CGColorSpace.sRGB),

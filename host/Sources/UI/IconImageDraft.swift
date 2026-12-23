@@ -86,7 +86,7 @@ final class IconImageDraft {
             return side
         }.first
         return Picked(png: normalized.png,
-                      icon: try AppIconImage.iconThumbnail(normalized.png, maxPixels: ProjectIconLoader.displayPixels),
+                      icon: try AppIconImage.scaled(AppIconImage.icon(normalized.png), pixels: ProjectIconLoader.displayPixels),
                       original: normalized.warnings.contains(.cropped) ? try AppIconImage.thumbnail(data, maxPixels: originalPixels) : nil,
                       upscaledFrom: upscaledFrom)
     }

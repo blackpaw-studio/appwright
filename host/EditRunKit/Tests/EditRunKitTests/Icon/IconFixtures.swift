@@ -41,14 +41,21 @@ enum IconFixtures {
     }
 
     /// A black 1-bit PNG: valid, and tiny for its dimensions. `isTruncated` keeps the header and drops the pixels.
-    static func blackPNG(width: Int, height: Int, isTruncated: Bool = false) -> Data {
+    static func blackPNG(width: Int, height: Int, isTruncated: Bool = false, isInterlaced: Bool = false) -> Data {
+        // Adam7's seven passes as (first column, first row, column step, row step); one pass is the whole image otherwise.
+        let passes = isInterlaced ? [(0, 0, 8, 8), (4, 0, 8, 8), (0, 4, 4, 8), (2, 0, 4, 4), (0, 2, 2, 4), (1, 0, 2, 2), (0, 1, 1, 2)]
+            : [(0, 0, 1, 1)]
+        let bytes = passes.reduce(0) { total, pass in
+            let columns = (width - pass.0 + pass.2 - 1) / pass.2, rows = (height - pass.1 + pass.3 - 1) / pass.3
+            return total + rows * (1 + (columns + 7) / 8)  // each row starts with a filter byte
+        }
         func bigEndian(_ value: Int) -> Data { withUnsafeBytes(of: UInt32(value).bigEndian) { Data($0) } }
         func chunk(_ type: String, _ body: Data) -> Data {
             let typed = Data(type.utf8) + body
             return bigEndian(body.count) + typed + bigEndian(Int(crc32(typed)))
         }
-        let header = bigEndian(width) + bigEndian(height) + Data([1, 0, 0, 0, 0])
-        let raw = Data(count: isTruncated ? 0 : height * (1 + (width + 7) / 8))  // each row starts with a filter byte
+        let header = bigEndian(width) + bigEndian(height) + Data([1, 0, 0, 0, isInterlaced ? 1 : 0])
+        let raw = Data(count: isTruncated ? 0 : bytes)
         let deflated = raw.isEmpty ? Data([0x03, 0x00]) : try! (raw as NSData).compressed(using: .zlib) as Data
         let adler = raw.count % 65_521 << 16 | 1  // of all zeroes
         return Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) + chunk("IHDR", header)
