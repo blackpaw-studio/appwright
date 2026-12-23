@@ -1,20 +1,31 @@
 import AgentKit
+import AgentKitUI
 import EditRunKit
 import SwiftUI
 import UIKit
 import os
 
-/// Picks an app's SF Symbol and tint, with a live preview. Saving hands the icon back; the caller persists it.
+/// Picks an app's SF Symbol and tint, or an image that replaces them, with a live preview. Saving hands the choices
+/// back; the caller persists them.
 struct EditIconSheet: View {
     let appName: String
-    let onSave: (AppIcon) -> Void
+    let projectID: UUID
+    let icons: ProjectIconLoader
+    /// Screenshot scenes only: an image to start with, as if it had just been chosen.
+    let pickedImage: Data?
+    let onSave: (AppIcon, IconImageChange) -> Void
     @Environment(\.dismiss) private var dismiss
 
+    @State private var image = IconImageDraft()
     @State private var draft: AppIcon
     @State private var query = ""
 
-    init(appName: String, icon: AppIcon, onSave: @escaping (AppIcon) -> Void) {
+    init(appName: String, icon: AppIcon, projectID: UUID, icons: ProjectIconLoader, pickedImage: Data? = nil,
+         onSave: @escaping (AppIcon, IconImageChange) -> Void) {
         self.appName = appName
+        self.projectID = projectID
+        self.icons = icons
+        self.pickedImage = pickedImage
         self.onSave = onSave
         _draft = State(initialValue: icon)
     }
@@ -26,7 +37,7 @@ struct EditIconSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 22) {
-                    preview
+                    EditIconImageSection(appName: appName, icon: draft, saved: icons.artwork(for: projectID), draft: image)
                     tintPalette
                     symbolGrid
                 }
@@ -41,22 +52,22 @@ struct EditIconSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { onSave(draft); dismiss() }.fontWeight(.semibold)
+                    Button("Save") { onSave(draft, image.change); dismiss() }.fontWeight(.semibold).disabled(image.isLoading)
                 }
             }
             .task { Self.logUnknownSymbols() }
+            .task { if let pickedImage { await image.choose { pickedImage } } }
+            .environment(\.attachmentFileImporter, .copying)
+            .alert("Can't Use This Image", isPresented: isShowingImageError) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(image.errorMessage ?? "") // l10n: IconImageDraft.errorMessage
+            }
         }
     }
 
-    private var preview: some View {
-        VStack(spacing: 8) {
-            AppIconView(icon: draft, size: 96)
-            Text(verbatim: appName).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
-        }
-        .padding(.top, 12)
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Icon preview for \(appName)")
+    private var isShowingImageError: Binding<Bool> {
+        Binding(get: { image.errorMessage != nil }, set: { if !$0 { image.errorMessage = nil } })
     }
 
     private var tintPalette: some View {

@@ -18,7 +18,10 @@ final class AppsHomeModel {
     @ObservationIgnored private let installer: GuestInstaller
     @ObservationIgnored private let launcher: GuestLauncher
 
-    init(store: ProjectStore, installRoot: URL, launcher: GuestLauncher) {
+    @ObservationIgnored private let icons: ProjectIconLoader
+
+    init(store: ProjectStore, installRoot: URL, launcher: GuestLauncher, icons: ProjectIconLoader) {
+        self.icons = icons
         self.store = store
         self.installer = GuestInstaller(root: installRoot)
         self.launcher = launcher
@@ -30,6 +33,7 @@ final class AppsHomeModel {
         }
         apps = InstalledAppsCatalog.list(projects: store.list().projects, installed: installed,
                                          lastLaunch: { [store] in store.lastLaunch($0) })
+        icons.refresh(apps.map(\.id))
         isLoaded = true
     }
 
@@ -52,8 +56,13 @@ final class AppsHomeModel {
         reload()
     }
 
-    func setIcon(_ icon: AppIcon, for app: HomeApp) {
+    func setIcon(_ icon: AppIcon, image: IconImageChange, for app: HomeApp) {
         do {
+            switch image {
+            case .keep: break
+            case .replace(let png): try store.writeRootFile(.appIcon, png, in: app.id)
+            case .remove: try store.deleteRootFile(.appIcon, in: app.id)
+            }
             _ = try store.setIcon(app.id, icon)
         } catch {
             errorMessage = error.localizedDescription

@@ -129,6 +129,7 @@ struct UIDemo: ScriptedScenario {
         /// The Projects tab with the New Project sheet open and the List template selected.
         case templatePicker = "template-picker"
         /// The Apps tab: five installed apps with one running, none installed, and the Edit icon sheet.
+        /// `UIDemo+Icon.swift` has the flags that add an image icon to these.
         case appsGrid = "apps-grid"
         case appsEmpty = "apps-empty"
         case editIcon = "edit-icon"
@@ -414,6 +415,7 @@ struct UIDemo: ScriptedScenario {
                 installFake(bundleId: iconned.bundleID, executable: "DemoApp\(index)", installer: installer)
             }
             if seed.contentView != nil { openID = project.id }
+            if seed.name == "Hello World" { seedIconImage(store: store, projectID: project.id) }
         }
         let opensEditor = !scene.isApps && !scene.isImport && scene != .list && scene != .templatePicker
             && (scene.agentScript == nil || scene.isChat)
@@ -462,6 +464,7 @@ struct UIDemo: ScriptedScenario {
                 // The first app is Weather Card: its editor shows that app's code, not the new-project template.
                 try? store.write(file: "ContentView.swift", contents: weatherCard, in: project.id)
                 running = (project.id, project.bundleID)
+                seedIconImage(store: store, projectID: project.id)
             }
         }
         var demo = UIDemo(scene: scene, openProjectID: nil)

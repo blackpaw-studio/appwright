@@ -28,7 +28,8 @@ public final class ProjectIconLoader {
     }
 
     private var entries: [UUID: Entry] = [:]
-    @ObservationIgnored private let directory: (UUID) -> URL
+    /// Where a project's files are.
+    @ObservationIgnored public let directory: (UUID) -> URL
     @ObservationIgnored private let decode: @Sendable (URL) async -> CGImage?
     @ObservationIgnored private var decodes: [UUID: Task<Void, Never>] = [:]
 
@@ -62,12 +63,6 @@ public final class ProjectIconLoader {
             entries[id]?.artwork = image.map(Artwork.image) ?? .symbol
             decodes[id] = nil
         }
-    }
-
-    /// The bytes of a project's image, for making files at other sizes; nil when it uses its symbol.
-    public func usableData(for id: UUID) async -> Data? {
-        let folder = directory(id)
-        return await Task.detached { ProjectAppIcon.load(in: folder).usableData }.value
     }
 
     /// Returns once nothing is being decoded.

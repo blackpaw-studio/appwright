@@ -12,8 +12,6 @@ enum AppIconRenderer {
 
     enum RenderError: Error { case noImage, noPNG, cantWrite(Error) }
 
-    static func pngData(for icon: AppIcon) throws -> Data { try pngData(for: icon, pixelSize: pixelSize) }
-
     /// Square, opaque PNG at an exact pixel size (the exported app's 120–180 px icon files use this).
     static func pngData(for icon: AppIcon, pixelSize: CGFloat) throws -> Data {
         let renderer = ImageRenderer(content: AppIconArt(icon: icon, size: pixelSize).environment(\.colorScheme, .light))
@@ -32,10 +30,22 @@ enum AppIconRenderer {
         return data
     }
 
+    /// The icon at each of these pixel sizes: scaled from the project's `AppIcon.png` (off the main actor) when it has a
+    /// usable one, otherwise drawn from the symbol and tint.
+    static func pngData(for icon: AppIcon, projectDirectory: URL, pixelSizes: [Int]) async throws -> [Int: Data] {
+        let scaled = await Task.detached { () -> [Int: Data]? in
+            guard let image = ProjectAppIcon.load(in: projectDirectory).usableData else { return nil }
+            return try? Dictionary(uniqueKeysWithValues: pixelSizes.map { ($0, try AppIconImage.resized(image, to: $0)) })
+        }.value
+        return try scaled ?? Dictionary(uniqueKeysWithValues: pixelSizes.map { ($0, try pngData(for: icon, pixelSize: CGFloat($0))) })
+    }
+
     /// Writes `<App Name>.png` into a fresh folder (so the shared file has exactly that name) and returns its URL.
     /// The caller removes the folder with `discard` when the sheet goes away.
-    static func writePNG(for icon: AppIcon, appName: String, in parent: URL = FileManager.default.temporaryDirectory) throws -> URL {
-        let data = try pngData(for: icon)
+    static func writePNG(for icon: AppIcon, projectDirectory: URL, appName: String,
+                         in parent: URL = FileManager.default.temporaryDirectory) async throws -> URL {
+        guard let data = try await pngData(for: icon, projectDirectory: projectDirectory, pixelSizes: [Int(pixelSize)]).values.first
+        else { throw RenderError.noPNG }
         let folder = parent.appendingPathComponent("AddToHomeScreen-\(UUID().uuidString)", isDirectory: true)
         let file = folder.appendingPathComponent(AppIconExport.fileName(forApp: appName))
         do {
