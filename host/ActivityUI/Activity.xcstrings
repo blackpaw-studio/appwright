@@ -1,20 +1,52 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "%llds" : {
-
-    },
-    "Build failed · %llds" : {
-
-    },
-    "Built in %llds" : {
-
-    },
+    "%llds" : {},
+    "Build failed · %llds" : {},
+    "Built in %llds" : {},
     "Last build failed after %lld seconds" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Last build failed after %lld second"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Last build failed after %lld seconds"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Last build succeeded in %lld seconds" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Last build succeeded in %lld second"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Last build succeeded in %lld seconds"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Turn %@ of %@" : {
       "localizations" : {
