@@ -7,10 +7,13 @@ import Foundation
 /// is skipped once, and one that never ends finishes the scan.
 struct InfoPlistKeyLines {
     /// For a file that has already parsed. A key given twice has its last line, the one whose value counts. A key spelled
-    /// with character escapes or CDATA isn't found.
+    /// with character escapes or CDATA, or a very long one, isn't found.
     private(set) var lines: [String: Int] = [:]
     /// Byte reads, repeated ones included: what a test compares with the file's size.
     private(set) var reads = 0
+
+    /// A longer key can't be one `UntrustedPlist` let through (a UTF-16 unit is at most 3 bytes), and is slow to hash.
+    private static let maxKeyBytes = 3 * UntrustedPlist.maxKeyLength
 
     private let bytes: [UInt8]
     private var index = 0
@@ -32,9 +35,9 @@ struct InfoPlistKeyLines {
     /// Reads one `<…>` from its first byte. False when it never ends, or when the root value is complete: the parser ignores
     /// what follows that, so it can be anything.
     private mutating func readConstruct() -> Bool {
-        if starts(with: "<!--") { openKey = nil; return skip(past: "-->") }
-        if starts(with: "<![CDATA[") { openKey = nil; return skip(past: "]]>") }
-        if starts(with: "<?") { openKey = nil; return skip(past: "?>") }
+        if starts(with: "<!--") { openKey = nil; return skip("<!--", past: "-->") }
+        if starts(with: "<![CDATA[") { openKey = nil; return skip("<![CDATA[", past: "]]>") }
+        if starts(with: "<?") { openKey = nil; return skip("<?", past: "?>") }
         if starts(with: "<!") { openKey = nil; return skipDoctype() }
         return readTag()
     }
@@ -57,7 +60,9 @@ struct InfoPlistKeyLines {
         if name.elementsEqual("key".utf8) {
             guard depth == 1 else { return true }
             if !isClosing, !isEmpty { openKey = (index, startLine) }
-            if isClosing, let key { lines[String(decoding: bytes[key.textStart..<start], as: UTF8.self)] = key.line }
+            if isClosing, let key, start - key.textStart <= Self.maxKeyBytes {
+                lines[String(decoding: bytes[key.textStart..<start], as: UTF8.self)] = key.line
+            }
         } else if name.elementsEqual("dict".utf8) || name.elementsEqual("array".utf8) {
             if !isEmpty { depth += isClosing ? -1 : 1 }
             return depth > 0
@@ -71,7 +76,7 @@ struct InfoPlistKeyLines {
         if byte() == UInt8(ascii: "[") {
             guard skipDeclarations() else { return false }
         }
-        return skip(past: ">")
+        return skip("", past: ">")
     }
 
     /// The bracketed part. A bracket inside a quoted value, a comment or a processing instruction doesn't end it.
@@ -88,9 +93,9 @@ struct InfoPlistKeyLines {
                 guard byte() != nil else { return false }
                 advance()
             case UInt8(ascii: "<") where starts(with: "<!--"):
-                guard skip(past: "-->") else { return false }
+                guard skip("<!--", past: "-->") else { return false }
             case UInt8(ascii: "<") where starts(with: "<?"):
-                guard skip(past: "?>") else { return false }
+                guard skip("<?", past: "?>") else { return false }
             default:
                 advance()
             }
@@ -108,8 +113,10 @@ struct InfoPlistKeyLines {
         return false
     }
 
-    /// False, at the end of the file, when `terminator` never comes.
-    private mutating func skip(past terminator: StaticString) -> Bool {
+    /// Skips from `opening`, which is next, to after `terminator`. The two can't overlap: `<!-->` is still open. False, at the
+    /// end of the file, when the terminator never comes.
+    private mutating func skip(_ opening: StaticString, past terminator: StaticString) -> Bool {
+        for _ in 0..<opening.utf8CodeUnitCount { advance() }
         while byte() != nil {
             if starts(with: terminator) {
                 for _ in 0..<terminator.utf8CodeUnitCount { advance() }

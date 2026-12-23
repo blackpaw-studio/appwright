@@ -125,7 +125,7 @@ public struct IPAExporter: Sendable {
 
         // 2. The plist and the executable's header, through no-follow, regular-file, bounded reads.
         guard let plistData = ConfinedFile.read(under: app, path: ["Info.plist"], maxBytes: Self.maxPlistBytes),
-              let original = (try? PropertyListSerialization.propertyList(from: plistData, format: nil)) as? [String: Any]
+              let original = UntrustedPlist.dictionary(plistData)
         else { throw ExportError.failed(String(localized: "the app's Info.plist is unreadable", bundle: .module)) }
         guard let executable = original["CFBundleExecutable"] as? String, !executable.contains("/") else {
             throw ExportError.failed(String(localized: "the app's Info.plist has no executable", bundle: .module))

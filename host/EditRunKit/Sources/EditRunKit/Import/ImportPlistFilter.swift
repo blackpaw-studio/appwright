@@ -21,8 +21,7 @@ enum ImportPlistFilter {
     /// The root dictionary of an XML plist; nil for anything else. Binary plists are refused before they are parsed.
     static func dictionary(_ data: Data) -> [String: Any]? {
         guard !data.starts(with: Data("bplist".utf8)) else { return nil }
-        var format = PropertyListSerialization.PropertyListFormat.xml
-        guard let root = try? PropertyListSerialization.propertyList(from: data, format: &format), format == .xml else { return nil }
+        guard let (root, format) = try? UntrustedPlist.read(data), format == .xml else { return nil }
         return root as? [String: Any]
     }
 

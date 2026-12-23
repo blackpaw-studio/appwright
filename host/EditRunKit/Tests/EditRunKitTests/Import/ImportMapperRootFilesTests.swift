@@ -324,12 +324,13 @@ import AgentKit
         return (steps, outcome)
     }
 
-    @Test(arguments: [String(repeating: "k", count: 100_000), "k" + String(repeating: "\u{301}", count: 50_000)])
-    func aHugeKeyOverManyValuesCostsNoMoreThanTheInput(key: String) throws {
+    @Test(arguments: [String(repeating: "k", count: UntrustedPlist.maxKeyLength),
+                      String(repeating: "é", count: UntrustedPlist.maxKeyLength)])
+    func aLongKeyOverManyValuesCostsNoMoreThanTheInput(key: String) throws {
         let data = plist("<key>\(key)</key><array>\(String(repeating: "<string>$(a)</string>", count: 3_000))</array>")
         let result = work(data)
-        // Copying the whole key into each value's path would be hundreds of millions.
-        #expect(result.steps < 10 * data.count)
+        // Each value's path is cut, at up to 2 bytes a character. Copying the whole key into each would go over.
+        #expect(result.steps < data.count + 3_000 * 2 * ImportPlistFilter.maxKeyPathLength)
         guard case .filtered(nil, let dropped) = result.outcome else { Issue.record("\(result.outcome)"); return }
         #expect(dropped.count == 3_000)
         #expect(dropped.allSatisfy { $0.key.unicodeScalars.count <= ImportPlistFilter.maxKeyPathLength })

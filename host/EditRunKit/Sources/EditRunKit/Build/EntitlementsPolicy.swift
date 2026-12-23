@@ -31,6 +31,8 @@ public enum EntitlementsError: Error, Equatable, LocalizedError {
     case malformed
     case notADictionary
     case tooLarge
+    /// One `UntrustedPlist` refuses, at any depth.
+    case unusableKey
 
     /// A phrase without a full stop, for "Couldn't export: …".
     public var errorDescription: String? {
@@ -39,6 +41,7 @@ public enum EntitlementsError: Error, Equatable, LocalizedError {
         case .malformed: String(localized: "\(file) isn't a valid XML property list", bundle: .module, comment: "The value is a file name")
         case .notADictionary: String(localized: "\(file) must have a dictionary at its top level", bundle: .module, comment: "The value is a file name")
         case .tooLarge: String(localized: "\(file) has too many entitlements to embed in an app", bundle: .module, comment: "The value is a file name")
+        case .unusableKey: String(localized: "\(file) has a key that is longer than \(String(UntrustedPlist.maxKeyLength)) characters or has too many combining marks in a row", bundle: .module, comment: "The values are a file name and a number")
         }
     }
 }
@@ -61,13 +64,14 @@ public enum EntitlementsPolicy {
     private static let applePrefix = "com.apple.private."
 
     public static func plan(_ data: Data) throws(EntitlementsError) -> EntitlementsPlan {
-        var format = PropertyListSerialization.PropertyListFormat.xml
-        guard let root = try? PropertyListSerialization.propertyList(from: data, format: &format), format == .xml else { throw .malformed }
+        let root: Any, format: PropertyListSerialization.PropertyListFormat
+        do { (root, format) = try UntrustedPlist.read(data) } catch is UntrustedPlist.UnusableKey { throw .unusableKey } catch { throw .malformed }
+        guard format == .xml else { throw .malformed }
         guard let entitlements = root as? [String: Any] else { throw .notADictionary }
 
         let dropped = entitlements
             .compactMap { key, value in dropReason(key: key, value: value).map { EntitlementsPlan.Dropped(key: key, reason: $0) } }
-            .sorted { $0.key < $1.key }
+            .sorted { $0.key.utf8.lexicographicallyPrecedes($1.key.utf8) }  // `<` normalizes, which is slow on hostile keys
         let droppedKeys = Set(dropped.map(\.key))
         let kept = entitlements.filter { !droppedKeys.contains($0.key) }
         guard !kept.isEmpty else { return EntitlementsPlan(kept: nil, dropped: dropped) }
