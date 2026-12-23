@@ -199,12 +199,13 @@ struct ProjectView: View {
                                                 scheduler: env.scenario?.notificationsDemo?.scheduler(projectID: model.project.id)
                                                     ?? runtime.notifications))
             .sheet(isPresented: $isShowingAddToHomeScreen) {
-                AddToHomeScreenSheet(app: BuiltApp(id: model.project.id, name: model.project.name, icon: model.project.icon))
+                AddToHomeScreenSheet(app: BuiltApp(id: model.project.id, name: model.project.name, icon: model.project.icon),
+                                     icons: env.projectIcons)
                     .presentationDetents([.large])
             }
             .sheet(isPresented: $isShowingExport) {
                 ExportToStoreSheet(app: BuiltApp(id: model.project.id, name: model.project.name, icon: model.project.icon),
-                              model: ExportModel.make(project: model.project, env: env),
+                              icons: env.projectIcons, model: ExportModel.make(project: model.project, env: env),
                                   store: env.scenario?.exportStore ?? runtime.installingStore,
                                   isCovered: { runtime.launcher.wantsCover })
                     .presentationDetents([.large])

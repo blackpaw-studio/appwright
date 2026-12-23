@@ -11,9 +11,8 @@ public struct ImportContext: Sendable {
     public var limits: ImportMapper.Limits
     /// The SDK a project without a usable one gets: the global default.
     public var defaultSDKVersion: String
-    /// Turns a repo's icon image into what `AppIcon.png` stores.
-    // ponytail: copies the bytes until AppIconImage (#7 step 4) lands; then `{ try AppIconImage.normalize($0).png }`.
-    public var normalizeIcon: @Sendable (Data) throws -> Data = { $0 }
+    /// Turns a repo's icon image into what `AppIcon.png` stores. The image is a stranger's, so it gets the lower limit.
+    public var normalizeIcon: @Sendable (Data) throws -> Data = { try AppIconImage.normalize($0, limit: .stored).png }
 
     public init(name: String? = nil, fallbackName: String, origin: ProjectOrigin? = nil, limits: ImportMapper.Limits = .standard,
                 defaultSDKVersion: String = BuildSettings.legacySDKVersion) {

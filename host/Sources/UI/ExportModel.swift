@@ -131,10 +131,9 @@ final class ExportModel {
     /// drawn here (`ImageRenderer` needs the main actor); everything that touches guest-owned files (reading the
     /// installed bundle's plists, walking and zipping it) runs in the serializer's job, off the main actor.
     static func export(project: Project, store: ProjectStore, installRoot: URL, serializer: ExportSerializer) async throws -> URL {
-        let icons = try Dictionary(uniqueKeysWithValues: ExportIcon.files.map {
-            ($0.pixels, try AppIconRenderer.pngData(for: project.icon, pixelSize: CGFloat($0.pixels)))
-        })
         let projectDirectory = store.directory(project.id)
+        let icons = try await AppIconRenderer.pngData(for: project.icon, projectDirectory: projectDirectory,
+                                                      pixelSizes: ExportIcon.files.map(\.pixels))
         let exportsDir = ExportCache.directory(for: project.id, in: exportsDirectory)
         let usage = ExportPlist.usageDescriptions(from: Bundle.main.infoDictionary ?? [:])
         let bundleID = project.bundleID

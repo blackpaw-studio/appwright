@@ -28,7 +28,7 @@ struct AppsHomeView: View {
         self.launcher = launcher
         self.onOpenProject = onOpenProject
         self.onShowProjects = onShowProjects
-        _model = State(initialValue: AppsHomeModel(store: env.store, installRoot: env.installRoot, launcher: launcher))
+        _model = State(initialValue: AppsHomeModel(store: env.store, installRoot: env.installRoot, launcher: launcher, icons: env.projectIcons))
     }
 
     /// The column minimum scales with text size, so at accessibility sizes the grid drops to fewer, wider columns
@@ -79,16 +79,19 @@ struct AppsHomeView: View {
             }
             .sheet(item: $crashLog) { GuestCrashLogSheet(report: $0.report) }
             .sheet(item: $iconTarget) { app in
-                EditIconSheet(appName: app.project.name, icon: app.project.icon) { model.setIcon($0, for: app) }
+                EditIconSheet(appName: app.project.name, icon: app.project.icon, projectID: app.id,
+                              icons: env.projectIcons, pickedImage: env.scenario?.editIconPick) { icon, image in
+                    model.setIcon(icon, image: image, for: app)
+                }
                     .presentationDetents([.large])
             }
             .sheet(item: $homeScreenTarget) { app in
-                AddToHomeScreenSheet(app: BuiltApp(id: app.id, name: app.project.name, icon: app.project.icon),
+                AddToHomeScreenSheet(app: BuiltApp(id: app.id, name: app.project.name, icon: app.project.icon), icons: env.projectIcons,
                                      scrollsToEnd: DebugLaunch.contains("-scroll-end"))
                     .presentationDetents([.large])
             }
             .sheet(item: $exportTarget) { app in
-                ExportToStoreSheet(app: BuiltApp(id: app.id, name: app.project.name, icon: app.project.icon),
+                ExportToStoreSheet(app: BuiltApp(id: app.id, name: app.project.name, icon: app.project.icon), icons: env.projectIcons,
                               model: ExportModel.make(project: app.project, env: env),
                                   store: env.scenario?.exportStore ?? runtime.installingStore,
                                   isCovered: { launcher.wantsCover })
@@ -134,7 +137,7 @@ struct AppsHomeView: View {
             Task { await model.open(app, tappedAt: tappedAt) }
         } label: {
             VStack(spacing: 7) {
-                AppIconView(icon: app.project.icon, size: 68)
+                ProjectIconView(icons: env.projectIcons, projectID: app.id, icon: app.project.icon, size: 68)
                     .overlay(alignment: .topTrailing) { if isRunning { RunningDot() } }
                     .opacity(model.launchingProjectID == app.id ? 0.55 : 1)
                 Text(verbatim: app.project.name)

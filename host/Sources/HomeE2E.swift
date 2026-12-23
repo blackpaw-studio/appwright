@@ -52,7 +52,7 @@ final class HomeE2EScenario: ScriptedScenario {
         self.hold = hold
         self.build = build
         installer = GuestInstaller(root: documents)
-        home = AppsHomeModel(store: store, installRoot: documents, launcher: build.launcher)
+        home = AppsHomeModel(store: store, installRoot: documents, launcher: build.launcher, icons: ProjectIconLoader(directory: store.directory))
         try? FileManager.default.removeItem(at: output)
         try? FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
     }

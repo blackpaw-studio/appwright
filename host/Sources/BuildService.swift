@@ -423,6 +423,9 @@ struct BuildPipeline: Sendable {
             let spec = GuestSpec(name: module, bundleId: mode.bundleID(for: project.bundleID),
                                  displayName: "\(project.displayName) #\(buildNumber)", buildNumber: buildNumber, target: target, minOS: env.minOS)
             let stamp = mode == .app ? installStamp(project: project, store: store, sources: sources, pins: packages.pins, infoPlist: infoPlist?.data, buildNumber: buildNumber, log: echo) : nil
+            if mode == .app, let warning = ProjectAppIcon.load(in: projectDir).buildWarning {
+                appendMarker("=== \(warning)\n", to: logURL); echo(warning)
+            }
             let packaged = BuildPhaseTimer.measure {
                 Result {
                     try GuestPackager().package(executable: runDir.appendingPathComponent("out"), spec: spec,
