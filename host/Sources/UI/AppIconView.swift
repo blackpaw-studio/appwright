@@ -65,18 +65,46 @@ struct AppIconArt: View {
     }
 }
 
-/// The app's icon: its SF Symbol on its tint, in the rounded square iOS uses for app icons.
+/// The app's icon in the rounded square iOS uses for app icons: its image when it has one, otherwise its SF Symbol on
+/// its tint.
 struct AppIconView: View {
+    let icon: AppIcon
+    var artwork: ProjectIconLoader.Artwork = .symbol
+    var size: CGFloat = 64
+
+    var body: some View {
+        art
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.2237, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: size * 0.2237, style: .continuous)
+                    .strokeBorder(border, lineWidth: 0.5)
+            }
+            .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private var art: some View {
+        switch artwork {
+        case .symbol: AppIconArt(icon: icon, size: size)
+        // Not the symbol: it would flash before the image on every first look at the grid.
+        case .loading: Rectangle().fill(Color(.secondarySystemFill)).frame(width: size, height: size)
+        case .image(let image):
+            Image(decorative: image, scale: 1).resizable().interpolation(.high).frame(width: size, height: size)
+        }
+    }
+
+    /// An image can be any colour, so its edge has to show on a white and on a black background.
+    private var border: Color { artwork == .symbol ? .black.opacity(0.08) : Color(.separator) }
+}
+
+/// A project's icon as it is stored now, updated when its image file changes.
+struct ProjectIconView: View {
+    let icons: ProjectIconLoader
+    let projectID: UUID
     let icon: AppIcon
     var size: CGFloat = 64
 
     var body: some View {
-        AppIconArt(icon: icon, size: size)
-            .clipShape(RoundedRectangle(cornerRadius: size * 0.2237, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: size * 0.2237, style: .continuous)
-                    .strokeBorder(.black.opacity(0.08), lineWidth: 0.5)
-            }
-            .accessibilityHidden(true)
+        AppIconView(icon: icon, artwork: icons.artwork(for: projectID), size: size)
+            .onAppear { icons.refresh(projectID) }
     }
 }

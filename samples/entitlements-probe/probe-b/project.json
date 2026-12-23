@@ -1,0 +1,7 @@
+{
+  "displayName" : "Probe B",
+  "fileOrder" : ["ProbeApp.swift", "ProbeReport.swift"],
+  "formatVersion" : 2,
+  "icon" : { "symbol" : "checkmark.shield.fill", "tint" : "purple" },
+  "name" : "Probe B"
+}

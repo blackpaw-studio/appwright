@@ -40,22 +40,6 @@ enum ImportNames {
             .precomposedStringWithCanonicalMapping
     }
 
-    /// The first of `candidates` whose `collisionKey` is not in `taken`, else the last candidate with `_2`, `_3`, …
-    /// before its extension. `maxLength` caps the result for asset names.
-    static func unique(_ candidates: [String], taken: Set<String>, maxLength: Int = .max) -> String {
-        if let free = candidates.first(where: { $0.count <= maxLength && !taken.contains(collisionKey($0)) }) { return free }
-        let base = candidates[candidates.count - 1]
-        let ext = base.lastIndex(of: ".").map { String(base[$0...]) } ?? ""
-        let stem = String(base.dropLast(ext.count))
-        var n = 2
-        while true {
-            let tail = "_\(n)" + ext
-            let name = String(stem.prefix(max(1, maxLength - tail.count))) + tail
-            if !taken.contains(collisionKey(name)) { return name }
-            n += 1
-        }
-    }
-
     static func lastComponent(_ path: String) -> String {
         path.split(separator: "/").last.map(String.init) ?? path
     }
@@ -65,4 +49,52 @@ enum ImportNames {
     }
 
     private static func isPlain(_ s: Unicode.Scalar) -> Bool { isAlnum(s) || s == "_" || s == "." || s == "-" }
+}
+
+/// Hands out names nobody has yet, ignoring case as `ImportNames.collisionKey` does.
+///
+/// Each numbered name that turns out to be taken is looked at once: names only ever become taken, so a search goes on where the
+/// last one for the same stem stopped. Thousands of files of one name cost as many steps as there are files.
+struct UniqueNames {
+    /// The most characters a numbered name may have.
+    private let maxLength: Int
+    private var taken = Set<String>()
+    /// Where to go on counting, by the name without its number and the number of digits (which decides how much of a long stem
+    /// is left).
+    private var next: [String: Int] = [:]
+    /// The names looked up: what a test compares with the number of files.
+    private(set) var lookups = 0
+
+    init(maxLength: Int = .max) { self.maxLength = maxLength }
+
+    mutating func insert(_ name: String) { insert(key: ImportNames.collisionKey(name)) }
+    mutating func insert(key: String) { taken.insert(key) }
+
+    mutating func isTaken(key: String) -> Bool {
+        lookups += 1
+        return taken.contains(key)
+    }
+
+    /// The first of `candidates` that is free, else the last one with `_2`, `_3`, … before its extension. It stays free until it
+    /// is inserted.
+    mutating func free(_ candidates: [String]) -> String {
+        for candidate in candidates where candidate.count <= maxLength && !isTaken(key: ImportNames.collisionKey(candidate)) {
+            return candidate
+        }
+        let base = candidates[candidates.count - 1]
+        let ext = base.lastIndex(of: ".").map { String(base[$0...]) } ?? ""
+        let stem = String(base.dropLast(ext.count))
+        var (first, end, digits) = (2, 10, 1)
+        while true {
+            let start = String(stem.prefix(max(1, maxLength - ext.count - digits - 1))) + "_"
+            let key = "\(digits)/" + ImportNames.collisionKey(start + ext)
+            for number in max(first, next[key] ?? first)..<max(end, next[key] ?? end) {
+                next[key] = number
+                let name = start + String(number) + ext
+                if !isTaken(key: ImportNames.collisionKey(name)) { return name }
+            }
+            next[key] = end
+            (first, end, digits) = (end, end * 10, digits + 1)
+        }
+    }
 }

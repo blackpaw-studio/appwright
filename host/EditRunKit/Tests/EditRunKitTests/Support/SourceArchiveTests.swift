@@ -58,6 +58,25 @@ import AgentKit
         #expect(throws: SourceArchiveError.symlink) { try SourceArchive.entries(project: fx.project, dir: fx.dir) }
     }
 
+    @Test(arguments: ProjectRootFile.allCases)
+    func aRootFileIsSharedButNeverThroughALinkOrOverTheLimit(rootFile: ProjectRootFile) throws {
+        let fx = try makeFixture()
+        let file = fx.dir.appendingPathComponent(rootFile.rawValue)
+        let path = "Weather Card/\(rootFile.rawValue)"
+        #expect(try SourceArchive.entries(project: fx.project, dir: fx.dir).allSatisfy { $0.path != path })
+        try fx.store.writeRootFile(rootFile, Data("<plist/>".utf8), in: fx.project.id)
+        let entry = try #require(try SourceArchive.entries(project: fx.project, dir: fx.dir).first { $0.path == path })
+        guard case .data(let data) = entry.source else { Issue.record("checked bytes should be in memory"); return }
+        #expect(data == Data("<plist/>".utf8))
+
+        try Data(count: rootFile.maxBytes + 1).write(to: file)
+        #expect(throws: ProjectRootFileError.tooLarge(rootFile)) { try SourceArchive.entries(project: fx.project, dir: fx.dir) }
+
+        try FileManager.default.removeItem(at: file)
+        try FileManager.default.createSymbolicLink(at: file, withDestinationURL: URL(fileURLWithPath: "/etc/hosts"))
+        #expect(throws: ProjectRootFileError.link(rootFile)) { try SourceArchive.entries(project: fx.project, dir: fx.dir) }
+    }
+
     @Test func theManifestIsVersionTwoWithTheProjectsFields() throws {
         let fx = try makeFixture()
         let entry = try #require(try SourceArchive.entries(project: fx.project, dir: fx.dir).first { $0.path.hasSuffix("project.json") })

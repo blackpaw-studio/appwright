@@ -63,11 +63,12 @@ extension GuestInstaller {
     }
 
     /// Guests own their bundle, so a plist in it is untrusted: a FIFO would hang the reader and a huge one would
-    /// exhaust memory. Read it through `ConfinedFile` (no-follow, regular file, bounded) instead of `Data(contentsOf:)`.
+    /// exhaust memory. Read it through `ConfinedFile` (no-follow, regular file, bounded) instead of `Data(contentsOf:)`,
+    /// and parse it through `UntrustedPlist`.
     static func plist(at url: URL) -> [String: Any]? {
         guard let data = ConfinedFile.read(under: url.deletingLastPathComponent(), path: [url.lastPathComponent],
                                            maxBytes: maxPlistBytes) else { return nil }
-        return (try? PropertyListSerialization.propertyList(from: data, format: nil)) as? [String: Any]
+        return UntrustedPlist.dictionary(data)
     }
 
     /// The most a guest's Info.plist or LCAppInfo.plist may weigh. Real ones are a few KB.

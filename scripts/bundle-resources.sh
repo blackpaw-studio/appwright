@@ -9,7 +9,8 @@ DIST="$ROOT/work/dist"
 DEST="${TARGET_BUILD_DIR:?}/${UNLOCALIZED_RESOURCES_FOLDER_PATH:?}"
 mkdir -p "$DEST/SDK" "$DEST/ResourceDir" "$DEST/Samples"
 
-rsync -a --delete "$ROOT/samples/" "$DEST/Samples/"
+# The entitlements probes are imported by hand, never read from the bundle.
+rsync -a --delete --delete-excluded --exclude=/entitlements-probe/ "$ROOT/samples/" "$DEST/Samples/"
 
 # Spike 2a: re-tagged Xcode macro plugins + in-proc server (scripts/retag-plugins.sh)
 # as bare dylibs in Frameworks/, signed with the app's identity.

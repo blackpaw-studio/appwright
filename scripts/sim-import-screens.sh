@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Project import screenshots via the `-ui-demo import-…` scenes (see UIDemo+Import.swift): the + menu, the GitHub sheet
-# empty and after a failed fetch, the bundle ID collision alert and the report after a best-effort import, each in light,
-# dark and light at AX5 text. Fetches are scripted, so there is no network.
+# empty and after a failed fetch, the bundle ID collision alert and the report after a best-effort import (its top, and
+# one screen down; import-report-N reaches further at large text), each in light, dark and light at AX5 text. Fetches are scripted, so there is no network.
 # Writes work/dist/screens/import-<scene>-{light,dark,ax5}.png (or $SHOTS_DIR).
 #
 # usage: sim-import-screens.sh [scene ...]   (default: every scene; expects the Debug app installed on work/sim-udid)
@@ -11,7 +11,7 @@ UDID=$(cat "$ROOT/work/sim-udid")
 BUNDLE=studio.blackpaw.appwright
 SHOTS=${SHOTS_DIR:-"$ROOT/work/dist/screens"}
 SETTLE=${SETTLE:-7}
-SCENES=(import-menu import-github import-github-error import-collision import-refused import-report)
+SCENES=(import-menu import-github import-github-error import-collision import-refused import-report import-report-2)
 [ $# -gt 0 ] && SCENES=("$@")
 mkdir -p "$SHOTS"
 
@@ -26,7 +26,11 @@ shoot() {  # shoot <scene> <appearance> <content size> <file name>
   xcrun simctl ui "$UDID" appearance "$2" >/dev/null
   xcrun simctl ui "$UDID" content_size "$3" >/dev/null
   xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
-  xcrun simctl launch "$UDID" "$BUNDLE" -ui-demo "$1" ${EXTRA_LAUNCH_ARGS:-} >/dev/null
+  local demo=$1 page=()
+  case $1 in
+    import-report-[0-9]) demo=import-report page=(-import-report-page "$((${1##*-} - 1))") ;;
+  esac
+  xcrun simctl launch "$UDID" "$BUNDLE" -ui-demo "$demo" ${page[@]+"${page[@]}"} ${EXTRA_LAUNCH_ARGS:-} >/dev/null
   sleep "$SETTLE"
   xcrun simctl io "$UDID" screenshot "$SHOTS/$4.png" >/dev/null 2>&1
   echo "$4.png"

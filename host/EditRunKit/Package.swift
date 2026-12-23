@@ -8,7 +8,7 @@ let package = Package(
     products: [.library(name: "EditRunKit", targets: ["EditRunKit"])],
     dependencies: [
         // The agent, its tools and the project model. Absolute so it resolves from any worktree.
-        .package(url: "https://github.com/blackpaw-studio/agentkit-swift.git", exact: "0.3.0"),
+        .package(url: "https://github.com/blackpaw-studio/agentkit-swift.git", exact: "0.4.1"),
     ],
     targets: [
         // Guest-side crash capture, plain C so LiveProcess and the macOS probe tests share it.

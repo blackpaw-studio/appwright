@@ -197,4 +197,127 @@ import Foundation
         #expect(try fx.store.load(original.id) == original)
         #expect(AgentSnapshotStore(store: fx.store, projectID: original.id).list().map(\.id) == checkpoints)
     }
+
+    private static func plist(_ name: String) -> Data {
+        Data(#"<?xml version="1.0"?><plist version="1.0"><dict><key>Mine</key><string>\#(name)</string></dict></plist>"#.utf8)
+    }
+
+    private func rootFiles() throws -> [ProjectRootFile: Data] {
+        try ProjectRootFile.allCases.reduce(into: [:]) { $0[$1] = try fx.store.readRootFile($1, in: original.id) }
+    }
+
+    /// The project's own three, and an import that brings three others.
+    private func stagedRootFiles() throws -> (before: [ProjectRootFile: Data], staged: StagedImport) {
+        let before: [ProjectRootFile: Data] = [.infoPlist: Self.plist("local"), .entitlements: Self.plist("local rights"),
+                                               .appIcon: try TreeFixture.image(32, 32)]
+        for (file, data) in before { try fx.store.writeRootFile(file, data, in: original.id) }
+        var files = [ProjectRootFile.infoPlist: Self.plist("incoming"), .entitlements: Self.plist("incoming rights")]
+        files[.appIcon] = try TreeFixture.image(64, 64)
+        let tree = ImportFixture.shareSourceTree(name: "Incoming", rootFiles: files)
+        return (before, try fx.importer.stage(try fx.mapping(tree), from: tree))
+    }
+
+    @Test func replaceSwapsThePlistAndEntitlementsAndKeepsTheIcon() throws {
+        defer { fx.cleanUp() }
+        let (before, staged) = try stagedRootFiles()
+        let result = try fx.importer.commitReplace(staged, into: original.id)
+        let after = try rootFiles()
+        #expect(after == [.infoPlist: Self.plist("incoming"), .entitlements: Self.plist("incoming rights"), .appIcon: before[.appIcon]!])
+        #expect(result.report.warnings.contains(.iconNotReplaced))
+        _ = try AgentSnapshotStore(store: fx.store, projectID: original.id).restore(id: result.checkpointID)
+        #expect(try rootFiles() == before)
+    }
+
+    /// A repo import says which files it was made from; a replace takes the plist and not the icon.
+    @Test func theReportOfAReplaceListsThePlistItTookAndNotTheIcon() throws {
+        defer { fx.cleanUp() }
+        let tree = ImportTree.memory([
+            "App.swift": Data("@main struct A {}".utf8),
+            "MyApp/Info.plist": Data(#"<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>a</string><key>Mine</key><true/></dict></plist>"#.utf8),
+            "AppIcon.png": try TreeFixture.image(64, 64),
+        ])
+        let result = try fx.importer.commitReplace(try fx.importer.stage(try fx.mapping(tree), from: tree), into: original.id)
+        #expect(result.report.carried.map(\.file) == [.infoPlist])
+        #expect(result.report.droppedKeys.map(\.key) == ["CFBundleIdentifier"])
+        #expect(result.report.warnings.contains(.iconNotReplaced))
+        #expect(try fx.store.readRootFile(.infoPlist, in: original.id) != nil)
+        #expect(try fx.store.readRootFile(.appIcon, in: original.id) == nil)
+    }
+
+    @Test func replaceRemovesAPlistAndEntitlementsTheImportDoesNotHave() throws {
+        defer { fx.cleanUp() }
+        try fx.store.writeRootFile(.infoPlist, Self.plist("local"), in: original.id)
+        try fx.store.writeRootFile(.entitlements, Self.plist("local rights"), in: original.id)
+        let tree = ImportFixture.shareSourceTree(name: "Incoming")
+        _ = try fx.importer.commitReplace(try fx.importer.stage(try fx.mapping(tree), from: tree), into: original.id)
+        #expect(try rootFiles().isEmpty)
+    }
+
+    @Test func aFailureAfterTheRootFilesPutsTheOriginalsBack() throws {
+        defer { fx.cleanUp() }
+        let (before, staged) = try stagedRootFiles()
+        var importer = fx.importer
+        var swapped: [ProjectRootFile: Data] = [:]
+        importer.replaceStepHook = { step in
+            guard step == .settings else { return }
+            swapped = try rootFiles()
+            throw CocoaError(.fileWriteUnknown)
+        }
+        #expect(throws: ImportReplaceError.self) { try importer.commitReplace(staged, into: original.id) }
+        #expect(swapped[.infoPlist] == Self.plist("incoming"))
+        #expect(try rootFiles() == before)
+    }
+
+    @Test func aReplaceThatBringsTheSameIconHasNothingToSayAboutIt() throws {
+        defer { fx.cleanUp() }
+        let icon = try TreeFixture.image(64, 64)
+        let tree = ImportTree.memory(["App.swift": Data("@main struct A {}".utf8), "AppIcon.png": icon])
+        let staged = try fx.importer.stage(try fx.mapping(tree), from: tree)
+        // The project already has exactly what this import would write.
+        try fx.store.writeRootFile(.appIcon, try #require(staged.plan.rootFiles[.appIcon]), in: original.id)
+        let result = try fx.importer.commitReplace(staged, into: original.id)
+        #expect(!result.report.warnings.contains(.iconNotReplaced))
+        #expect(result.report.carried.isEmpty)
+    }
+
+    private static let localTest = "import Testing // local"
+    private static let incomingTest = "import Testing // incoming"
+
+    private func tests() throws -> [String: String] {
+        try fx.store.testFiles(of: original.id).reduce(into: [:]) { $0[$1] = try fx.store.read(path: $1, in: original.id) }
+    }
+
+    /// The project with a test of its own, and an import that brings another one or none.
+    private func stagedWithTests(_ incomingHasTests: Bool) throws -> (before: [String: String], staged: StagedImport) {
+        try fx.store.write(path: "Tests/LocalTests.swift", contents: Self.localTest, in: original.id)
+        var files = ["App.swift": Data("@main struct A {}".utf8)]
+        if incomingHasTests { files["Tests/IncomingTests.swift"] = Data(Self.incomingTest.utf8) }
+        let tree = ImportTree.memory(files)
+        return (try tests(), try fx.importer.stage(try fx.mapping(tree), from: tree))
+    }
+
+    @Test(arguments: [false, true]) func restoringBeforeImportBringsTheOriginalTestsBack(incomingHasTests: Bool) throws {
+        defer { fx.cleanUp() }
+        let (before, staged) = try stagedWithTests(incomingHasTests)
+        let result = try fx.importer.commitReplace(staged, into: original.id)
+        #expect(try tests() == (incomingHasTests ? ["Tests/IncomingTests.swift": Self.incomingTest] : [:]))
+        _ = try AgentSnapshotStore(store: fx.store, projectID: original.id).restore(id: result.checkpointID)
+        #expect(try tests() == before)
+    }
+
+    @Test(arguments: [false, true]) func aFailureAfterTheTestsSwapPutsTheOriginalTestsBack(incomingHasTests: Bool) throws {
+        defer { fx.cleanUp() }
+        let (before, staged) = try stagedWithTests(incomingHasTests)
+        var importer = fx.importer
+        var swapped: [String: String]?
+        importer.replaceStepHook = { step in
+            guard step == .packages else { return }
+            swapped = try tests()
+            throw CocoaError(.fileWriteUnknown)
+        }
+        #expect(throws: ImportReplaceError.self) { try importer.commitReplace(staged, into: original.id) }
+        #expect(swapped != nil && swapped != before)
+        #expect(try tests() == before)
+    }
+
 }

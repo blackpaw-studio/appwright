@@ -175,7 +175,9 @@ struct AgentAssembly {
     static func testRunner(model: ProjectBuildModel, paths: BuildPaths = .live()) -> @MainActor (UUID) -> AgentTestHandler {
         let projectsRoot = paths.projectsRoot
         let locator = ProjectTestingLocator(layout: paths.toolchain, platform: BuildPaths.target.platform,
-                                            projectSDK: { try? ProjectStore(root: projectsRoot).load($0).build.sdkVersion })
+                                            projectSDK: {
+                                                try? ProjectStore(root: projectsRoot, rootFiles: ProjectRootFile.agentRootFiles()).load($0).build.sdkVersion
+                                            })
         return { projectID in
             let adapter = AgentTestAdapter(model: model)
             let run = TestRun(locator: locator, builder: adapter, launcher: adapter)

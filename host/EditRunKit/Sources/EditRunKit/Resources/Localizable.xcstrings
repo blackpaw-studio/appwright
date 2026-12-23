@@ -14,12 +14,40 @@
         }
       }
     },
+    "%@ couldn't be read" : {
+      "comment" : "The value is a file name"
+    },
+    "%@ couldn't be written" : {
+      "comment" : "The value is a file name"
+    },
     "%@ doesn't match iOS %@. Make the zip from Xcode %@, then choose it again." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ doesn't match iOS %2$@. Make the zip from Xcode %3$@, then choose it again."
+          }
+        }
+      }
+    },
+    "%@ from %@" : {
+      "comment" : "A project file and the imported file it was made from",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ from %2$@"
+          }
+        }
+      }
+    },
+    "%@ has a key that is longer than %@ characters or has too many combining marks in a row" : {
+      "comment" : "The values are a file name and a number",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ has a key that is longer than %2$@ characters or has too many combining marks in a row"
           }
         }
       }
@@ -54,6 +82,43 @@
         }
       }
     },
+    "%@ has too many entitlements to embed in an app" : {
+      "comment" : "The value is a file name"
+    },
+    "%@ is a link, not a file" : {
+      "comment" : "The value is a file name"
+    },
+    "%@ is larger than %@" : {
+      "comment" : "The values are a file name and a size limit",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is larger than %2$@"
+          }
+        }
+      }
+    },
+    "%@ is too large or too deeply nested to put in an app" : {
+      "comment" : "The value is a file name"
+    },
+    "%@ isn't a plain file" : {
+      "comment" : "The value is a file name"
+    },
+    "%@ isn't a valid XML property list" : {
+      "comment" : "The value is a file name"
+    },
+    "%@ isn't a valid property list: %@" : {
+      "comment" : "The values are a file name and an English parser message",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ isn't a valid property list: %2$@"
+          }
+        }
+      }
+    },
     "%@ isn't a valid string catalog: %@" : {
       "localizations" : {
         "en" : {
@@ -76,6 +141,24 @@
           }
         }
       }
+    },
+    "%@ must be a dictionary" : {
+      "comment" : "The value is an Info.plist key"
+    },
+    "%@ must be a number" : {
+      "comment" : "The value is an Info.plist key"
+    },
+    "%@ must be a string" : {
+      "comment" : "The value is an Info.plist key"
+    },
+    "%@ must be an XML property list in UTF-8" : {
+      "comment" : "The value is a file name"
+    },
+    "%@ must be an array of strings" : {
+      "comment" : "The value is an Info.plist key"
+    },
+    "%@ must have a dictionary at its top level" : {
+      "comment" : "The value is a file name"
     },
     "%@ s" : {
 
@@ -234,6 +317,12 @@
     "Appwright couldn't read its list of SDK files. Update Appwright, then try again." : {
 
     },
+    "Appwright manages %@, so the value here is ignored" : {
+      "comment" : "The value is an Info.plist key"
+    },
+    "Appwright sets it" : {
+      "comment" : "Why an Info.plist key was left out of an import, after its name"
+    },
     "Appwright's runtime extension is missing. Use an installer or signer that keeps app extensions, then reinstall Appwright. Appwright can't run inside LiveContainer." : {
 
     },
@@ -242,6 +331,12 @@
     },
     "Before restoring '%@'" : {
 
+    },
+    "Bluetooth" : {
+      "comment" : "A permission an app can ask for"
+    },
+    "Brought in:" : {
+      "comment" : "Heading over the list of files an import copied"
     },
     "Build %@" : {
 
@@ -257,6 +352,15 @@
     },
     "Building…" : {
 
+    },
+    "Calendars" : {
+      "comment" : "A permission an app can ask for"
+    },
+    "Calendars (Add Only)" : {
+      "comment" : "A permission an app can ask for"
+    },
+    "Camera" : {
+      "comment" : "A permission an app can ask for"
     },
     "Can't prepare the download" : {
 
@@ -288,6 +392,9 @@
     "Connect to the internet and try again. The download continues from where it stopped." : {
 
     },
+    "Contacts" : {
+      "comment" : "A permission an app can ask for"
+    },
     "Continue" : {
 
     },
@@ -313,6 +420,9 @@
 
     },
     "Couldn't save the SDK" : {
+
+    },
+    "Couldn't sign the app with its entitlements." : {
 
     },
     "Custom server" : {
@@ -350,6 +460,9 @@
     },
     "Export This Build" : {
 
+    },
+    "Face ID" : {
+      "comment" : "A permission an app can ask for"
     },
     "Files are missing" : {
 
@@ -418,6 +531,15 @@
     "It counts toward your %@ app limits." : {
 
     },
+    "Keys left out:" : {
+      "comment" : "Heading over the property list keys an import did not copy"
+    },
+    "Landscape Left" : {
+      "comment" : "A screen orientation"
+    },
+    "Landscape Right" : {
+      "comment" : "A screen orientation"
+    },
     "Later" : {
       "comment" : "Button: skip this step for now"
     },
@@ -427,11 +549,32 @@
     "Live Previews" : {
 
     },
+    "Local Network" : {
+      "comment" : "A permission an app can ask for"
+    },
+    "Location (Always)" : {
+      "comment" : "A permission an app can ask for"
+    },
+    "Location (While Using)" : {
+      "comment" : "A permission an app can ask for"
+    },
+    "Media & Apple Music" : {
+      "comment" : "A permission an app can ask for"
+    },
+    "Microphone" : {
+      "comment" : "A permission an app can ask for"
+    },
     "Models from many providers with one key." : {
 
     },
     "More than one entry point: %@." : {
 
+    },
+    "Motion & Fitness" : {
+      "comment" : "A permission an app can ask for"
+    },
+    "Nearby Interactions" : {
+      "comment" : "A permission an app can ask for"
     },
     "No Swift sources found." : {
 
@@ -517,17 +660,32 @@
     "Paused · out of date" : {
 
     },
+    "Photos" : {
+      "comment" : "A permission an app can ask for"
+    },
+    "Photos (Add Only)" : {
+      "comment" : "A permission an app can ask for"
+    },
+    "Portrait" : {
+      "comment" : "A screen orientation"
+    },
     "Private repos can't be imported until you add a token again." : {
 
     },
     "Rebuild & Export" : {
 
     },
+    "Reminders" : {
+      "comment" : "A permission an app can ask for"
+    },
     "Renamed:" : {
 
     },
     "Repeats" : {
       "comment" : "A notification is scheduled to repeat"
+    },
+    "Replacing keeps the project's own icon, so the imported AppIcon.png wasn't used." : {
+
     },
     "Run the app once to export." : {
 
@@ -558,6 +716,12 @@
     },
     "Some files didn't arrive intact. Try again to download them." : {
 
+    },
+    "Speech Recognition" : {
+      "comment" : "A permission an app can ask for"
+    },
+    "Start with “group.” and use only letters, numbers, hyphens and periods." : {
+      "comment" : "How an App Group identifier has to look; “group.” is literal"
     },
     "Starting…" : {
 
@@ -607,6 +771,9 @@
     "The app exited before it started." : {
 
     },
+    "The app icon was smaller than 1024 px, so it was enlarged." : {
+
+    },
     "The archive's bundle ID couldn't be used, so the project got a new one." : {
 
     },
@@ -653,6 +820,9 @@
     "The download was damaged" : {
 
     },
+    "The file is damaged or isn't an image Appwright can read. Try a PNG or JPEG." : {
+
+    },
     "The file isn't a zip archive." : {
 
     },
@@ -660,6 +830,20 @@
 
     },
     "The iOS 27.3 SDK is ready to download." : {
+
+    },
+    "The image is %@ × %@ pixels. An app icon has to be square." : {
+      "comment" : "The values are a width and a height",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The image is %1$@ × %2$@ pixels. An app icon has to be square."
+          }
+        }
+      }
+    },
+    "The image is too large. Try a smaller copy." : {
 
     },
     "The import contains a symbolic link: “%@”." : {
@@ -800,6 +984,9 @@
     "This version of Appwright can't use the iOS %@ SDK." : {
 
     },
+    "Tracking" : {
+      "comment" : "A permission an app can ask for"
+    },
     "Try again in a few minutes." : {
 
     },
@@ -807,6 +994,12 @@
 
     },
     "Update Appwright" : {
+
+    },
+    "Upside Down" : {
+      "comment" : "A screen orientation"
+    },
+    "Use up to three numbers separated by periods, like 1.2." : {
 
     },
     "Used by %lld projects: %@" : {
@@ -939,6 +1132,12 @@
     "isn't an MP4 video" : {
 
     },
+    "it can't work without %@" : {
+      "comment" : "Why an Info.plist entry was left out of an import, after its name; the value is a plist key"
+    },
+    "it refers to an Xcode build setting" : {
+      "comment" : "Why a plist key was left out of an import, after its name"
+    },
     "it's SwiftPM test scaffolding for XCTest; tests here use Swift Testing" : {
 
     },
@@ -950,6 +1149,17 @@
     },
     "larger than %@" : {
       "comment" : "Why a file was skipped, after its name; the value is a size limit"
+    },
+    "larger than %@ × %@ pixels" : {
+      "comment" : "Why an image was skipped, after its name; the values are the largest width and height",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "larger than %1$@ × %2$@ pixels"
+          }
+        }
+      }
     },
     "less than a second" : {
 
@@ -968,6 +1178,9 @@
     },
     "storyboards and XIBs" : {
 
+    },
+    "storyboards aren't imported" : {
+      "comment" : "Why an Info.plist key was left out of an import, after its name"
     },
     "the app changed while it was being exported" : {
 
@@ -988,6 +1201,9 @@
 
     },
     "the app is too large to export" : {
+
+    },
+    "the app's Info.plist has no bundle ID" : {
 
     },
     "the app's Info.plist has no executable" : {

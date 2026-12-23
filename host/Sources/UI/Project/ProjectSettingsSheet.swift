@@ -13,12 +13,16 @@ struct ProjectSettingsSheet: View {
     let minimumOSLabel: String
     let isLocked: Bool
     /// The settings as the sheet opened, set once the first refresh has loaded them; the presenter compares it on dismiss.
-    @Binding var baseline: ProjectSettingsSnapshot?
+    @Binding var baseline: ProjectSettingsBaseline?
+    /// Closes the sheet and shows one of the project's plists in the editor.
+    let onOpenFile: (ProjectRootFile, Diagnostic?) -> Void
 
-    private enum Screen: Hashable { case packages, buildSettings, network, notifications }
+    private enum Screen: Hashable { case packages, buildSettings, info, network, notifications }
 
     @State private var sdkVersion = ""
     @State private var scheduledCount = 0
+    /// The app's version, empty until the first refresh; nil when Info.plist can't be read.
+    @State private var version: String? = ""
 
     var body: some View {
         NavigationStack {
@@ -28,6 +32,7 @@ struct ProjectSettingsSheet: View {
                         row(.packages, SettingsIcon(symbol: "shippingbox", color: .brown), "Packages", ProjectSettingsSummary.count(packages.roots.count))
                     }
                     row(.buildSettings, SettingsIcon(symbol: "slider.horizontal.3", color: .gray), "Build Settings", sdkVersion)
+                    infoRow
                 }
                 Section {
                     row(.network, SettingsIcon(symbol: "globe", color: .blue), "Network Access", ProjectSettingsSummary.count(model.project.allowedDomains.count))
@@ -49,6 +54,19 @@ struct ProjectSettingsSheet: View {
         NavigationLink(value: screen) { SettingsRow(icon: icon, title: title, value: value) }
     }
 
+    private var infoRow: some View {
+        NavigationLink(value: Screen.info) {
+            let icon = SettingsIcon(symbol: "info.circle", color: .blue)
+            if let version {
+                SettingsRow(icon: icon, title: InfoEntitlementsView.title, value: version)
+            } else {
+                SettingsRow(icon: icon, title: InfoEntitlementsView.title,
+                            status: RowStatus(text: String(localized: "Can't be read", comment: "The state of a project's Info.plist"),
+                                              tone: .critical, symbol: "exclamationmark.triangle.fill"))
+            }
+        }
+    }
+
     @ViewBuilder private func destination(_ screen: Screen) -> some View {
         switch screen {
         case .packages:
@@ -56,6 +74,8 @@ struct ProjectSettingsSheet: View {
         case .buildSettings:
             BuildSettingsView(store: env.store, projectID: model.project.id, minimumOSLabel: minimumOSLabel,
                               isLocked: isLocked, isEmbedded: true)
+        case .info:
+            InfoEntitlementsView(editor: model, isLocked: isLocked, isEmbedded: true, onOpenFile: onOpenFile)
         case .network:
             NetworkAccessSheet(domains: model.project.allowedDomains, isLocked: isLocked, onRemove: model.removeDomain, isEmbedded: true)
         case .notifications:
@@ -63,18 +83,26 @@ struct ProjectSettingsSheet: View {
         }
     }
 
-    /// The settings that change what gets built, read fresh from the store.
-    private func snapshot() -> ProjectSettingsSnapshot {
-        ProjectSettingsSnapshot(build: (try? env.store.load(model.project.id).build) ?? model.project.build,
-                                packages: packages?.packages ?? [])
-    }
-
     private func refresh() async {
         model.refreshDomains()
         sdkVersion = ProjectSettingsSummary.sdk((try? env.store.load(model.project.id).build.sdkVersion) ?? model.project.build.sdkVersion)
         scheduledCount = GuestNotificationList.rows(await notifications?.pending(projectID: model.project.id) ?? []).count
         await packages?.refresh()
-        if baseline == nil { baseline = snapshot() }
+        version = (try? model.document() as InfoPlistDocument).map { $0.marketingVersion ?? InfoPlistDocument.defaultMarketingVersion }
+        if baseline == nil { baseline = ProjectSettingsBaseline(env: env, model: model, packages: packages) }
+    }
+}
+
+/// What the sheet can change that a build reads, as saved. Compared before and after, so closing it without a change leaves
+/// the source alone.
+struct ProjectSettingsBaseline: Equatable {
+    private let settings: ProjectSettingsSnapshot
+    private let infoPlist: Data?
+
+    @MainActor init(env: EditorEnvironment, model: ProjectEditorModel, packages: PackagesModel?) {
+        settings = ProjectSettingsSnapshot(build: (try? env.store.load(model.project.id).build) ?? model.project.build,
+                                           packages: packages?.packages ?? [])
+        infoPlist = try? env.store.readRootFile(.infoPlist, in: model.project.id)
     }
 }
 

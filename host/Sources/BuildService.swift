@@ -49,6 +49,11 @@ struct BuildOutcome: Codable, Sendable {
     var compiledPackages: [CompiledPackage]?
     /// For `.sdkMissing`: the SDK version the project asks for.
     var missingSDKVersion: String?
+    /// `diagnostics` in English, set only when some were worded for the person (the compiler's own always are English).
+    var modelDiagnostics: [Diagnostic]?
+
+    /// What the agent reads.
+    var diagnosticsForModel: [Diagnostic] { modelDiagnostics ?? diagnostics }
 
     /// Both renderings of `message`.
     var buildMessage: BuildMessage? {
@@ -215,7 +220,7 @@ struct BuildPipeline: Sendable {
              packageProgress: @escaping @Sendable (PackageBuildProgress) -> Void = { _ in },
              log: @escaping @Sendable (String) -> Void) -> BuildOutcome {
         let fm = FileManager.default
-        let store = ProjectStore(root: paths.projectsRoot)
+        let store = ProjectStore(root: paths.projectsRoot, rootFiles: ProjectRootFile.agentRootFiles())
         let footprintBefore = Memory.snapshot()?.physFootprint ?? 0
         func fail(_ status: BuildStatus, _ message: BuildMessage, module: String = "") -> BuildOutcome {
             log(message.model)
@@ -328,6 +333,17 @@ struct BuildPipeline: Sendable {
             let clashes = TestsRules.nameClashes(appFiles: project.fileOrder, testFiles: (try? store.testFiles(of: projectID)) ?? [])
             if !clashes.isEmpty { status = .compileFailed; diagnostics = clashes }
         }
+        // Read once, here: the digest and the export describe the bytes this build used, whatever is edited meanwhile.
+        var infoPlist: (data: Data, plist: ProjectInfoPlist)?
+        var plistIssues: [any InfoPlistIssue] = []
+        do {
+            infoPlist = try ProjectRootFile.readInfoPlist(in: projectDir)
+            plistIssues = infoPlist?.plist.warnings ?? []
+        } catch { status = .compileFailed; plistIssues = [error] }
+        for issue in plistIssues.map({ $0.diagnostic(for: .model) }) {
+            let line = "\(issue.file ?? ""):\(issue.line): \(issue.severity.rawValue): \(issue.message)"
+            appendMarker("=== \(line)\n", to: logURL); echo(line)
+        }
 
         var compileSkipped = false
         var executablePath: String?
@@ -338,7 +354,7 @@ struct BuildPipeline: Sendable {
             echo("sources unchanged since the last successful build: reusing its executable, not compiling")
         } else {
             progress(.frontend)
-            if !plan.isEmpty {
+            if !plan.isEmpty && status == .succeeded {
                 switch buildPackages(plan, env: env, runDirectory: runDir, collector: packageStages,
                                      progress: packageProgress, log: echo) {
                 case .built: break
@@ -406,11 +422,14 @@ struct BuildPipeline: Sendable {
             // Tests and previews install in their own slots, never over the user's app.
             let spec = GuestSpec(name: module, bundleId: mode.bundleID(for: project.bundleID),
                                  displayName: "\(project.displayName) #\(buildNumber)", buildNumber: buildNumber, target: target, minOS: env.minOS)
-            let stamp = mode == .app ? installStamp(project: project, store: store, sources: sources, pins: packages.pins, buildNumber: buildNumber, log: echo) : nil
+            let stamp = mode == .app ? installStamp(project: project, store: store, sources: sources, pins: packages.pins, infoPlist: infoPlist?.data, buildNumber: buildNumber, log: echo) : nil
+            if mode == .app, let warning = ProjectAppIcon.load(in: projectDir).buildWarning {
+                appendMarker("=== \(warning)\n", to: logURL); echo(warning)
+            }
             let packaged = BuildPhaseTimer.measure {
                 Result {
                     try GuestPackager().package(executable: runDir.appendingPathComponent("out"), spec: spec,
-                                                assets: store.assetStore(for: projectID).list().map {
+                                                projectInfoPlist: infoPlist?.plist, assets: store.assetStore(for: projectID).list().map {
                                                     ($0.name, store.assetStore(for: projectID).directory.appendingPathComponent($0.name))
                                                 }, resourceBundles: plan.resourceBundles,
                                                 frameworks: try testingFrameworks(mode: mode, env: env,
@@ -439,6 +458,8 @@ struct BuildPipeline: Sendable {
             }
         }
 
+        let modelDiagnostics = diagnostics + plistIssues.map { $0.diagnostic(for: .model) }
+        diagnostics += plistIssues.map { $0.diagnostic(for: .user) }
         if status == .compileFailed {
             echo("\(diagnostics.filter { $0.severity == .error }.count) error(s)")
         }
@@ -450,7 +471,8 @@ struct BuildPipeline: Sendable {
                                    compileSkipped: compileSkipped,
                                    sourceDigest: status == .succeeded ? digest : nil,
                                    executablePath: status == .succeeded ? executablePath : nil,
-                                   compiledPackages: packageStages.compiled.isEmpty ? nil : packageStages.compiled)
+                                   compiledPackages: packageStages.compiled.isEmpty ? nil : packageStages.compiled,
+                                   modelDiagnostics: plistIssues.isEmpty ? nil : modelDiagnostics)
         write(outcome, stages: stages, to: runDir)
         return outcome
     }
@@ -475,7 +497,7 @@ struct BuildPipeline: Sendable {
         case .compileFailed: summary = String(localized: "\(outcome.errorCount) errors")
         default: summary = outcome.message ?? outcome.status.rawValue
         }
-        try? ProjectStore(root: paths.projectsRoot).saveLastBuild(
+        try? ProjectStore(root: paths.projectsRoot, rootFiles: ProjectRootFile.agentRootFiles()).saveLastBuild(
             LastBuild(succeeded: outcome.succeeded, finishedAt: Date(), summary: summary,
                       sourceDigest: outcome.sourceDigest, executablePath: outcome.executablePath), for: outcome.projectID)
     }
@@ -496,13 +518,14 @@ struct BuildPipeline: Sendable {
     /// The stamp Export compares against later. The digest is taken from the source snapshot just before packaging, so
     /// an asset edited while packaging reads as changed afterwards, never as up to date. A failure is logged and
     /// leaves the digest nil, which Export treats as "unknown".
-    private func installStamp(project: Project, store: ProjectStore, sources: [URL], pins: [PackagesResolved.Pin], buildNumber: Int, log: (String) -> Void) -> SnapshotStamp {
+    private func installStamp(project: Project, store: ProjectStore, sources: [URL], pins: [PackagesResolved.Pin], infoPlist: Data?,
+                              buildNumber: Int, log: (String) -> Void) -> SnapshotStamp {
         let digest: String?
-        do { digest = try InputsDigest.compute(store.buildInputs(for: project, sources: sources, pins: pins)) } catch {
+        do { digest = try InputsDigest.compute(store.buildInputs(for: project, sources: sources, pins: pins, infoPlist: .built(infoPlist))) } catch {
             log("couldn't fingerprint the build inputs: \(error.localizedDescription)")
             digest = nil
         }
-        return SnapshotStamp(inputsDigest: digest, buildNumber: buildNumber, builtAt: Date())
+        return SnapshotStamp(inputsDigest: digest, buildNumber: buildNumber, builtAt: Date(), projectInfoPlist: infoPlist)
     }
 
     /// Copies the linked executable to `<project>/.build/<name>` for the next build to reuse. Nil if it can't be kept,

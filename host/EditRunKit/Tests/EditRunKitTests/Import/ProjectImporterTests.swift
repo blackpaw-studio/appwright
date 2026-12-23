@@ -12,7 +12,7 @@ struct ImportFixture {
 
     init(suite: String) throws {
         base = FileManager.default.temporaryDirectory.appendingPathComponent("\(suite)-\(UUID().uuidString)")
-        store = ProjectStore(root: base.appendingPathComponent("Projects"))
+        store = ProjectStore(root: base.appendingPathComponent("Projects"), rootFiles: ProjectRootFile.agentRootFiles())
         try FileManager.default.createDirectory(at: store.root, withIntermediateDirectories: true)
     }
 
@@ -23,12 +23,13 @@ struct ImportFixture {
     static let bundleID = "studio.blackpaw.guest.pdeadbeef"
 
     static func shareSourceTree(bundleID: String? = ImportFixture.bundleID, name: String = "Weather",
-                                assetOrder: [String] = ["data.json"]) -> ImportTree {
+                                assetOrder: [String] = ["data.json"], rootFiles: [ProjectRootFile: Data] = [:]) -> ImportTree {
         var manifest = SharedProjectManifest(project: Project(
             id: UUID(), name: name, displayName: name, bundleID: bundleID ?? "", fileOrder: ["App.swift", "View.swift"],
             assetOrder: assetOrder, allowedDomains: ["api.example.com"], template: .list))
         manifest.bundleID = bundleID
-        return .memory([
+        let extras = Dictionary(uniqueKeysWithValues: rootFiles.map { ("\(name)/\($0.key.rawValue)", $0.value) })
+        return .memory(extras.merging([
             "\(name)/project.json": Data(TreeFixture.manifestJSON(manifest).utf8),
             "\(name)/App.swift": Data("@main struct A {}".utf8),
             "\(name)/View.swift": Data("struct V {}".utf8),
@@ -36,7 +37,7 @@ struct ImportFixture {
             "\(name)/Assets/Sounds/click.json": Data("[]".utf8),
             "\(name)/Packages.resolved": Data(#"{"version":1,"requirements":[],"pins":[]}"#.utf8),
             "\(name)/notes.md": Data("remember".utf8),
-        ])
+        ]) { $1 })
     }
 
     func mapping(_ tree: ImportTree) throws -> ImportMapping {

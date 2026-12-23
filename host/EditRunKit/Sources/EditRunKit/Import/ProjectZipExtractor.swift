@@ -34,15 +34,17 @@ public enum ProjectZipError: Error, Equatable, LocalizedError {
 }
 
 /// Unpacks a project zip into a fresh directory, all or nothing. Every entry name is checked before anything is
-/// written, and Finder's metadata (`__MACOSX/`, `._*`, `.DS_Store`) is dropped.
+/// written, and Finder's metadata (`__MACOSX/`, `._*`, `.DS_Store`) is dropped. An entry whose name breaks the rule in
+/// `UntrustedText` is left out, before its name is looked at any further.
 public enum ProjectZipExtractor {
-    /// Longest entry name and deepest path accepted; checked before any per-path work.
-    public static let maxPathBytes = 1024
+    /// Deepest path accepted; checked before any per-path work.
     public static let maxPathComponents = 64
 
     /// Extracts to a hidden temp folder beside `destination`, then renames it into place. `destination` must not
-    /// exist. A failure removes the temp folder and leaves nothing at `destination`.
-    public static func extract(zip: URL, to destination: URL, limits: ImportLimits = .standard) throws(ProjectZipError) {
+    /// exist. A failure removes the temp folder and leaves nothing at `destination`. Returns the files left out for their names,
+    /// cut for the report.
+    @discardableResult
+    public static func extract(zip: URL, to destination: URL, limits: ImportLimits = .standard) throws(ProjectZipError) -> [String] {
         let fm = FileManager.default
         guard let size = (try? fm.attributesOfItem(atPath: zip.path))?[.size] as? NSNumber else { throw .notAZip }
         guard size.intValue <= limits.maxCompressedBytes else { throw .archiveTooLarge }
@@ -52,7 +54,7 @@ public enum ProjectZipExtractor {
         } catch {
             throw map(error, entry: zip.lastPathComponent)
         }
-        let planned = try plan(reader.entries)
+        let planned = try plan(reader.entries.filter { UntrustedText.isUsablePath($0.name) })
         guard !fm.fileExists(atPath: destination.path) else { throw .writeFailed(String(localized: "the destination already exists", bundle: .module)) }
         let temp = destination.deletingLastPathComponent()
             .appendingPathComponent(".\(destination.lastPathComponent).tmp-\(UUID().uuidString)")
@@ -64,6 +66,12 @@ public enum ProjectZipExtractor {
             try? fm.removeItem(at: temp)
             throw map(error, entry: zip.lastPathComponent)
         }
+        return reader.entries.map(\.name).filter(isLostFile).map(UntrustedText.forReport)
+    }
+
+    /// Whether `name` is a file that a person would miss: not a folder, nor Finder's copy of one. Read as bytes, for what it is.
+    private static func isLostFile(_ name: String) -> Bool {
+        !UntrustedText.isUsablePath(name) && name.utf8.last != UInt8(ascii: "/") && !name.utf8.starts(with: "__MACOSX/".utf8)
     }
 
     private struct Planned {
@@ -73,23 +81,13 @@ public enum ProjectZipExtractor {
 
     /// Validates every entry and returns the ones to write, in archive order.
     private static func plan(_ entries: [ZipReader.Entry]) throws(ProjectZipError) -> [Planned] {
-        var files = Set<String>(), folders = Set<String>()
+        var paths = ClaimedPaths()
         var planned: [Planned] = []
         for entry in entries {
             let components = try components(of: entry.name)
             if isMetadata(components) { continue }
             if entry.isSymlink { throw .symlink(entry.name) }
-            let keys = components.indices.map { key(components[...$0]) }
-            // No parent may already be a file.
-            if keys.dropLast().contains(where: files.contains) { throw .duplicateEntry(entry.name) }
-            let own = keys[keys.count - 1]
-            if entry.isDirectory {
-                if files.contains(own) { throw .duplicateEntry(entry.name) }
-            } else {
-                if files.contains(own) || folders.contains(own) { throw .duplicateEntry(entry.name) }
-                files.insert(own)
-            }
-            folders.formUnion(entry.isDirectory ? keys : keys.dropLast())
+            guard paths.claim(components, isDirectory: entry.isDirectory) else { throw .duplicateEntry(entry.name) }
             planned.append(Planned(entry: entry, components: components))
         }
         return planned
@@ -97,7 +95,6 @@ public enum ProjectZipExtractor {
 
     /// The path's components; refuses anything that could resolve outside the destination.
     private static func components(of name: String) throws(ProjectZipError) -> [String] {
-        guard name.utf8.count <= maxPathBytes else { throw .unsafePath(name) }
         let trimmed = name.hasSuffix("/") ? String(name.dropLast()) : name
         let parts = trimmed.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
         guard !trimmed.isEmpty, !name.contains("\0"), !name.contains("\\"),
@@ -109,11 +106,6 @@ public enum ProjectZipExtractor {
     private static func isMetadata(_ components: [String]) -> Bool {
         guard let last = components.last else { return false }
         return components[0] == "__MACOSX" || last == ".DS_Store" || last.hasPrefix("._")
-    }
-
-    /// Case- and normalization-insensitive, as APFS compares names.
-    private static func key(_ components: ArraySlice<String>) -> String {
-        ImportNames.collisionKey(components.joined(separator: "/"))
     }
 
     private static func write(_ planned: [Planned], from reader: ZipReader, into root: URL, limits: ImportLimits) throws {
@@ -161,5 +153,34 @@ public enum ProjectZipExtractor {
         case is CocoaError: return .writeFailed(error.localizedDescription)
         default: return .corrupt(entry)
         }
+    }
+}
+
+/// The files and folders of an archive as a tree, names compared as APFS does (`ImportNames.collisionKey`). Each part of a path
+/// is folded and looked up once, on its own: with whole paths, a deep one is read again for every folder it is in.
+struct ClaimedPaths {
+    private struct Name: Hashable {
+        let parent: Int
+        let key: String
+    }
+
+    private static let root = 0
+    private var nodes: [Name: Int] = [:]
+    private var files = Set<Int>()
+
+    /// False when a file already has this path or one of its parents, or when a file would take a folder's.
+    mutating func claim(_ components: [String], isDirectory: Bool) -> Bool {
+        var node = Self.root
+        for (index, component) in components.enumerated() {
+            let name = Name(parent: node, key: ImportNames.collisionKey(component))
+            let known = nodes[name]
+            if let known, files.contains(known) { return false }
+            let isFile = !isDirectory && index == components.count - 1
+            if isFile, known != nil { return false }
+            node = known ?? nodes.count + 1
+            nodes[name] = node
+            if isFile { files.insert(node) }
+        }
+        return true
     }
 }

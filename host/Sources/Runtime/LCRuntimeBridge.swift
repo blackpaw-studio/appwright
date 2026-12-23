@@ -5,10 +5,12 @@ import UIKit
 
 /// The embedded LiveContainer runtime (vendor/LiveContainer): ZSign signing in-process and the guest in our
 /// LiveProcess extension, hosted with LiveContainer's AppSceneViewController (via ODSGuestHostViewController).
-/// Device only. Never logs the certificate.
+/// Never logs the certificate.
 @MainActor
 final class LCRuntimeBridge: GuestRuntime {
     private var host: ODSGuestHostViewController?
+    /// Static because what it guards is: ZSign's log is one global in this process, whoever is signing.
+    nonisolated private static let signingLock = SigningLock()
 
     var extensionBundleId: String? { LCUtils.liveProcessBundleIdentifier() }
     var isRunning: Bool { host?.isRunning ?? false }
@@ -37,6 +39,19 @@ final class LCRuntimeBridge: GuestRuntime {
     }
 
     func sign(_ guest: InstalledGuest, force: Bool) async -> GuestSignOutcome {
+        await Self.signingLock.withLock { await signLocked(guest, force: force) }
+    }
+
+    /// Signs an export's private copy of an executable in place, ad hoc, with `entitlements` embedded. Blocks while a Run
+    /// is signing, so call it off the main thread.
+    nonisolated static func signForExport(_ copy: URL, bundleID: String, entitlements: Data) throws {
+        let isSigned = signingLock.withLockBlocking {
+            ODSLCRuntime.adhocSign(atPath: copy.path, bundleId: bundleID, entitlements: entitlements)
+        }
+        guard isSigned else { throw ExportError.signingFailed }
+    }
+
+    private func signLocked(_ guest: InstalledGuest, force: Bool) async -> GuestSignOutcome {
         let clock = ContinuousClock()
         let start = clock.now
         guard let info = LCAppInfo(bundlePath: guest.appURL.path) else {
@@ -51,7 +66,10 @@ final class LCRuntimeBridge: GuestRuntime {
         #if targetEnvironment(simulator)
         // Without a certificate LiveContainer only patches the executable, which breaks the linker's ad hoc signature.
         // The simulator accepts any ad hoc one, and has no certificate chain for `checkCodeSignature` to judge.
-        let adhoc = error ?? (ODSLCRuntime.adhocSign(atPath: Self.executablePath(of: guest)) ? nil : "ad hoc signing failed")
+        let executable = Self.executablePath(of: guest)
+        let isSigned = error == nil && ODSLCRuntime.adhocSign(
+            atPath: executable, bundleId: (executable as NSString).lastPathComponent, entitlements: Data())
+        let adhoc = error ?? (isSigned ? nil : "ad hoc signing failed")
         return GuestSignOutcome(error: adhoc, signMilliseconds: Self.ms(start.duration(to: clock.now)),
                                 signatureValid: adhoc == nil, verifyMilliseconds: 0)
         #else

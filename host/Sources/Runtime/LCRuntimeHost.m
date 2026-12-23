@@ -28,17 +28,14 @@ extern NSBundle *lcMainBundle;
     return checkCodeSignature(executablePath.fileSystemRepresentation);
 }
 
-#if TARGET_OS_SIMULATOR
-+ (BOOL)adhocSignAtPath:(NSString *)executablePath {
++ (BOOL)adhocSignAtPath:(NSString *)executablePath bundleId:(NSString *)bundleId entitlements:(NSData *)entitlements {
     // ZSign is loaded on demand, as LCUtils does.
     if (!dlopen("@executable_path/Frameworks/ZSign.dylib", RTLD_GLOBAL)) {
-        NSLog(@"[preview] ZSign: %s", dlerror());
+        NSLog(@"[adhoc] ZSign: %s", dlerror());
         return NO;
     }
-    return [NSClassFromString(@"ZSigner") adhocSignMachOAtPath:executablePath bundleId:executablePath.lastPathComponent
-                                               entitlementData:[NSData data]];
+    return [NSClassFromString(@"ZSigner") adhocSignMachOAtPath:executablePath bundleId:bundleId entitlementData:entitlements];
 }
-#endif
 
 @end
 

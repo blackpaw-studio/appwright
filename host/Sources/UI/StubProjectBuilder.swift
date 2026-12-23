@@ -33,7 +33,7 @@ final class StubProjectBuilder: ProjectBuilding {
         launchCrash = nil
         await flushPendingEdits?()
         let sources = project.fileOrder.map { name in (name, (try? store.read(file: name, in: project.id)) ?? "") }
-        let diagnostics = sources.flatMap { Self.cannedDiagnostics(file: $0.0, text: $0.1) }
+        let diagnostics = infoPlistDiagnostics(project) + sources.flatMap { Self.cannedDiagnostics(file: $0.0, text: $0.1) }
         let failed = diagnostics.contains { $0.severity == .error }
         let base: UInt64 = 142 << 20
 
@@ -77,6 +77,13 @@ final class StubProjectBuilder: ProjectBuilding {
 
     private func persist(_ report: BuildReport, for project: Project) {
         try? store.saveLastBuild(LastBuild(succeeded: report.succeeded, finishedAt: Date(), summary: report.summary), for: project.id)
+    }
+
+    /// The real check of the project's Info.plist, as `BuildService` does before compiling.
+    private func infoPlistDiagnostics(_ project: Project) -> [Diagnostic] {
+        do {
+            return try ProjectRootFile.readInfoPlist(in: store.directory(project.id))?.plist.warnings.map { $0.diagnostic(for: .user) } ?? []
+        } catch { return [error.diagnostic(for: .user)] }
     }
 
     static func cannedDiagnostics(file: String, text: String) -> [Diagnostic] {

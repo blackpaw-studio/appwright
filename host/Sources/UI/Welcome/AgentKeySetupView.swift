@@ -183,31 +183,34 @@ extension View {
 }
 
 #if DEBUG
-/// Scrolls the frontmost sheet's main scroll view to its end once it has laid out. A Form ignores
+/// Scrolls the frontmost sheet's main scroll view to its end (or down `pages` screens) once it has laid out. A Form ignores
 /// `defaultScrollAnchor`, and the iOS SDK screen is reused unchanged, so this works from outside the content.
-private struct DemoScrollToEnd: UIViewRepresentable {
+struct DemoScrollToEnd: UIViewRepresentable {
     private static let settle: TimeInterval = 1
+    var pages: Int?
 
     func makeUIView(context: Context) -> UIView {
         let view = UIView()
         view.isUserInteractionEnabled = false
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.settle) { [weak view] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.settle) { [weak view, pages] in
             guard let window = view?.window else { return }
             // A lazy list grows as it scrolls: repeat until the end stops moving.
-            for _ in 0..<4 { Self.scrollToEnd(in: window) }
+            for _ in 0..<4 { Self.scroll(window, pages: pages) }
         }
         return view
     }
 
     func updateUIView(_ uiView: UIView, context: Context) {}
 
-    private static func scrollToEnd(in window: UIWindow) {
+    private static func scroll(_ window: UIWindow, pages: Int?) {
         var top = window.rootViewController
         while let presented = top?.presentedViewController { top = presented }
         guard let root = top?.view, let scroll = largestScrollView(in: root) else { return }
         scroll.layoutIfNeeded()
         let end = scroll.contentSize.height - scroll.bounds.height + scroll.adjustedContentInset.bottom
-        scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: max(end, -scroll.adjustedContentInset.top)), animated: false)
+        let page = scroll.bounds.height - scroll.adjustedContentInset.top - scroll.adjustedContentInset.bottom
+        let target = pages.map { min(CGFloat($0) * page - scroll.adjustedContentInset.top, end) } ?? end
+        scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: max(target, -scroll.adjustedContentInset.top)), animated: false)
         scroll.layoutIfNeeded()
     }
 

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Add to Home Screen sheet screenshots via the -ui-demo scene add-to-home: light, dark and AX5 (the real accessibility
-# text size, set through simctl). Writes work/dist/screens/hs-sheet-{light,dark,ax5}.png, plus -end variants scrolled to the bottom.
+# text size, set through simctl). Writes work/dist/screens/hs-sheet-{light,dark,ax5}.png, plus -end variants scrolled to the bottom, and
+# -image variants for an app with an image icon.
 #
-# usage: sim-home-shortcuts-screens.sh   (expects the Debug app installed on work/sim-udid)
+# usage: sim-home-shortcuts-screens.sh [image]   (expects the Debug app installed on work/sim-udid; `image`: only those)
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 UDID=$(cat "$ROOT/work/sim-udid")
@@ -28,6 +29,10 @@ shot() {  # shot <name> <appearance> <content size> [extra launch args]
   xcrun simctl io "$UDID" screenshot "$SHOTS/hs-sheet-$1.png" >/dev/null 2>&1
   echo "hs-sheet-$1.png"
 }
+shot image-light light large -image-icon
+shot image-dark dark large -image-icon
+shot image-ax5 light "$AX5" -image-icon
+[ "${1:-}" != image ] || exit 0
 shot light light large
 shot dark dark large
 shot ax5 light "$AX5"

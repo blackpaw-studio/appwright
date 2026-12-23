@@ -21,7 +21,6 @@ struct ImportAssetPlanner {
 
     let tree: ImportTree
     let limits: ImportMapper.Limits
-    let sourceNames: [String]
 
     /// Limits and contents are checked in path order, files under `Resources/` or `Assets/` first so they claim the
     /// quota before loose files; then files that keep their folders are named first, so a kept path always wins over
@@ -40,25 +39,29 @@ struct ImportAssetPlanner {
             total += candidate.size
             admitted.append(candidate)
         }
+        var accepted = AcceptedAssets()
+        /// Names at the top of `Assets/`, folders included.
+        var topLevel = UniqueNames(maxLength: AssetName.maxLength)
+        func accept(_ name: String, from candidate: Candidate) {
+            accepted.insert(name)
+            topLevel.insert(name.split(separator: "/").first.map(String.init) ?? name)
+            outcome.files.append(.init(name: name, path: candidate.path))
+        }
         var flattened: [Candidate] = []
         for candidate in admitted {
-            guard candidate.keepsFolders, let kept = validated(candidate.desired, accepted: outcome.files.map(\.name)) else {
+            guard candidate.keepsFolders, let kept = accepted.validated(candidate.desired) else {
                 flattened.append(candidate)
                 continue
             }
-            outcome.files.append(.init(name: kept, path: candidate.path))
+            accept(kept, from: candidate)
         }
         for candidate in flattened {
-            let accepted = outcome.files.map(\.name)
-            let topLevel = Set(accepted.map { ImportNames.collisionKey($0.split(separator: "/").first.map(String.init) ?? $0) })
             let original = ImportNames.lastComponent(candidate.desired)
-            guard let sanitized = ImportNames.assetName(original),
-                  let name = validated(ImportNames.unique([sanitized], taken: topLevel, maxLength: AssetName.maxLength),
-                                       accepted: accepted) else {
+            guard let sanitized = ImportNames.assetName(original), let name = accepted.validated(topLevel.free([sanitized])) else {
                 outcome.skips.append(.init(path: candidate.path, reason: .invalidName))
                 continue
             }
-            outcome.files.append(.init(name: name, path: candidate.path))
+            accept(name, from: candidate)
             if !candidate.keepsFolders { outcome.outsideResources += 1 }
             if candidate.keepsFolders || name != original { outcome.renames.append(.init(from: candidate.path, to: name)) }
         }
@@ -75,11 +78,34 @@ struct ImportAssetPlanner {
         }
         return nil
     }
+}
 
-    private func validated(_ path: String, accepted: [String]) -> String? {
-        guard case .success(let valid) = AssetPath.validate(path, existingFiles: accepted, existingFolders: [],
-                                                            swiftFiles: sourceNames, executableName: nil),
+/// The asset paths accepted so far, indexed so that `AssetPath.validate` is only shown the ones a new path can meet: it goes
+/// through all it is given, for every path.
+struct AcceptedAssets {
+    /// One accepted file that is at, or below, each path. Lowercased is enough to tell paths apart: an accepted path is ASCII.
+    private var fileByPath: [String: String] = [:]
+
+    mutating func insert(_ path: String) {
+        for prefix in Self.prefixes(of: path) where fileByPath[prefix] == nil { fileByPath[prefix] = path }
+    }
+
+    /// `path` as it can be stored, or nil when it isn't an asset path or is taken.
+    func validated(_ path: String) -> String? {
+        // No source can clash: its name ends in `.swift`, which no asset's does.
+        guard case .success(let valid) = AssetPath.validate(path, existingFiles: neighbours(of: path), existingFolders: [],
+                                                            swiftFiles: [], executableName: nil),
               !valid.isOverwrite else { return nil }
         return valid.name
+    }
+
+    /// The accepted files that decide about `path`: at most one for it and one for each folder it is in.
+    func neighbours(of path: String) -> [String] { Self.prefixes(of: path).compactMap { fileByPath[$0] } }
+
+    /// `a`, `a/b` and `a/b/c.png`. A path of more parts than any asset has is refused whatever is accepted.
+    private static func prefixes(of path: String) -> [String] {
+        let parts = path.lowercased().split(separator: "/")
+        guard parts.count <= AssetPath.maxDepth else { return [] }
+        return parts.indices.map { parts[...$0].joined(separator: "/") }
     }
 }

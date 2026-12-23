@@ -5,6 +5,13 @@ import AgentKit
 @testable import EditRunKit
 
 @MainActor @Suite struct PreviewDriverTests {
+    /// The pane then asks for a file that can have one, not for a `#Preview` in the project's Info.plist.
+    @Test(arguments: ["Info.plist", "App.entitlements", nil] as [String?])
+    func onlySwiftFilesCanHavePreviews(path: String?) {
+        #expect(PreviewFile.inEditor(path: path, source: "#Preview { Text(\"\") }") == nil)
+        #expect(PreviewFile.inEditor(path: "Views/A.swift", source: "")?.path == "Views/A.swift")
+    }
+
     // MARK: Typing delay
 
     @Test func nothingBuildsUntilOneAndAHalfSecondsAfterAnEdit() async throws {

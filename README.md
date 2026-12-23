@@ -79,7 +79,7 @@ Skip this if you only want the editor. See [AI agent](#ai-agent).
 - **Projects** holds your SwiftUI projects. Tap **+** for a new one, or the sparkle button to start one with the agent.
 - **Build & Run** compiles the project and opens the app full screen. A floating control lets you go back to the editor, stop or rebuild. A crash ends only the app you built, never the editor.
 - **Apps** shows what you've built. You can add one to your Home Screen, change its icon, or export it as an IPA.
-- The project's menu (⋯) has Checkpoints, Notes, Add to Home Screen, Export IPA, Share Source, Project Settings and Build Status. Project Settings holds Packages (Swift packages from GitHub), Build Settings, Network Access and Notifications.
+- The project's menu (⋯) has Checkpoints, Notes, Add to Home Screen, Export IPA, Share Source, Project Settings and Build Status. Project Settings holds Packages (Swift packages from GitHub), Build Settings, Info, Network Access and Notifications.
 
 ### Build settings
 
@@ -92,6 +92,18 @@ Each project has its own Build Settings (project menu → Project Settings → B
 | Strict concurrency | Minimal, Targeted or Complete. Swift 6 always uses Complete. |
 | Optimization | Debug or Release. |
 | Custom flags | Names you can test with `#if`, like `SHOW_DEBUG_MENU`. |
+
+### App version, permissions and icon
+
+A project can keep its own `Info.plist` and `AppIcon.png` next to its Swift files. Neither is needed.
+
+- **Info** (project menu → Project Settings → Info) sets the version, the permission messages and the orientations. It writes `Info.plist`, which you can also edit as XML. The file holds only the keys you add or change.
+- Appwright keeps its own values for the bundle ID, executable name, package type, supported platforms, minimum iOS (from Build Settings), build number and icon entries. A build warns about each of those your file sets.
+- An exported app gets the whole file. While it runs inside Appwright, your app can read the keys from `Bundle.main`, but iOS takes permission prompts, background modes and URL schemes from Appwright.
+- A project can declare external accessory protocols (`UISupportedExternalAccessoryProtocols`) in `Info.plist`.
+- **Icon:** touch and hold the app on **Apps**, choose **Edit Icon**, then **Choose Image**. A picture that isn't square is cropped to its centre, and transparency becomes white. **Remove** goes back to the symbol and colour.
+
+Share Source zips carry both files. Importing an Xcode project from GitHub or a zip brings the app target's `Info.plist` and app icon, and the import report lists what was left out.
 
 ## AI agent
 

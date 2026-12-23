@@ -10,7 +10,9 @@ import UIKit
 /// Script: build a project through Build & Run and launch it once (so the installed copy has been through the
 /// runtime's load path), then export it twice through the same packaging code the sheet uses. Writes
 /// `Documents/export-e2e/<name>.ipa` (the second export), `export-e2e.json` and finally `DONE`. The script unpacks the
-/// `.ipa` and checks the Mach-O type, the plist and the icon files; this side only records what it can see.
+/// `.ipa` and checks the Mach-O type, the plist and the icon files; this side only records what it can see. A last export
+/// with an `App.entitlements` in the project goes to `export-e2e/entitled/`, and one with an `AppIcon.png` to `image-icon/`.
+/// This project keeps no `Info.plist`; `RootFilesE2EScenario` has one with all three files.
 @MainActor
 final class ExportE2EScenario: ScriptedScenario {
     static let flag = "-export-e2e"
@@ -39,6 +41,14 @@ final class ExportE2EScenario: ScriptedScenario {
         var launchedBuildAfterRebuild: Int?
         var appRunningAfterRebuild: Bool?
         var freshnessWithoutStamp: String?
+        // Entitlements: the same build exported again with an App.entitlements in the project.
+        var freshnessWithEntitlements: String?
+        var entitledIPAName: String?
+        /// What the sheet would say for a file that isn't a property list.
+        var malformedEntitlementsError: String?
+        // Image icon: a bad AppIcon.png only warns in the build log; a good one replaces the drawn icons in an export.
+        var badIconWarning: String?
+        var imageIconIPAName: String?
     }
 
     let openProjectID: UUID? = nil
@@ -88,8 +98,10 @@ final class ExportE2EScenario: ScriptedScenario {
             let project = try store.create(name: Self.projectName)
             result.bundleID = project.bundleID
 
+            try store.writeRootFile(.appIcon, Data("not an image".utf8), in: project.id)
             await build.build(projectID: project.id)
             guard build.lastOutcome?.guest != nil else { throw E2EError("the build produced no guest package") }
+            result.badIconWarning = build.log.split(separator: "\n").first { $0.contains("warning: AppIcon.png") }.map(String.init)
             build.launcher.back()
             await waitUntil { build.launcher.isCoverOnScreen == false }
             try? await Task.sleep(for: UIDemo.settle)
@@ -117,6 +129,9 @@ final class ExportE2EScenario: ScriptedScenario {
                 result.ipaName = last.lastPathComponent
                 try FileManager.default.copyItem(at: last, to: output.appendingPathComponent(last.lastPathComponent))
             }
+            try store.deleteRootFile(.appIcon, in: project.id)
+            try await exportWithEntitlements(project: project, into: &result)
+            try await exportWithImageIcon(project: project, into: &result)
         } catch {
             result.error = "\(error)"
         }
@@ -147,9 +162,60 @@ final class ExportE2EScenario: ScriptedScenario {
         result.launchedBuildAfterRebuild = build.launcher.lastReport?.record.build
         result.appRunningAfterRebuild = build.launcher.runningProjectID != nil
 
+        // Entitlements are read at export, so adding them doesn't make the build stale.
+        try store.writeRootFile(.entitlements, Data("<plist><dict/></plist>".utf8), in: project.id)
+        result.freshnessWithEntitlements = await freshness()
+        try store.deleteRootFile(.entitlements, in: project.id)
+
         let sidecar = documents.appendingPathComponent("Pristine/\(project.bundleID).json")
         try FileManager.default.removeItem(at: sidecar)
         result.freshnessWithoutStamp = await freshness()
+    }
+
+    /// `get-task-allow` and the number must be left out; the script checks what the signature holds.
+    private static let entitlements: [String: Any] = [
+        "com.apple.security.application-groups": ["group.studio.blackpaw.probe"],
+        "com.apple.developer.game-center": true, "get-task-allow": true, "studio.blackpaw.number": 0,
+    ]
+
+    private func exportWithEntitlements(project: Project, into result: inout Result) async throws {
+        func export() async throws -> URL {
+            try await ExportModel.export(project: project, store: store, installRoot: documents, serializer: serializer)
+        }
+        let source = try PropertyListSerialization.data(fromPropertyList: Self.entitlements, format: .xml, options: 0)
+        try store.writeRootFile(.entitlements, source, in: project.id)
+        let ipa = try await export()
+        guard try store.readRootFile(.entitlements, in: project.id) == source else { throw E2EError("the export changed App.entitlements") }
+        let folder = output.appendingPathComponent("entitled")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: ipa, to: folder.appendingPathComponent(ipa.lastPathComponent))
+        result.entitledIPAName = ipa.lastPathComponent
+
+        try store.writeRootFile(.entitlements, Data("<plist><dict>".utf8), in: project.id)
+        do { _ = try await export() } catch { result.malformedEntitlementsError = error.localizedDescription }
+        try store.deleteRootFile(.entitlements, in: project.id)
+    }
+
+    private func exportWithImageIcon(project: Project, into result: inout Result) async throws {
+        try store.writeRootFile(.appIcon, try Self.iconPicture(), in: project.id)
+        let ipa = try await ExportModel.export(project: project, store: store, installRoot: documents, serializer: serializer)
+        let folder = output.appendingPathComponent("image-icon")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: ipa, to: folder.appendingPathComponent(ipa.lastPathComponent))
+        result.imageIconIPAName = ipa.lastPathComponent
+        try store.deleteRootFile(.appIcon, in: project.id)
+    }
+
+    /// Half pure green, half transparent, through the same normalizing the Edit Icon sheet does: the script checks the colours.
+    static func iconPicture() throws -> Data {
+        let size = CGSize(width: 1_200, height: 1_200)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let picture = UIGraphicsImageRenderer(size: size, format: format).pngData { context in
+            UIColor(red: 0, green: 1, blue: 0, alpha: 1).setFill()
+            context.fill(CGRect(x: 0, y: 0, width: size.width / 2, height: size.height))
+        }
+        return try AppIconImage.normalize(picture).png
     }
 
     private static let machODylib: UInt32 = 6

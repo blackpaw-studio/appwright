@@ -7,6 +7,7 @@ import UIKit
 /// so nothing here promises an install. The export file stays on disk until the next export or project delete.
 struct ExportToStoreSheet: View {
     let app: BuiltApp
+    let icons: ProjectIconLoader
     /// The store that installed Appwright, when known: it names the title, buttons and hints.
     var store: SigningStore?
     /// Whether a guest's full-screen cover is up, which makes this sheet disappear without being dismissed.
@@ -21,8 +22,10 @@ struct ExportToStoreSheet: View {
     @State private var presenter = OpenInMenuPresenter()
     @State private var anchor = UIView()
 
-    init(app: BuiltApp, model: ExportModel, store: SigningStore?, isCovered: @escaping () -> Bool = { false }) {
+    init(app: BuiltApp, icons: ProjectIconLoader, model: ExportModel, store: SigningStore?,
+         isCovered: @escaping () -> Bool = { false }) {
         self.app = app
+        self.icons = icons
         self.store = store
         self.isCovered = isCovered
         _model = State(initialValue: model)
@@ -74,7 +77,7 @@ struct ExportToStoreSheet: View {
 
     private var preview: some View {
         VStack(spacing: 10) {
-            AppIconView(icon: app.icon, size: 112)
+            ProjectIconView(icons: icons, projectID: app.id, icon: app.icon, size: 112)
                 .shadow(color: .black.opacity(0.15), radius: 8, y: 3)
             Text(verbatim: app.name)
                 .font(.title3.weight(.semibold))

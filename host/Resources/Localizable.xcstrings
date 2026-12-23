@@ -272,6 +272,17 @@
         }
       }
     },
+    "%lld of %lld" : {
+      "comment" : "How many screen orientations are on",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld"
+          }
+        }
+      }
+    },
     "%lld warnings" : {
       "localizations" : {
         "en" : {
@@ -330,6 +341,9 @@
     "Add Package" : {
 
     },
+    "Add Permission Message" : {
+
+    },
     "Add a #Preview to %@ to see it here." : {
 
     },
@@ -366,6 +380,9 @@
     "Agent, working" : {
 
     },
+    "All" : {
+      "comment" : "All screen orientations"
+    },
     "Another app took its place." : {
 
     },
@@ -377,6 +394,12 @@
     },
     "App" : {
       "comment" : "Noun: an app the user built (Shortcuts parameter)"
+    },
+    "App Group" : {
+      "comment" : "Field for one App Group identifier; App Group is Apple's name"
+    },
+    "App Groups" : {
+
     },
     "App launched" : {
 
@@ -522,6 +545,12 @@
         }
       }
     },
+    "Can't Use This Image" : {
+
+    },
+    "Can't be read" : {
+      "comment" : "The state of a project's Info.plist"
+    },
     "Can't do that" : {
 
     },
@@ -547,6 +576,12 @@
 
     },
     "Checkpoints" : {
+
+    },
+    "Choose" : {
+      "comment" : "Picker value when no permission is chosen yet"
+    },
+    "Choose Image" : {
 
     },
     "Choose another default first." : {
@@ -690,6 +725,9 @@
     "Create" : {
 
     },
+    "Create %@" : {
+      "comment" : "Button: create this missing file"
+    },
     "Create a SwiftUI app, edit it here, and run it on this iPhone. Or describe one and let the agent build it." : {
 
     },
@@ -733,6 +771,9 @@
 
     },
     "Delete Folder" : {
+
+    },
+    "Delete Message" : {
 
     },
     "Delete Project" : {
@@ -827,6 +868,15 @@
     "Edit Icon" : {
 
     },
+    "Edit Message" : {
+
+    },
+    "Edit as text" : {
+      "comment" : "Section header over buttons that open the files in the code editor"
+    },
+    "Edits the message" : {
+
+    },
     "Empty" : {
 
     },
@@ -876,6 +926,9 @@
     "Footprint" : {
       "comment" : "Stat tile title: memory footprint"
     },
+    "For everything else in Info.plist. Appwright sets the bundle ID, build number, minimum iOS and icon itself." : {
+
+    },
     "Format" : {
       "comment" : "Noun: which API format a custom server speaks"
     },
@@ -888,8 +941,14 @@
     "Free storage needed" : {
 
     },
+    "From %@" : {
+      "comment" : "The imported file that a project file was made from"
+    },
     "Frontend" : {
       "comment" : "Short build phase name: the compiler front end"
+    },
+    "Game Center" : {
+
     },
     "Get a Key" : {
 
@@ -978,6 +1037,12 @@
     "Indigo" : {
 
     },
+    "Info" : {
+      "comment" : "Title of the screen for a project's Info.plist: its app information"
+    },
+    "Info & Entitlements" : {
+      "comment" : "Title of the screen for a project's Info.plist and entitlements"
+    },
     "Input price" : {
 
     },
@@ -994,6 +1059,9 @@
 
     },
     "It came from Apple and stays on this iPhone." : {
+
+    },
+    "It couldn't be loaded. If it's stored in iCloud, check your connection and try again." : {
 
     },
     "It crashed." : {
@@ -1038,6 +1106,9 @@
     "Lab" : {
 
     },
+    "Landscape" : {
+      "comment" : "Both landscape screen orientations"
+    },
     "Last" : {
       "comment" : "Stat tile title: how long the last build took"
     },
@@ -1059,6 +1130,15 @@
     "Leave it empty if the file has no password. It's saved with the certificate in this device's Keychain." : {
 
     },
+    "Left Out of %@" : {
+      "comment" : "Section header: keys an import did not copy into this file"
+    },
+    "Lets your exported apps share data. The app that signs yours usually keeps App Groups, and may add your team ID to their names." : {
+
+    },
+    "Line %@" : {
+      "comment" : "Where a file has a problem; the value is a line number"
+    },
     "Link" : {
       "comment" : "Short build phase name (noun): the linker step, not a URL"
     },
@@ -1074,6 +1154,9 @@
     "Load Models" : {
 
     },
+    "Loading" : {
+      "comment" : "Spoken value of the icon preview while the chosen image loads"
+    },
     "Loading…" : {
 
     },
@@ -1085,6 +1168,9 @@
     },
     "Make default" : {
 
+    },
+    "Message" : {
+      "comment" : "The text iOS shows when an app asks for a permission"
     },
     "Minimum iOS" : {
 
@@ -1147,6 +1233,9 @@
 
     },
     "New Folder" : {
+
+    },
+    "New Message" : {
 
     },
     "New Project" : {
@@ -1272,6 +1361,9 @@
     "Open ${app}" : {
 
     },
+    "Open %@" : {
+      "comment" : "Button: open this file in the editor"
+    },
     "Open App" : {
 
     },
@@ -1282,6 +1374,9 @@
 
     },
     "Open a file with a #Preview to see it here." : {
+
+    },
+    "Open in Editor" : {
 
     },
     "Open the agreement" : {
@@ -1304,6 +1399,9 @@
     },
     "Orange" : {
 
+    },
+    "Orientations" : {
+      "comment" : "Section header: screen orientations, such as portrait and landscape"
     },
     "Output" : {
       "comment" : "Noun: what the crashed app printed"
@@ -1348,6 +1446,12 @@
 
     },
     "Paused While the Agent Works" : {
+
+    },
+    "Permission" : {
+      "comment" : "An iOS permission an app asks for, such as Camera"
+    },
+    "Permission messages" : {
 
     },
     "Picks another preview in this file" : {
@@ -1455,6 +1559,9 @@
     "Remove all scheduled notifications?" : {
 
     },
+    "Remove image" : {
+
+    },
     "Rename" : {
 
     },
@@ -1518,6 +1625,9 @@
     "Runtime" : {
       "comment" : "Noun: the app runtime that launches built apps"
     },
+    "Same as iPhone" : {
+
+    },
     "Save" : {
 
     },
@@ -1543,6 +1653,9 @@
 
     },
     "Saving…" : {
+
+    },
+    "Say what your app uses it for, like “Scan receipts to add them to your list.”" : {
 
     },
     "Screenshot for agent" : {
@@ -1761,6 +1874,12 @@
     "The agent is working. Checkpoints are locked until it finishes." : {
 
     },
+    "The agent is working. Info and entitlements unlock when it finishes." : {
+
+    },
+    "The agent is working. Info unlocks when it finishes." : {
+
+    },
     "The agent is working. Notes are locked until it finishes." : {
 
     },
@@ -1783,6 +1902,9 @@
 
     },
     "The app stopped without a recorded reason." : {
+
+    },
+    "The app that signs yours may leave Game Center out. Apps running inside Appwright always have Appwright's entitlements." : {
 
     },
     "The assistant writes these tests and runs them to check the app's logic. They aren't part of the app you run or share." : {
@@ -1816,6 +1938,9 @@
     "The build was cancelled before it started." : {
 
     },
+    "The color and symbol below are used if you remove the image." : {
+
+    },
     "The compiler is busy (a Lab run is in progress)." : {
 
     },
@@ -1823,6 +1948,9 @@
 
     },
     "The iOS SDK this app builds with isn't installed. Get it in Settings, then try again." : {
+
+    },
+    "The image isn't square, so only its center is used." : {
 
     },
     "The import took too long. %@" : {
@@ -1858,7 +1986,16 @@
     "The server didn't list its models. Type the model's ID." : {
 
     },
+    "The version people see. Appwright numbers the builds." : {
+
+    },
+    "The ways your app can turn once it's exported." : {
+
+    },
     "There was no screen to show the file picker on." : {
+
+    },
+    "These settings come back once %@ can be read. Appwright won't change it until then." : {
 
     },
     "This app is being deleted." : {
@@ -1875,6 +2012,38 @@
     },
     "This file can't be read." : {
 
+    },
+    "This image is only %lld pixels across, so the icon may look blurry. %@ pixels or more works best." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This image is only %#@pixels@ across, so the icon may look blurry. %2$@ pixels or more works best."
+          },
+          "substitutions" : {
+            "pixels" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg pixel"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg pixels"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "This project uses the iOS %@ SDK" : {
 
@@ -1901,6 +2070,9 @@
 
     },
     "Try again" : {
+
+    },
+    "Turn this off to choose the orientations yourself." : {
 
     },
     "Until an SDK is installed, you can browse and edit projects, but not build or run them." : {
@@ -1961,10 +2133,16 @@
     "What has downloaded so far will be deleted." : {
 
     },
+    "What iOS shows when your exported app asks for a permission. Yours replace the text Appwright adds for most of them." : {
+
+    },
     "What's New" : {
 
     },
     "What's New in Appwright" : {
+
+    },
+    "Why your app asks" : {
 
     },
     "Write SwiftUI apps and run them right here." : {
@@ -2028,6 +2206,12 @@
 
     },
     "iOS SDKs" : {
+
+    },
+    "iPad" : {
+
+    },
+    "iPhone" : {
 
     },
     "last build" : {

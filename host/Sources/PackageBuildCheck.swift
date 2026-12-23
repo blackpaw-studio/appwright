@@ -92,7 +92,7 @@ enum PackageBuildCheck {
         }
         let paths = BuildPaths.live()
         let service = BuildService(paths: paths)
-        let store = ProjectStore(root: paths.projectsRoot)
+        let store = ProjectStore(root: paths.projectsRoot, rootFiles: ProjectRootFile.agentRootFiles())
         let caches = paths.caches.resolvingSymlinksInPath()
         try? fm.removeItem(at: caches.appendingPathComponent("PackageBuilds-\(BuildPaths.target.rawValue)"))
         var rows: [Row] = []
