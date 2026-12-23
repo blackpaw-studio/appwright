@@ -24,6 +24,8 @@ protocol ScriptedScenario {
     var initialTab: RootTab? { get }
     /// Present the Edit icon sheet for the first installed app (screenshot scene only).
     var editsFirstAppIcon: Bool { get }
+    /// An image the Edit icon sheet opens with, as if it had just been chosen (screenshot scenes only).
+    var editIconPick: Data? { get }
     /// Present the Add to Home Screen sheet for the first installed app (screenshot scene only).
     var opensAddToHomeScreen: Bool { get }
     /// Present the export sheet for the first installed app, frozen in this phase (screenshot scenes only).
@@ -52,8 +54,11 @@ protocol ScriptedScenario {
     /// Open the project's Build Settings sheet on launch, with this text typed in the flag field (screenshot scenes only).
     var opensBuildSettings: Bool { get }
     var buildSettingsFlagDraft: String { get }
+    /// Open the project's Info sheet, or the Project Settings sheet, on launch (screenshot scenes only).
+    var opensInfo: Bool { get }
+    var opensProjectSettings: Bool { get }
     var opensCheckpoints: Bool { get }
-    /// The project tool sheets (Notes, Checkpoints) show as they do while an agent request runs (screenshot scenes only).
+    /// The project tool sheets (Notes, Checkpoints, Info) show as they do while an agent request runs (screenshot scenes only).
     var locksProjectTools: Bool { get }
     /// Open the project's Packages sheet in this state on launch (screenshot scenes only).
     var packagesDemo: PackagesDemo? { get }
@@ -94,6 +99,7 @@ extension ScriptedScenario {
     var agentChat: AgentChatDemo? { nil }
     var initialTab: RootTab? { nil }
     var editsFirstAppIcon: Bool { false }
+    var editIconPick: Data? { nil }
     var opensAddToHomeScreen: Bool { false }
     var exportDemo: ExportDemo? { nil }
     var exportStore: SigningStore? { nil }
@@ -108,6 +114,8 @@ extension ScriptedScenario {
     var opensNetworkAccess: Bool { false }
     var opensNotes: Bool { false }
     var opensBuildSettings: Bool { false }
+    var opensInfo: Bool { false }
+    var opensProjectSettings: Bool { false }
     var buildSettingsFlagDraft: String { "" }
     var opensCheckpoints: Bool { false }
     var opensTemplatePicker: Bool { false }
@@ -140,6 +148,8 @@ struct EditorEnvironment {
     let agent: AgentAssembly
     /// One agent chat per project; lives as long as the environment, not any view.
     let agentChats: AgentChatRegistry
+    /// Projects' image icons, decoded once and shared by every screen that shows one.
+    let projectIcons: ProjectIconLoader
     /// Where deep links and notification taps ask for a project's agent sheet.
     let router: AgentDeepLinkRouter
     /// Where `appwright://run/<id>` links and the Open App intent ask for an installed app to be launched.
@@ -183,6 +193,7 @@ struct EditorEnvironment {
         self.router = router ?? AgentDeepLinkRouter()
         self.runLinks = runLinks ?? RunLinkRouter()
         self.developerTools = developerTools ?? .live()
+        projectIcons = ProjectIconLoader(directory: store.directory)
         self.store = store; self.builder = builder; self.session = session; self.documents = documents
         self.installRoot = installRoot ?? documents
         self.scenario = scenario; self.agentSettings = agentSettings; self.agent = agent
@@ -245,7 +256,7 @@ struct ProjectListView: View {
             if !rows.isEmpty {
                 Section {
                     ForEach(rows) { row in
-                        Button { onOpen(row.id) } label: { ProjectRow(result: row, installedIcon: installedIcons[row.id]) }
+                        Button { onOpen(row.id) } label: { ProjectRow(result: row, installedIcon: installedIcons[row.id], icons: env.projectIcons) }
                             .foregroundStyle(.primary)
                             .swipeActions(edge: .trailing) {
                                 Button("Delete", systemImage: "trash") { projectToDelete = row }.tint(.red)
@@ -467,6 +478,7 @@ struct ProjectListView: View {
         installedIcons = Dictionary(uniqueKeysWithValues: listing.projects
             .filter { installed.contains($0.bundleID) }
             .map { ($0.id, $0.icon) })
+        env.projectIcons.refresh(installedIcons.keys)
         skippedCount = listing.skipped.count
     }
 
@@ -487,6 +499,7 @@ private struct ProjectRow: View {
     let result: ProjectResult
     /// The built app's icon; nil until the project has an installed app.
     let installedIcon: AppIcon?
+    let icons: ProjectIconLoader
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .body) private var tileSize: CGFloat = 42
 
@@ -515,7 +528,7 @@ private struct ProjectRow: View {
     @ViewBuilder private var icon: some View {
         let side = min(tileSize, 56)
         if let installedIcon {
-            AppIconView(icon: installedIcon, size: side)
+            ProjectIconView(icons: icons, projectID: result.id, icon: installedIcon, size: side)
         } else {
             RoundedRectangle(cornerRadius: side * 0.2237, style: .continuous)
                 .fill(LinearGradient(colors: [.orange, .red], startPoint: .topLeading, endPoint: .bottomTrailing))

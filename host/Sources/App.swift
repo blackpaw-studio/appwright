@@ -88,7 +88,8 @@ struct OnDeviceSwiftApp: App {
         #if DEBUG
         if UIDemo.Scene.fromLaunchArguments(args) != nil { return UIDemo.projectStore() }
         #endif
-        return ProjectStore(root: BuildPaths.live().projectsRoot, defaultSDKVersion: AppCatalog.defaultSDKVersion)
+        return ProjectStore(root: BuildPaths.live().projectsRoot, defaultSDKVersion: AppCatalog.defaultSDKVersion,
+                            rootFiles: ProjectRootFile.agentRootFiles())
     }
 
     /// Guest notifications' center (P-12): Appwright's own, except in the notify e2e, which grants authorization

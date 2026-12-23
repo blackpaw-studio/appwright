@@ -84,8 +84,9 @@ public final class ProjectImportModel {
                     PickedCopy.discard(url)
                 }
                 let root = work.appendingPathComponent("zip")
-                try ProjectZipExtractor.extract(zip: url, to: root, limits: limits)
-                return (root, ImportContext(fallbackName: url.deletingPathExtension().lastPathComponent, defaultSDKVersion: defaultSDKVersion))
+                var context = ImportContext(fallbackName: url.deletingPathExtension().lastPathComponent, defaultSDKVersion: defaultSDKVersion)
+                context.unusablePaths = try ProjectZipExtractor.extract(zip: url, to: root, limits: limits)
+                return (root, context)
             }
         }
     }
@@ -115,12 +116,15 @@ public final class ProjectImportModel {
     public func replace() {
         guard case .needsChoice(let existing, _) = phase, let staged, work == nil else { return }
         guard !isAgentBusy(existing.id) else { return refuseReplace(of: existing) }
-        commit(staged, replacing: existing) { importer, staged in try importer.commitReplace(staged, into: existing.id).project }
+        commit(staged, replacing: existing) { importer, staged in
+            let result = try importer.commitReplace(staged, into: existing.id)
+            return (result.project, result.report)
+        }
     }
 
     public func importAsCopy() {
         guard case .needsChoice = phase, let staged, work == nil else { return }
-        commit(staged) { importer, staged in try importer.commitCopy(staged) }
+        commit(staged) { importer, staged in (try importer.commitCopy(staged), staged.report) }
     }
 
     /// Stops the import in flight, or drops the one waiting for a choice. Nothing is left behind either way.
@@ -188,7 +192,7 @@ public final class ProjectImportModel {
                     guard case .created(let project) = try importer.commitNew(staged) else {
                         throw ImportError.writeFailed(String(localized: "another project took the bundle ID", bundle: .module))
                     }
-                    return project
+                    return (project, staged.report)
                 }
             } catch {
                 self?.work = nil
@@ -200,7 +204,7 @@ public final class ProjectImportModel {
     /// Resolves packages, then runs `write` off the main actor. A Replace checks the target's agent again just before
     /// writing, since a request may have started while packages resolved.
     private func commit(_ staged: StagedImport, replacing existing: Project? = nil,
-                        _ write: @escaping @Sendable (ProjectImporter, StagedImport) throws -> Project) {
+                        _ write: @escaping @Sendable (ProjectImporter, StagedImport) throws -> (Project, ImportReport)) {
         phase = .committing
         self.staged = staged
         let importer = importer, resolvePackages = resolvePackages
@@ -214,10 +218,10 @@ public final class ProjectImportModel {
                     self.refuseReplace(of: existing)
                     return
                 }
-                let project = try await Self.run { try write(importer, resolved) }
+                let (project, report) = try await Self.run { try write(importer, resolved) }
                 self?.staged = nil
                 self?.work = nil
-                self?.phase = .finished(project, report: resolved.report.isClean ? nil : resolved.report)
+                self?.phase = .finished(project, report: report.isClean ? nil : report)
             } catch {
                 self?.work = nil
                 self?.fail(error)

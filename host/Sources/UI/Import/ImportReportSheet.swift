@@ -27,6 +27,13 @@ struct ImportReportSheet: View {
                     LabeledContent("Swift Files", value: "\(report.sourceCount)")
                     LabeledContent("Assets", value: "\(report.assetCount)")
                     LabeledContent("Packages", value: "\(report.packageCount)")
+                    ForEach(report.carried, id: \.file) { carried in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: carried.file.rawValue)
+                            Text("From \(carried.source)", comment: "The imported file that a project file was made from").font(.footnote).foregroundStyle(.secondary)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
                 }
                 if !report.warnings.isEmpty {
                     Section("Warnings") {
@@ -38,6 +45,9 @@ struct ImportReportSheet: View {
                             }
                         }
                     }
+                }
+                ForEach(ProjectRootFile.allCases, id: \.self) { file in
+                    droppedKeys(of: file)
                 }
                 if !report.renames.isEmpty {
                     Section("Renamed") {
@@ -55,11 +65,12 @@ struct ImportReportSheet: View {
                         ForEach(report.skippedKinds, id: \.label) { kind in
                             LabeledContent(kind.label, value: "\(kind.count)") // l10n: ImportReport
                         }
-                        ForEach(report.skips, id: \.path) { skip in
+                        // By position: files whose names were cut can share a label.
+                        ForEach(report.skips.indices, id: \.self) { index in
+                            let skip = report.skips[index]
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(verbatim: skip.path)
-                                Text(skip.reason.text.prefix(1).uppercased() + skip.reason.text.dropFirst()) // l10n: ImportReport
-                                    .font(.footnote).foregroundStyle(.secondary)
+                                reason(skip.reason.text)
                             }
                             .accessibilityElement(children: .combine)
                         }
@@ -70,6 +81,7 @@ struct ImportReportSheet: View {
                     }
                 }
             }
+            .importDemoScroll()
             .navigationTitle(Text(verbatim: finished.project.name))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -84,8 +96,46 @@ struct ImportReportSheet: View {
         .sensoryFeedback(.success, trigger: didCopy)
     }
 
+    @ViewBuilder private func droppedKeys(of file: ProjectRootFile) -> some View {
+        let keys = report.droppedKeys.filter { $0.file == file }
+        if !keys.isEmpty {
+            Section(String(localized: "Left Out of \(file.rawValue)", comment: "Section header: keys an import did not copy into this file")) {
+                // Offsets: two dropped paths can read the same.
+                ForEach(Array(keys.enumerated()), id: \.offset) { _, dropped in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: dropped.key)
+                        reason(dropped.reason.text)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
+    }
+
+    /// A reason, capitalized to stand on its own line.
+    private func reason(_ text: String) -> some View {
+        Text(text.prefix(1).uppercased() + text.dropFirst()) // l10n: ImportReport
+            .font(.footnote).foregroundStyle(.secondary)
+    }
+
     private func copy() {
         UIPasteboard.general.string = report.plainText
         didCopy = true
+    }
+}
+
+private extension View {
+    /// Screenshots (DEBUG, `-import-report-page N`) open the report N screens down.
+    @ViewBuilder func importDemoScroll() -> some View {
+        #if DEBUG
+        let page = UserDefaults.standard.integer(forKey: "import-report-page")
+        if page > 0 {
+            background(DemoScrollToEnd(pages: page).frame(width: 0, height: 0))
+        } else {
+            self
+        }
+        #else
+        self
+        #endif
     }
 }

@@ -2,6 +2,28 @@ import Testing
 import Foundation
 @testable import EditRunKit
 
+/// Records every way its contents are read.
+private final class CountingDictionary: NSDictionary, @unchecked Sendable {
+    private var contents: [String: String] = [:]
+    private(set) var lookups = 0
+    private(set) var enumerations = 0
+
+    convenience init(_ contents: [String: String]) {
+        self.init()
+        self.contents = contents
+    }
+
+    override var count: Int { contents.count }
+    override func object(forKey key: Any) -> Any? {
+        lookups += 1
+        return (key as? String).flatMap { contents[$0] }
+    }
+    override func keyEnumerator() -> NSEnumerator {
+        enumerations += 1
+        return NSArray(array: Array(contents.keys)).objectEnumerator()
+    }
+}
+
 /// Uninstall deletes user data, so every rule has its own test. The only things it may ever remove are
 /// `Applications/<id>.app` and `Data/Application/<uuid>` folders named by that bundle's own LCAppInfo.
 @Suite struct GuestInstallerUninstallTests {
@@ -15,6 +37,26 @@ import Foundation
         docs = sandbox.appendingPathComponent("Documents")
         try fm.createDirectory(at: docs, withIntermediateDirectories: true)
         installer = GuestInstaller(root: docs)
+    }
+
+    // MARK: Names in LCAppInfo
+
+    /// A binary plist can list one container a million times, and copying it each time is its size squared.
+    @Test func aContainerListedManyTimesIsLookedAtOnce() {
+        let uuid = UUID().uuidString
+        let listed = CountingDictionary(["folderName": uuid])
+        let info: [String: Any] = ["LCContainers": NSArray(array: Array(repeating: listed, count: 1_000))]
+        #expect(GuestInstaller.containerNames(in: info) == [uuid])
+        #expect(listed.lookups == 1)
+        #expect(listed.enumerations == 0)
+    }
+
+    /// Listing one long name over and over would copy and hash it that often.
+    @Test func aNameThatBreaksTheTextRuleIsNotOne() throws {
+        let long = try SpyString(String(repeating: "k", count: UntrustedText.maxLength + 1))
+        let info: [String: Any] = ["LCDataUUID": long.string, "LCContainers": NSArray(object: NSDictionary(object: long.string, forKey: "folderName" as NSString))]
+        #expect(GuestInstaller.containerNames(in: info).isEmpty)
+        #expect(long.touched.isEmpty)
     }
 
     // MARK: Helpers

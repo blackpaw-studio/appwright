@@ -79,7 +79,8 @@ extension EditorEnvironment {
         #endif
         let model = ProjectBuildModel.live(launcher: launcher, trace: buildTrace)
         let store = ProjectStore(root: model.projectsRoot, didChangeProjects: AppShortcutsRefresh.update,
-                                defaultSDKVersion: AppCatalog.defaultSDKVersion)
+                                defaultSDKVersion: AppCatalog.defaultSDKVersion,
+                                rootFiles: ProjectRootFile.agentRootFiles())
         let agentSettings = AgentSettings.live()
         let agent = AgentAssembly.live(model: model, documents: documents,
                                   background: .live(router: router))
@@ -151,6 +152,14 @@ extension EditorEnvironment {
         if let exportE2E = ExportE2EScenario.fromLaunchArguments(arguments, store: store, documents: documents, model: model) {
             return EditorEnvironment(router: router, runLinks: runLinks, store: store, builder: model, session: session, documents: documents,
                                      scenario: exportE2E, agentSettings: agentSettings, agent: agent)
+        }
+        if let rootFilesE2E = RootFilesE2EScenario.fromLaunchArguments(arguments, store: store, documents: documents, model: model) {
+            return EditorEnvironment(router: router, runLinks: runLinks, store: store, builder: model, session: session, documents: documents,
+                                     scenario: rootFilesE2E, agentSettings: agentSettings, agent: agent)
+        }
+        if let probeE2E = EntitlementsProbeE2EScenario.fromLaunchArguments(arguments, store: store, documents: documents, model: model) {
+            return EditorEnvironment(router: router, runLinks: runLinks, store: store, builder: model, session: session, documents: documents,
+                                     scenario: probeE2E, agentSettings: agentSettings, agent: agent)
         }
         if let homeE2E = HomeE2EScenario.fromLaunchArguments(arguments, store: store, documents: documents, model: model) {
             return EditorEnvironment(router: router, runLinks: runLinks, store: store, builder: model, session: session, documents: documents,

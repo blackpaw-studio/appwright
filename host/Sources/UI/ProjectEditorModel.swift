@@ -39,6 +39,8 @@ final class ProjectEditorModel: AgentEditorHooks {
     private(set) var assets: [ProjectAsset] = []
     /// The asset folders, empty ones included, as of the last `refreshAssets()`.
     private(set) var assetFolders: [String] = []
+    /// The project's own plists (`Info.plist`, `App.entitlements`) that exist. They open as plain text beside the Swift files.
+    private(set) var textRootFiles: [ProjectRootFile] = []
     /// Files the user showed the agent in chat; never bundled into the app.
     private(set) var attachments: [AttachmentRef] = []
     var errorMessage: String?
@@ -90,6 +92,7 @@ final class ProjectEditorModel: AgentEditorHooks {
         assets = store.assetStore(for: project.id).list()
         assetFolders = store.assetStore(for: project.id).folders()
         attachments = store.attachmentStore(for: project.id).list()
+        refreshRootFiles()
     }
 
     var attachmentDirectory: URL { store.attachmentStore(for: project.id).directory }
@@ -174,12 +177,66 @@ final class ProjectEditorModel: AgentEditorHooks {
     /// Something a build reads has changed. Also for the sheets that write it themselves (Build Settings, Packages).
     func sourceChanged() { sourceRevision += 1 }
 
+    // MARK: Root files
+
+    private func refreshRootFiles() {
+        textRootFiles = store.rootFiles(in: project.id).filter(\.isText)
+    }
+
+    private func rootFile(_ name: String) -> ProjectRootFile? { textRootFiles.first { $0.rawValue == name } }
+
+    /// Whether the file's bytes are text the editor can show, and so save again without loss.
+    func isEditorText(_ file: ProjectRootFile) -> Bool { (try? rootText(file)) != nil }
+
+    private func rootText(_ file: ProjectRootFile) throws -> String {
+        let data = try store.readRootFile(file, in: project.id) ?? Data()
+        guard let text = String(data: data, encoding: .utf8) else { throw ProjectRootFileError.unreadable(file) }
+        return text
+    }
+
+    /// One of the project's plists as the settings screen edits it, as saved.
+    func document<Document: ProjectRootDocument>() throws -> Document { try store.readDocument(Document.self, in: project.id) }
+
+    /// Applies a settings edit on top of what was typed in the editor, whose text then follows the file. Refused while that
+    /// text can't be saved: the edit would replace it.
+    func editDocument<Document: ProjectRootDocument>(_ change: (Document) throws -> Document) throws -> Document {
+        let name = Document.file.rawValue
+        flush()
+        guard !dirty.contains(name) else { throw ProjectRootFileError.writeFailed(Document.file) }
+        let edited = try store.editDocument(Document.self, in: project.id, change)
+        refreshRootFiles()
+        let text = rootFile(name).flatMap { try? rootText($0) }
+        guard texts[name] != nil, texts[name] != text else { return edited }
+        texts[name] = text
+        highlights[name] = nil
+        if text == nil, selectedFile == name { selectFirstFile() }
+        return edited
+    }
+
+    /// Opens one of the project's plists, starting an empty one when there is none, at `diagnostic`'s place if it has one.
+    func openRootFile(_ file: ProjectRootFile, at diagnostic: Diagnostic? = nil) {
+        perform {
+            try store.createPlistIfMissing(file, in: project.id)
+            refreshRootFiles()
+            if let diagnostic { open(diagnostic) } else { select(file.rawValue) }
+        }
+    }
+
     // MARK: Files
 
+    private func isOpenable(_ file: String) -> Bool { project.fileOrder.contains(file) || rootFile(file) != nil }
+
     func select(_ file: String) {
-        guard project.fileOrder.contains(file) else { return }
+        guard isOpenable(file) else { return }
         if texts[file] == nil { texts[file] = load(file) }
+        // A root file that can't be shown has no text here: an empty editor would save over it.
+        guard texts[file] != nil else { return }
         selectedFile = file
+    }
+
+    private func selectFirstFile() {
+        selectedFile = nil
+        if let first = project.fileOrder.first { select(first) }
     }
 
     func textChanged(_ text: String, in file: String) {
@@ -214,15 +271,17 @@ final class ProjectEditorModel: AgentEditorHooks {
 
     func deleteFile(_ file: String) {
         perform {
-            project = try store.deleteFile(project.id, name: file)
+            if let root = rootFile(file) {
+                try store.deleteRootFile(root, in: project.id)
+                refreshRootFiles()
+            } else {
+                project = try store.deleteFile(project.id, name: file)
+            }
             texts[file] = nil
             dirty.remove(file)
             highlights[file] = nil
             sourceChanged()
-            if selectedFile == file {
-                selectedFile = nil
-                if let first = project.fileOrder.first { select(first) }
-            }
+            if selectedFile == file { selectFirstFile() }
         }
     }
 
@@ -253,7 +312,11 @@ final class ProjectEditorModel: AgentEditorHooks {
         for file in dirty.sorted() {
             guard let text = texts[file] else { continue }
             do {
-                try store.write(file: file, contents: text, in: project.id)
+                if let root = ProjectRootFile(rawValue: file) {
+                    try store.writeRootFile(root, Data(text.utf8), in: project.id)
+                } else {
+                    try store.write(file: file, contents: text, in: project.id)
+                }
                 dirty.remove(file)
             } catch {
                 errorMessage = String(localized: "Couldn't save \(file): \(error.localizedDescription)")
@@ -273,12 +336,13 @@ final class ProjectEditorModel: AgentEditorHooks {
             if !dirty.isEmpty { scheduleAutosave() }
             return
         }
+        refreshRootFiles()
         sourceChanged()
         texts = texts.filter { dirty.contains($0.key) }
         highlights = [:]
         jump = nil
         if !dirty.isEmpty { scheduleAutosave() }
-        let keep = selectedFile.flatMap { project.fileOrder.contains($0) ? $0 : nil }
+        let keep = selectedFile.flatMap { isOpenable($0) ? $0 : nil }
         selectedFile = nil
         if let target = keep ?? project.fileOrder.first(where: { $0 == "ContentView.swift" }) ?? project.fileOrder.first {
             select(target)
@@ -319,8 +383,9 @@ final class ProjectEditorModel: AgentEditorHooks {
 
     /// Opens the diagnostic's file, scrolls to its line, selects and highlights the position.
     func open(_ diagnostic: Diagnostic) {
-        guard let file = diagnostic.file, project.fileOrder.contains(file) else { return }
+        guard let file = diagnostic.file, isOpenable(file) else { return }
         select(file)
+        guard selectedFile == file else { return }
         let range = SourcePosition.utf16Range(text: texts[file] ?? "", line: diagnostic.line, column: diagnostic.column)
         let highlight = EditorHighlight(id: Self.highlightID(diagnostic), range: range, severity: diagnostic.severity)
         var fileHighlights = highlights[file] ?? []
@@ -341,12 +406,15 @@ final class ProjectEditorModel: AgentEditorHooks {
 
     // MARK: Helpers
 
-    private func load(_ file: String) -> String {
+    /// Nil only for a root file that can't be shown as text.
+    private func load(_ file: String) -> String? {
+        let root = rootFile(file)
         do {
+            if let root { return try rootText(root) }
             return try store.read(file: file, in: project.id)
         } catch {
             errorMessage = String(localized: "Couldn't open \(file): \(error.localizedDescription)")
-            return ""
+            return root == nil ? "" : nil
         }
     }
 

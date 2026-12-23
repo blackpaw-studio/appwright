@@ -26,7 +26,7 @@ final class AgentTestAdapter: TestBuilding, TestLaunching {
             return .built(outcome)
         case .compileFailed, .linkFailed, .packageFailed, .dependencyFailed:
             let errors = outcome.diagnostics.filter { $0.severity == .error }
-            return errors.isEmpty ? .unavailable(outcome.modelMessage ?? "The tests build failed.") : .failed(outcome.diagnostics)
+            return errors.isEmpty ? .unavailable(outcome.modelMessage ?? "The tests build failed.") : .failed(outcome.diagnosticsForModel)
         case .needsRestart, .busy, .setupFailed, .sdkMissing:
             return .unavailable(outcome.modelMessage ?? outcome.status.rawValue)
         }

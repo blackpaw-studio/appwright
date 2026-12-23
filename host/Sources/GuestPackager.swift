@@ -50,7 +50,7 @@ struct GuestSpec: Sendable {
     }
 }
 
-/// Builds the guest `.app` (executable + minimal Info.plist + the project's assets), in-process.
+/// Builds the guest `.app` (executable + minimal Info.plist with the project's keys + the project's assets), in-process.
 struct GuestPackager: Sendable {
     static let bundleIdPrefix = "studio.blackpaw.guest"
 
@@ -59,13 +59,16 @@ struct GuestPackager: Sendable {
         return mode == .fixed ? base : "\(base).b\(buildNumber)"
     }
 
-    func package(executable: URL, spec: GuestSpec, assets: [(path: String, url: URL)] = [],
+    /// `projectInfoPlist` is the project's own `Info.plist`, merged over the generated one.
+    func package(executable: URL, spec: GuestSpec, projectInfoPlist: ProjectInfoPlist? = nil, assets: [(path: String, url: URL)] = [],
                  resourceBundles: [ResourceBundleSpec] = [], frameworks: [URL] = [], into directory: URL) throws -> GuestPackage {
         let clock = ContinuousClock()
         let start = clock.now
         let app = directory.appendingPathComponent("\(spec.name).app")
         let packaged = try GuestBundleAssembler.assemble(executable: executable, executableName: spec.name,
-                                                         infoPlist: Self.infoPlist(spec: spec), assets: assets,
+                                                         infoPlist: InfoPlistMerge.merge(generated: Self.infoPlist(spec: spec),
+                                                                                         project: projectInfoPlist),
+                                                         assets: assets,
                                                          resourceBundles: resourceBundles, frameworks: frameworks, into: app)
         let elapsed = start.duration(to: clock.now)
         return GuestPackage(

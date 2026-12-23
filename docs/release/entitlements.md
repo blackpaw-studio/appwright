@@ -30,7 +30,7 @@ It is a candidate for removal. Dropping it would also mean changing `host/projec
 
 ## Usage strings
 
-Apps you build run inside Appwright and its LiveProcess extension, so iOS shows its privacy prompts using these strings from the host's `Info.plist`. A guest's own plist cannot add keys. Each one is shown only when a guest app actually asks for that permission.
+Apps you build run inside Appwright and its LiveProcess extension, so iOS shows its privacy prompts using these strings from the host's `Info.plist`. A project's own `Info.plist` doesn't change these prompts: its usage strings replace the host's in an exported app only. Each one is shown only when a guest app actually asks for that permission.
 
 | Key | Text | App | LiveProcess |
 | --- | --- | --- | --- |

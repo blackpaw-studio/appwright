@@ -11,6 +11,8 @@ import UIKit
 /// that line); rewrite `ContentView.swift` with the fix, build; then write `data.json` (a stub downloader serves
 /// `tiny.png` from `fixture.invalid`, never the network), rewrite `ContentView.swift` to load both from the bundle and
 /// build; rewrite `data.json` alone and build again, which must skip the compile and only repackage; end the turn.
+/// The last build also gets an `Info.plist` naming the app, which the packaged `.app` must carry; a second chat rewrites
+/// it and Undo must put it back.
 /// The simulator's stub guest runs no code, so the check is on the packaged `.app` and `agent.json`, not on output.
 /// The run must end `.succeeded`, with exactly one launch (the final build's), counted from the launcher's record sink.
 /// The run starts through the normal "New with Agent" path (`agentDemo`), so the editor with the chat sheet is what gets captured.
@@ -69,6 +71,9 @@ final class AgentE2EScenario: ScriptedScenario {
         let notesOnDisk: String?
         let sawNotesRow: Bool
         let newChatSawNotes: Bool
+        /// `CFBundleDisplayName` in the last packaged `.app`, and whether Undo put a rewritten `Info.plist` back.
+        let guestDisplayName: String?
+        let plistUndone: Bool
     }
 
     /// How often the banner state is sampled, and how long it may outlive the check (its Done hold plus slack).
@@ -310,7 +315,7 @@ final class AgentE2EScenario: ScriptedScenario {
         }
         // The live-write evidence reads the pre-request snapshot, which the new chat's own first snapshot would replace.
         let live = liveProgress()
-        write(found, live: live, newChatSawNotes: await newChatSawNotes())
+        write(found, live: live, newChat: await newChatChecks())
         model.launcher.back()
         try? await Task.sleep(for: UIDemo.settle)
         await mark("shot-final")
@@ -321,23 +326,39 @@ final class AgentE2EScenario: ScriptedScenario {
         latestAgentRecord(runsRoot: runsRoot, prompt: Self.prompt, since: startedAt)
     }
 
-    /// A brand-new chat on the finished project, backed by a recording stub: whether its first user message has the notes.
-    private func newChatSawNotes() async -> Bool {
-        guard let projectID = session?.projectID else { return false }
-        let probe = ScriptedBackend((0..<3).map { _ in
-            .turn(AgentTurn(content: [.text("ok")], stopReason: .endTurn, usage: TokenUsage(), servedModel: DemoModelID.opus))
-        })
+    /// A brand-new chat on the finished project, backed by a recording stub: whether its first user message has the
+    /// notes, and whether Undo takes back the `Info.plist` its request rewrote.
+    private func newChatChecks() async -> (sawNotes: Bool, plistUndone: Bool) {
+        guard let projectID = session?.projectID else { return (false, false) }
+        let reply = ScriptedBackend.Step.turn(AgentTurn(content: [.text("ok")], stopReason: .endTurn, usage: TokenUsage(),
+                                                        servedModel: DemoModelID.opus))
+        let probe = ScriptedBackend([Script.rewritePlist, reply, reply, reply])
         let fresh = AgentChat(store: store, projectID: projectID, builder: NoBuilder(), isKnownSymbol: { _ in true }, backend: { _ in probe })
         try? fresh.load()
         try? fresh.newChat(model: DemoModelID.opus)
+        let before = try? store.readRootFile(.infoPlist, in: projectID)
         _ = try? await fresh.send("hello from a new chat", model: DemoModelID.opus)
+        let rewritten = try? store.readRootFile(.infoPlist, in: projectID)
+        let undid = (try? fresh.undo()) == true
+        let restored = try? store.readRootFile(.infoPlist, in: projectID)
         let first = probe.requests.first?.messages.first { $0.role == .user }?.content.compactMap { block -> String? in
             if case .text(let text) = block { text } else { nil }
         }.joined(separator: "\n")
-        return first?.contains("Project notes:\n" + Script.notesText) == true
+        return (first?.contains("Project notes:\n" + Script.notesText) == true,
+                undid && rewritten == Data(Script.plist(Script.rewrittenName).utf8) && before == Data(Script.plist(Script.plistName).utf8)
+                    && restored == before)
     }
 
-    private func write(_ found: (record: AgentRunRecord, folder: URL)?, live: AgentE2ELiveProgress, newChatSawNotes: Bool) {
+    /// The display name in the `.app` the last build packaged, which is what a Run installs.
+    private func guestDisplayName() -> String? {
+        guard let app = model.lastOutcome?.guest?.appPath,
+              let data = try? Data(contentsOf: URL(fileURLWithPath: app).appendingPathComponent("Info.plist")),
+              let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] else { return nil }
+        return plist["CFBundleDisplayName"] as? String
+    }
+
+    private func write(_ found: (record: AgentRunRecord, folder: URL)?, live: AgentE2ELiveProgress,
+                       newChat: (sawNotes: Bool, plistUndone: Bool)) {
         let record = found?.record
         let packaged = packagedAssets()
         let evidence = AgentE2EAssetEvidence(
@@ -366,7 +387,10 @@ final class AgentE2EScenario: ScriptedScenario {
         let sawNotesRow = (session?.chat.thread?.requests.first?.log ?? []).contains { $0.kind == .updatedNotes }
         if notesOnDisk != Script.notesText { verdict.reasons.append("update_notes left \(notesOnDisk ?? "no notes") on disk"); verdict.pass = false }
         if !sawNotesRow { verdict.reasons.append("no updatedNotes feed row in the log"); verdict.pass = false }
-        if !newChatSawNotes { verdict.reasons.append("a new chat's first message did not carry the notes"); verdict.pass = false }
+        if !newChat.sawNotes { verdict.reasons.append("a new chat's first message did not carry the notes"); verdict.pass = false }
+        let shownName = guestDisplayName()
+        if shownName != Script.plistName { verdict.reasons.append("the packaged app is named \(shownName ?? "nil"), not by its Info.plist"); verdict.pass = false }
+        if !newChat.plistUndone { verdict.reasons.append("Undo did not put the rewritten Info.plist back"); verdict.pass = false }
         let editResult = toolResult(Script.editCallID)
         if editResult?.hasPrefix("Wrote ContentView.swift") != true {
             verdict.reasons.append("edit_file returned \(editResult ?? "nothing"), expected it to write ContentView.swift"); verdict.pass = false
@@ -396,7 +420,8 @@ final class AgentE2EScenario: ScriptedScenario {
                             addedToApp: record?.addedToApp ?? [], imageBlocksInFirstRequest: imageBlocksInFirstRequest(),
                             screenshot: screenshotEvidence(record), packages: packageResult, resources: resourcesResult,
                             renamedProjectName: savedName, sawRenamedRow: sawRenamedRow, grepResult: grepResult,
-                            notesOnDisk: notesOnDisk, sawNotesRow: sawNotesRow, newChatSawNotes: newChatSawNotes)
+                            notesOnDisk: notesOnDisk, sawNotesRow: sawNotesRow, newChatSawNotes: newChat.sawNotes,
+                            guestDisplayName: shownName, plistUndone: newChat.plistUndone)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         if let data = try? encoder.encode(result) { try? data.write(to: output.appendingPathComponent("agent-e2e.json")) }
@@ -774,6 +799,24 @@ private enum Script {
 
     """
 
+    static let plistName = "E2E Plist Name"
+    static let rewrittenName = "E2E Rewritten"
+    static func plist(_ displayName: String) -> String {
+        """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <plist version="1.0">
+        <dict>
+            <key>CFBundleDisplayName</key>
+            <string>\(displayName)</string>
+        </dict>
+        </plist>
+
+        """
+    }
+    static var rewritePlist: ScriptedBackend.Step {
+        turn([write("w11", "Info.plist", plist(rewrittenName))], usage: TokenUsage())
+    }
+
     static let editCallID = "e3"
     static let screenshotCallID = "s1"
     static let grepCallID = "gr1"
@@ -822,7 +865,7 @@ private enum Script {
         // A package with resources: the build compiles it and lays out its resource bundle.
         turn([call("k2", "add_package", JSONValue.object(["url": .string(greetKitURL), "version": .string("from: 1.0.0")]).serialized())],
              usage: TokenUsage(input: 3_930, output: 60, cacheRead: 2_400)),
-        turn([write("w9", greetProbeName, greetProbe),
+        turn([write("w9", greetProbeName, greetProbe), write("w10", "Info.plist", plist(plistName)),
               editFile("e9", "ContentView.swift", old: "ResourceProbe()", new: "ResourceProbe()\n                GreetProbe()"),
               build("b8")],
              usage: TokenUsage(input: 3_935, output: 160, cacheRead: 2_400)),

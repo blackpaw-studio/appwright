@@ -136,7 +136,7 @@ final class PreviewE2EWorkspace {
 
     init() throws {
         let paths = BuildPaths.live()
-        store = ProjectStore(root: paths.projectsRoot)
+        store = ProjectStore(root: paths.projectsRoot, rootFiles: ProjectRootFile.agentRootFiles())
         service = BuildService(paths: paths)
         for stale in store.list().projects where stale.name == PreviewE2E.projectName { try store.delete(stale.id) }
         projectID = try store.create(name: PreviewE2E.projectName).id

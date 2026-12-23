@@ -9,6 +9,7 @@ struct AddToHomeScreenSheet: View {
     static let shortcutsURL = URL(string: "shortcuts://")!
 
     let app: BuiltApp
+    let icons: ProjectIconLoader
     /// Screenshot scenes only: scroll to the end so the lower steps and Copy Link are in frame.
     var scrollsToEnd = false
     @Environment(\.dismiss) private var dismiss
@@ -48,7 +49,7 @@ struct AddToHomeScreenSheet: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.fontWeight(.semibold) }
             }
-            .task { renderIcon() }
+            .task { await renderIcon() }
             .onDisappear { if let iconFile { AppIconRenderer.discard(iconFile) } }
         }
     }
@@ -57,7 +58,7 @@ struct AddToHomeScreenSheet: View {
 
     private var preview: some View {
         VStack(spacing: 10) {
-            AppIconView(icon: app.icon, size: 112)
+            ProjectIconView(icons: icons, projectID: app.id, icon: app.icon, size: 112)
                 .shadow(color: .black.opacity(0.15), radius: 8, y: 3)
             Text(verbatim: app.name)
                 .font(.title3.weight(.semibold))
@@ -165,10 +166,13 @@ struct AddToHomeScreenSheet: View {
 
     // MARK: Actions
 
-    private func renderIcon() {
+    private func renderIcon() async {
         guard iconFile == nil else { return }
         do {
-            iconFile = try AppIconRenderer.writePNG(for: app.icon, appName: app.name)
+            let file = try await AppIconRenderer.writePNG(for: app.icon, projectDirectory: icons.directory(app.id), appName: app.name)
+            // Closed while the file was being written: `onDisappear` has already run.
+            guard !Task.isCancelled else { return AppIconRenderer.discard(file) }
+            iconFile = file
         } catch {
             iconError = String(localized: "Couldn't create the icon image.")
         }

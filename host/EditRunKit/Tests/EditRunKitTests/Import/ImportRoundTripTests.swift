@@ -45,6 +45,9 @@ import AgentKit
         try assets.write(name: "fr.lproj/Localizable.strings", data: Data("\"a\" = \"b\";".utf8))
         try Data(#"{"version":1,"requirements":[],"pins":[]}"#.utf8).write(to: store.directory(id).appendingPathComponent("Packages.resolved"))
         try ProjectNotes(projectDir: store.directory(id)).write("Keep the forecast card compact.")
+        try store.writeRootFile(.entitlements, Data("<plist version=\"1.0\"><dict/></plist>\n".utf8), in: id)
+        try store.writeRootFile(.infoPlist, Data("<plist version=\"1.0\"><dict><key>UIRequiresFullScreen</key><true/></dict></plist>\n".utf8), in: id)
+        try store.writeRootFile(.appIcon, TreeFixture.pngData + Data([1, 2, 3]), in: id)
         try Data("chat".utf8).write(to: store.directory(id).appendingPathComponent("agent/thread.json"))
         let original = try store.load(id)
 

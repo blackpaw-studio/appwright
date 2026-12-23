@@ -1,24 +1,24 @@
 {
-  "sourceLanguage": "en",
-  "strings": {
-    "Open ${app} in ${applicationName}": {
-      "localizations": {
-        "en": {
-          "stringSet": {
-            "state": "translated",
-            "values": [
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Open ${app} in ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
               "Open ${app} in ${applicationName}"
             ]
           }
         },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在 ${applicationName} 中打开 ${app}"
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 ${applicationName} 中打开 ${app}"
           }
         }
       }
     }
   },
-  "version": "1.0"
+  "version" : "1.0"
 }

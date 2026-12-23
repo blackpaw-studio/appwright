@@ -19,7 +19,8 @@ extension ImportMapper {
         var testCandidates: [(rest: String, path: String)] = []
         // A zip's wrapper folder is the project itself: its name ("Contests", "Foo.playground") never excludes it.
         let wrapper = singleTopFolder(tree)
-        for file in tree.files {
+        let rootFiles = ImportRootFilePlanner(tree: tree, normalizeIcon: context.normalizeIcon).plan()
+        for file in tree.files where !rootFiles.handled.contains(file.path) {
             let components = file.path.split(separator: "/").map(String.init)
             let inside = wrapper == nil ? components[...] : components.dropFirst()
             // An Appwright-style flat `Tests/` folder at the project root; SwiftPM test targets stay excluded below.
@@ -47,11 +48,15 @@ extension ImportMapper {
         report.warnings += try entryPointWarnings(sources, tree: tree)
         let tests = testFiles(testCandidates, sources: sources, tree: tree, skipsXCTest: true, report: &report)
 
-        let assets = ImportAssetPlanner(tree: tree, limits: context.limits, sourceNames: sources.map(\.name)).plan(candidates)
+        let assets = ImportAssetPlanner(tree: tree, limits: context.limits).plan(candidates)
         report.renames += assets.renames
         report.skips += assets.skips
         if assets.outsideResources > 0 { report.warnings.append(.assetsOutsideResources(assets.outsideResources)) }
         report.skippedByKind = skipped.counts
+        report.carried = rootFiles.carried
+        report.droppedKeys = rootFiles.droppedKeys
+        report.skips += rootFiles.skips
+        report.warnings += rootFiles.warnings
         let packages = ImportPackagePlanner.plan(tree)
         report.warnings += packages.warnings
         report.sourceCount = sources.count
@@ -62,12 +67,12 @@ extension ImportMapper {
         let plan = ImportPlan(shape: .bestEffort, name: name, displayName: name, bundleID: nil, icon: nil, template: .blank,
                               build: BuildSettings.default.withSDKVersion(context.defaultSDKVersion), allowedDomains: [], origin: context.origin, sources: sources,
                               assets: assets.files, assetOrder: assets.files.map(\.name), packagesResolved: nil, notes: nil,
-                              packages: packages.requests, tests: tests)
+                              packages: packages.requests, tests: tests, rootFiles: rootFiles.files)
         return ImportMapping(plan: plan, report: report)
     }
 
     /// Hidden files and anything under an excluded or hidden folder.
-    private static func isExcluded(_ components: [String]) -> Bool {
+    static func isExcluded(_ components: [String]) -> Bool {
         components.contains { $0.hasPrefix(".") } || components.dropLast().contains { folder in
             let lower = folder.lowercased()
             // Test targets: `Tests`, `tests` or a name ending in `Tests`; case matters, so `Contests/` is not one.
@@ -84,7 +89,7 @@ extension ImportMapper {
         return repoDocPrefixes.contains { lower.hasPrefix($0) }
     }
 
-    private static func isOpaque(_ folder: String) -> Bool {
+    static func isOpaque(_ folder: String) -> Bool {
         let lower = folder.lowercased()
         return opaqueFolderSuffixes.contains { lower.hasSuffix($0) }
     }
@@ -107,15 +112,15 @@ extension ImportMapper {
     /// then a number. Every changed name is reported.
     private static func flattenedSources(_ files: [ImportTree.File], report: inout ImportReport) -> [ImportPlan.File] {
         var accepted: [ImportPlan.File] = []
-        var taken = Set<String>()
+        var unique = UniqueNames()
         for file in files {
             let components = file.path.split(separator: "/").map(String.init)
             let original = components[components.count - 1]
             let base = ImportNames.sourceName(original)
             var candidates = [base]
             if components.count > 1 { candidates.append(ImportNames.prefix(components[components.count - 2]) + "_" + base) }
-            let name = ImportNames.unique(candidates, taken: taken)
-            taken.insert(ImportNames.collisionKey(name))
+            let name = unique.free(candidates)
+            unique.insert(name)
             accepted.append(.init(name: name, path: file.path))
             if name != original { report.renames.append(.init(from: file.path, to: name)) }
         }
@@ -137,14 +142,38 @@ extension ImportMapper {
     }
 }
 
-/// Finds an `@main` attribute at the start of a line, outside a `//` comment.
+/// Finds an `@main` attribute at the start of a line, outside a `//` comment. Reads scalars, once each: a line can be as long as
+/// the file, and searching a `String` normalizes it.
 enum EntryPointScanner {
     static func hasMainAttribute(_ source: String) -> Bool {
-        source.split(whereSeparator: \.isNewline).contains { raw in
-            let line = raw.drop { $0 == " " || $0 == "\t" }
-            guard line.hasPrefix("@main") else { return false }
-            guard let next = line.dropFirst(5).first else { return true }
-            return !(next.isLetter || next.isNumber || next == "_")
+        let attribute = Array("@main".unicodeScalars)
+        /// How much of the attribute this line has so far; nil once it can't be one.
+        var matched: Int? = 0
+        for scalar in source.unicodeScalars {
+            if matched == attribute.count {
+                if endsAttribute(scalar) { return true }
+                matched = nil
+            }
+            if isNewline(scalar) {
+                matched = 0
+            } else if let count = matched {
+                if scalar == attribute[count] { matched = count + 1 } else if count > 0 || (scalar != " " && scalar != "\t") { matched = nil }
+            }
         }
+        return matched == attribute.count
+    }
+
+    /// What `Character.isNewline` says, without making one for every scalar of the file.
+    private static func isNewline(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.value {
+        case 0x0A...0x0D, 0x85, 0x2028, 0x2029: true
+        default: false
+        }
+    }
+
+    /// A mark would make the `n` another letter.
+    private static func endsAttribute(_ scalar: Unicode.Scalar) -> Bool {
+        let next = Character(scalar)
+        return !(next.isLetter || next.isNumber || scalar == "_" || scalar.properties.isGraphemeExtend)
     }
 }

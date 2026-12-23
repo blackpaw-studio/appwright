@@ -217,6 +217,20 @@ import CryptoKit
         #expect(try installer.pristine(bundleId: bundleId).stamp == stamp)
     }
 
+    @Test func theStampKeepsTheProjectsInfoPlist() throws {
+        let installer = GuestInstaller(root: docs)
+        let carrying = SnapshotStamp(inputsDigest: "abc123", buildNumber: 7, builtAt: stamp.builtAt, projectInfoPlist: Data("<plist/>".utf8))
+        try installer.install(app: try builtApp(), bundleId: bundleId, stamp: carrying)
+        #expect(try installer.pristine(bundleId: bundleId).stamp == carrying)
+    }
+
+    @Test func aSidecarFromBeforeProjectInfoPlistsStillDecodes() throws {
+        let old = Data(#"{"inputsDigest":"abc123","buildNumber":7,"builtAt":0}"#.utf8)
+        let decoded = try JSONDecoder().decode(SnapshotStamp.self, from: old)
+        #expect(decoded.inputsDigest == "abc123")
+        #expect(decoded.projectInfoPlist == nil)
+    }
+
     @Test func aSnapshotInstalledWithoutAStampHasNone() throws {
         let installer = GuestInstaller(root: docs)
         try installer.install(app: try builtApp(), bundleId: bundleId)

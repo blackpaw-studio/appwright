@@ -119,6 +119,17 @@ struct UIDemo: ScriptedScenario {
         case buildSettingsSwift6 = "build-settings-swift6"
         /// Build Settings for a project on iOS 27.3, which isn't installed (a fake second SDK; see SettingsDemoScenario.sdkSetup).
         case buildSettingsSDK = "build-settings-sdk"
+        /// The editor with the Info sheet open: filled, for a project without the files, with files that don't parse, and
+        /// locked. `-show-entitlements` adds the entitlements section.
+        case infoEntitlements = "info-entitlements"
+        case infoEntitlementsEmpty = "info-entitlements-empty"
+        case infoEntitlementsError = "info-entitlements-error"
+        case infoEntitlementsLocked = "info-entitlements-locked"
+        /// The Project Settings sheet, whose Info row pushes the same screen, with a readable and a broken Info.plist.
+        case projectSettings = "project-settings"
+        case projectSettingsError = "project-settings-error"
+        /// The editor after a build that Info.plist failed: the issue is listed but not opened yet.
+        case infoPlistIssue = "info-plist-issue"
         /// The editor with the Checkpoints sheet open: agent, saved and before-restore checkpoints; and locked.
         case checkpoints = "checkpoints"
         case checkpointsLocked = "checkpoints-locked"
@@ -129,6 +140,7 @@ struct UIDemo: ScriptedScenario {
         /// The Projects tab with the New Project sheet open and the List template selected.
         case templatePicker = "template-picker"
         /// The Apps tab: five installed apps with one running, none installed, and the Edit icon sheet.
+        /// `UIDemo+Icon.swift` has the flags that add an image icon to these.
         case appsGrid = "apps-grid"
         case appsEmpty = "apps-empty"
         case editIcon = "edit-icon"
@@ -189,6 +201,7 @@ struct UIDemo: ScriptedScenario {
         case importRefused = "import-refused"
         case importReport = "import-report"
 
+        var isInfo: Bool { [.infoEntitlements, .infoEntitlementsEmpty, .infoEntitlementsError, .infoEntitlementsLocked].contains(self) }
         var isImport: Bool { rawValue.hasPrefix("import-") }
         var isEval: Bool { [.agentEval, .agentEvalConfirm, .agentEvalRunning, .agentEvalSummary, .agentEvalCapped, .agentEvalExport].contains(self) }
         var isChatHistoryScene: Bool { [.agentChats, .agentChatsRename, .agentChatsDelete, .agentNewChatConfirm].contains(self) }
@@ -294,8 +307,10 @@ struct UIDemo: ScriptedScenario {
     var opensNotes: Bool { [.projectNotes, .projectNotesEmpty, .projectNotesLocked].contains(scene) }
     var opensBuildSettings: Bool { scene == .buildSettings || scene == .buildSettingsSwift6 || scene == .buildSettingsSDK }
     var buildSettingsFlagDraft: String { scene == .buildSettingsSwift6 ? "1BAD" : "" }
+    var opensInfo: Bool { scene.isInfo }
+    var opensProjectSettings: Bool { scene == .projectSettings || scene == .projectSettingsError }
     var opensCheckpoints: Bool { [.checkpoints, .checkpointsLocked, .checkpointsEmpty].contains(scene) }
-    var locksProjectTools: Bool { scene == .projectNotesLocked || scene == .checkpointsLocked }
+    var locksProjectTools: Bool { scene == .projectNotesLocked || scene == .checkpointsLocked || scene == .infoEntitlementsLocked }
     var notificationsDemo: NotificationsDemo? {
         switch scene {
         case .notificationsList: .list
@@ -370,7 +385,8 @@ struct UIDemo: ScriptedScenario {
     /// order), so a script can address one by `appwright://run/<id>` before the app is up.
     static func projectStore() -> ProjectStore {
         let counter = IDCounter()
-        return ProjectStore(root: projectsRoot, makeUUID: { counter.next() })
+        return ProjectStore(root: projectsRoot, makeUUID: { counter.next() },
+                            rootFiles: ProjectRootFile.agentRootFiles())
     }
 
     private final class IDCounter: @unchecked Sendable {
@@ -414,6 +430,7 @@ struct UIDemo: ScriptedScenario {
                 installFake(bundleId: iconned.bundleID, executable: "DemoApp\(index)", installer: installer)
             }
             if seed.contentView != nil { openID = project.id }
+            if seed.name == "Hello World" { seedIconImage(store: store, projectID: project.id) }
         }
         let opensEditor = !scene.isApps && !scene.isImport && scene != .list && scene != .templatePicker
             && (scene.agentScript == nil || scene.isChat)
@@ -426,6 +443,7 @@ struct UIDemo: ScriptedScenario {
         if scene == .buildSettingsSwift6, let openID {
             _ = try? store.setBuildSettings(openID, BuildSettings(swiftMode: .six, customFlags: ["SHOW_DEBUG_MENU", "BETA_FEATURES"]))
         }
+        if let openID { InfoDemo.seed(scene, store: store, projectID: openID) }
         if scene == .buildSettingsSDK, let openID {
             _ = try? store.setBuildSettings(openID, BuildSettings.default.withSDKVersion("27.3"))
         }
@@ -462,6 +480,7 @@ struct UIDemo: ScriptedScenario {
                 // The first app is Weather Card: its editor shows that app's code, not the new-project template.
                 try? store.write(file: "ContentView.swift", contents: weatherCard, in: project.id)
                 running = (project.id, project.bundleID)
+                seedIconImage(store: store, projectID: project.id)
             }
         }
         var demo = UIDemo(scene: scene, openProjectID: nil)
@@ -684,6 +703,7 @@ struct UIDemo: ScriptedScenario {
              .agentCheckDone, .agentCheckDriving, .agentCheckToast, .agentCheckToastProblem, .agentLiveWriting, .agentLiveError, .agentLiveFixed, .agentLiveEditing,
              .guestCapsule, .guestCapsuleError, .projectNotes, .projectNotesEmpty, .projectNotesLocked, .templatePicker, .checkpoints, .checkpointsLocked, .checkpointsEmpty,
              .notificationsList, .notificationsEmpty, .buildSettings, .buildSettingsSwift6, .buildSettingsSDK,
+             .infoEntitlements, .infoEntitlementsEmpty, .infoEntitlementsError, .infoEntitlementsLocked, .projectSettings, .projectSettingsError,
              .importMenu, .importGitHub, .importGitHubError, .importCollision, .importRefused, .importReport:
             break
         case .list, .agentPrompt, .agentRunning, .agentSuccess, .agentFailed, .agentNeedsKey,
@@ -695,7 +715,7 @@ struct UIDemo: ScriptedScenario {
             break
         case .editor where isSDKMissing:
             break
-        case .editor, .editorAppRunning, .crashNotice, .crashLog:
+        case .editor, .editorAppRunning, .crashNotice, .crashLog, .infoPlistIssue:
             // The status line and the "App running." notice follow a build, as they do after Run.
             await model.build()
         case .error:

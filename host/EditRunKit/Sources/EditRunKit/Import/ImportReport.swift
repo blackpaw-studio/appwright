@@ -18,6 +18,8 @@ public struct ImportReport: Equatable, Sendable {
         case invalidName
         case invalidContents
         case unreadable
+        /// An icon with more pixels than are safe to decode; the value is the longest side allowed.
+        case imageTooLarge(side: Int)
         /// An older SwiftPM repo's XCTest files (`LinuxMain.swift`, `import XCTest`): projects test with Swift Testing.
         case swiftPMTestScaffolding
 
@@ -29,6 +31,7 @@ public struct ImportReport: Equatable, Sendable {
             case .invalidName: String(localized: "its name can't be used in a project", bundle: .module)
             case .invalidContents: String(localized: "its contents aren't valid", bundle: .module)
             case .unreadable: String(localized: "couldn't be read", bundle: .module)
+            case .imageTooLarge(let side): String(localized: "larger than \(String(side)) × \(String(side)) pixels", bundle: .module, comment: "Why an image was skipped, after its name; the values are the largest width and height")
             case .swiftPMTestScaffolding:
                 String(localized: "it's SwiftPM test scaffolding for XCTest; tests here use Swift Testing", bundle: .module)
             }
@@ -58,6 +61,39 @@ public struct ImportReport: Equatable, Sendable {
         public let path: String
         public let reason: SkipReason
         public init(path: String, reason: SkipReason) { self.path = path; self.reason = reason }
+    }
+
+    /// A repo's file that became one of the project's root files.
+    public struct CarriedFile: Equatable, Sendable {
+        public let file: ProjectRootFile
+        /// The tree path it came from.
+        public let source: String
+        public init(file: ProjectRootFile, source: String) { self.file = file; self.source = source }
+    }
+
+    public enum KeyDropReason: Equatable, Sendable {
+        case setByAppwright, buildSetting, storyboard
+        /// An entry of a structured key, left out whole because this field of it couldn't come along.
+        case missingRequired(String)
+
+        public var text: String {
+            switch self {
+            case .setByAppwright: String(localized: "Appwright sets it", bundle: .module, comment: "Why an Info.plist key was left out of an import, after its name")
+            case .buildSetting: String(localized: "it refers to an Xcode build setting", bundle: .module, comment: "Why a plist key was left out of an import, after its name")
+            case .storyboard: String(localized: "storyboards aren't imported", bundle: .module, comment: "Why an Info.plist key was left out of an import, after its name")
+            case .missingRequired(let field): String(localized: "it can't work without \(field)", bundle: .module, comment: "Why an Info.plist entry was left out of an import, after its name; the value is a plist key")
+            }
+        }
+    }
+
+    /// A key, or a value inside one, that a carried plist was written without.
+    public struct DroppedKey: Equatable, Sendable {
+        /// The root file it would have been in.
+        public let file: ProjectRootFile
+        /// The key, with the path to a nested value: `CFBundleURLTypes[0].CFBundleURLName`.
+        public let key: String
+        public let reason: KeyDropReason
+        public init(file: ProjectRootFile, key: String, reason: KeyDropReason) { self.file = file; self.key = key; self.reason = reason }
     }
 
     /// Files a project can't hold, counted rather than listed.
@@ -97,6 +133,9 @@ public struct ImportReport: Equatable, Sendable {
         case bundleIDReplaced
         /// A `project.json` field that couldn't be read, so its default was used.
         case manifestFieldIgnored(String)
+        case iconEnlarged
+        /// The archive or repo had an icon other than the project's, which a replace keeps.
+        case iconNotReplaced
 
         public var text: String {
             switch self {
@@ -112,6 +151,8 @@ public struct ImportReport: Equatable, Sendable {
             case .packageFailed(let url, let reason): String(localized: "Package \(url) couldn't be added: \(reason)", bundle: .module)
             case .bundleIDReplaced: String(localized: "The archive's bundle ID couldn't be used, so the project got a new one.", bundle: .module)
             case .manifestFieldIgnored(let field): String(localized: "project.json's “\(field)” couldn't be read, so the default was used.", bundle: .module)
+            case .iconEnlarged: String(localized: "The app icon was smaller than 1024 px, so it was enlarged.", bundle: .module)
+            case .iconNotReplaced: String(localized: "Replacing keeps the project's own icon, so the imported AppIcon.png wasn't used.", bundle: .module)
             }
         }
     }
@@ -123,8 +164,22 @@ public struct ImportReport: Equatable, Sendable {
     public var skips: [Skip] = []
     public var skippedByKind: [SkipKind: Int] = [:]
     public var warnings: [Warning] = []
+    public var carried: [CarriedFile] = []
+    public var droppedKeys: [DroppedKey] = []
 
     public init() {}
 
-    public var isClean: Bool { renames.isEmpty && skips.isEmpty && skippedByKind.isEmpty && warnings.isEmpty }
+    public var isClean: Bool {
+        renames.isEmpty && skips.isEmpty && skippedByKind.isEmpty && warnings.isEmpty && carried.isEmpty && droppedKeys.isEmpty
+    }
+
+    /// The report once a replace has kept the project's icon: it wasn't carried, and the user is told when `ignored`
+    /// names it (the imported one differs from the project's).
+    func replacing(ignored: [ProjectRootFile]) -> ImportReport {
+        var report = self
+        report.carried.removeAll { $0.file == .appIcon }
+        report.warnings.removeAll { $0 == .iconEnlarged }
+        if !ignored.isEmpty { report.warnings.append(.iconNotReplaced) }
+        return report
+    }
 }

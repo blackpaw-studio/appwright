@@ -61,7 +61,7 @@ struct TestsE2E {
     /// Compile + link ms of one touched build in this process.
     private func timedBuild(_ mode: BuildMode, paths: BuildPaths, service: BuildService) async throws -> (Int, String) {
         let id = try TestsE2E(mode: mode, modeName: "", touch: true)
-            .prepareProject(store: ProjectStore(root: paths.projectsRoot), samples: paths.resources.appendingPathComponent("Samples/tests"))
+            .prepareProject(store: ProjectStore(root: paths.projectsRoot, rootFiles: ProjectRootFile.agentRootFiles()), samples: paths.resources.appendingPathComponent("Samples/tests"))
         let outcome = await service.build(projectID: id, buildNumber: Int(Date().timeIntervalSince1970) % 100_000, mode: mode)
         let ms = outcome.phases.filter { [.frontend, .link].contains($0.phase) }.reduce(0) { $0 + $1.milliseconds }
         return (Int(ms), outcome.status.rawValue)
@@ -86,7 +86,7 @@ struct TestsE2E {
         try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
         let record: Record
         do {
-            let store = ProjectStore(root: paths.projectsRoot)
+            let store = ProjectStore(root: paths.projectsRoot, rootFiles: ProjectRootFile.agentRootFiles())
             let id = try prepareProject(store: store, samples: paths.resources.appendingPathComponent("Samples/\(sample)"))
             let before = Self.lastBuildStamp(store, id)
             let outcome = await BuildService(paths: paths).build(projectID: id, buildNumber: Int(Date().timeIntervalSince1970) % 100_000, mode: mode)

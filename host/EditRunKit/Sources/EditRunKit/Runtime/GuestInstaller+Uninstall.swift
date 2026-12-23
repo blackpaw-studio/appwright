@@ -52,13 +52,17 @@ extension GuestInstaller {
     }
 
     /// `LCDataUUID` plus every `LCContainers[].folderName`, de-duplicated by UUID value, in first-seen order.
-    /// Names that aren't UUIDs are kept (once) so the caller can report them.
+    /// Names that aren't UUIDs are kept (once) so the caller can report them, unless they break the rule in `UntrustedText`.
     static func containerNames(in info: [String: Any]?) -> [String] {
-        var names: [String] = []
-        if let uuid = info?["LCDataUUID"] as? String { names.append(uuid) }
-        for container in info?["LCContainers"] as? [[String: Any]] ?? [] {
-            if let folder = container["folderName"] as? String { names.append(folder) }
+        func name(_ value: Any?) -> String? {
+            guard let text = value as? NSString, UntrustedText.isUsable(text) else { return nil }
+            return text as String
         }
+        // A binary plist can list one dictionary over and over, so they stay `NSDictionary` (a cast to Swift's copies all
+        // of one each time) and each is read once.
+        var read = Set<ObjectIdentifier>()
+        let listed = (info?["LCContainers"] as? [NSDictionary] ?? []).filter { read.insert(ObjectIdentifier($0)).inserted }
+        let names = [name(info?["LCDataUUID"])].compactMap { $0 } + listed.compactMap { name($0.object(forKey: "folderName")) }
         var seen = Set<String>()
         return names.filter { seen.insert(UUID(uuidString: $0)?.uuidString ?? $0).inserted }
     }

@@ -3,7 +3,7 @@ import Runestone
 import SwiftUI
 import TreeSitterSwiftRunestone
 
-/// Runestone `TextView` for one Swift file: line numbers, Tree-sitter highlighting, monospaced
+/// Runestone `TextView` for one file: line numbers, Tree-sitter highlighting for Swift, monospaced
 /// font, light/dark theme, diagnostic highlights and one-shot jumps.
 struct CodeEditorView: UIViewRepresentable {
     let file: String
@@ -72,14 +72,14 @@ struct CodeEditorView: UIViewRepresentable {
             coordinator.isDark = isDark
             coordinator.sizeCategory = sizeCategory
             apply(theme, to: view)
-            view.setState(TextViewState(text: text, theme: theme, language: .swift))
+            view.setState(state(theme))
             coordinator.appliedHighlights = nil
         } else if view.text != text {
             // Changed outside the editor (e.g. scripted); edits typed here already match.
             coordinator.isDark = isDark
             coordinator.sizeCategory = sizeCategory
             apply(theme, to: view)
-            view.setState(TextViewState(text: text, theme: theme, language: .swift))
+            view.setState(state(theme))
             coordinator.appliedHighlights = nil
         } else if coordinator.isDark != isDark || coordinator.sizeCategory != sizeCategory {
             coordinator.isDark = isDark
@@ -101,6 +101,11 @@ struct CodeEditorView: UIViewRepresentable {
                 view.selectedRange = Self.clamp(jump.range, to: length)
             }
         }
+    }
+
+    /// Anything but Swift (the project's plists) is plain text.
+    private func state(_ theme: EditorTheme) -> TextViewState {
+        file.hasSuffix(".swift") ? TextViewState(text: text, theme: theme, language: .swift) : TextViewState(text: text, theme: theme)
     }
 
     private func apply(_ theme: EditorTheme, to view: TextView) {
