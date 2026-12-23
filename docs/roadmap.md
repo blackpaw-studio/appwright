@@ -10,7 +10,7 @@ Status: **supported** / **unsupported** / **untested**. Specs live in `docs/spec
 
 ## Next
 
-- **Device probes** — camera, mic, photos, location, speech permission prompts are untested on device; Bluetooth and Face ID usage strings ship in the host but the agent is told they're unavailable. Test, then update `GuestFrameworks`.
+- **Device probes** — Bluetooth (CoreBluetooth) is confirmed on device and the agent is told it works. Camera, mic, photos, location and speech permission prompts are still untested on device; the Face ID usage string ships in the host but the agent is told it's unavailable. Test, then update `GuestFrameworks`.
 - **Agent self-verification** — capture `os_log`; check whether XCTest / Swift Testing and `#Preview` can run in guest apps.
 - **Signing identity research** — can the user's own signing identity grant more entitlements (App Groups, push, iCloud) or app extensions (widgets, Live Activities, share, App Intents)?
   - *Researched 2026-12-16, parked.* In-container guests only ever get the host's entitlements (today just `increased-memory-limit`); adding iCloud to Appwright would need every user's team to allow it and all guests would share one container. SideStore/AltStore (AltSign) only enable App Groups, Inter-App Audio and Game Center when registering App IDs, so exported apps lose iCloud, push, HealthKit and Sign in with Apple. The only route is per-app manual portal setup plus an entitlements file on export: fragile, untested with the stores. Cheaper alternative if sync is wanted: spike iCloud Drive file access through the Files picker (no entitlement; unverified inside LiveContainer).

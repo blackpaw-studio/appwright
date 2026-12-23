@@ -280,4 +280,44 @@ import Foundation
         #expect(result.report.carried.isEmpty)
     }
 
+    private static let localTest = "import Testing // local"
+    private static let incomingTest = "import Testing // incoming"
+
+    private func tests() throws -> [String: String] {
+        try fx.store.testFiles(of: original.id).reduce(into: [:]) { $0[$1] = try fx.store.read(path: $1, in: original.id) }
+    }
+
+    /// The project with a test of its own, and an import that brings another one or none.
+    private func stagedWithTests(_ incomingHasTests: Bool) throws -> (before: [String: String], staged: StagedImport) {
+        try fx.store.write(path: "Tests/LocalTests.swift", contents: Self.localTest, in: original.id)
+        var files = ["App.swift": Data("@main struct A {}".utf8)]
+        if incomingHasTests { files["Tests/IncomingTests.swift"] = Data(Self.incomingTest.utf8) }
+        let tree = ImportTree.memory(files)
+        return (try tests(), try fx.importer.stage(try fx.mapping(tree), from: tree))
+    }
+
+    @Test(arguments: [false, true]) func restoringBeforeImportBringsTheOriginalTestsBack(incomingHasTests: Bool) throws {
+        defer { fx.cleanUp() }
+        let (before, staged) = try stagedWithTests(incomingHasTests)
+        let result = try fx.importer.commitReplace(staged, into: original.id)
+        #expect(try tests() == (incomingHasTests ? ["Tests/IncomingTests.swift": Self.incomingTest] : [:]))
+        _ = try AgentSnapshotStore(store: fx.store, projectID: original.id).restore(id: result.checkpointID)
+        #expect(try tests() == before)
+    }
+
+    @Test(arguments: [false, true]) func aFailureAfterTheTestsSwapPutsTheOriginalTestsBack(incomingHasTests: Bool) throws {
+        defer { fx.cleanUp() }
+        let (before, staged) = try stagedWithTests(incomingHasTests)
+        var importer = fx.importer
+        var swapped: [String: String]?
+        importer.replaceStepHook = { step in
+            guard step == .packages else { return }
+            swapped = try tests()
+            throw CocoaError(.fileWriteUnknown)
+        }
+        #expect(throws: ImportReplaceError.self) { try importer.commitReplace(staged, into: original.id) }
+        #expect(swapped != nil && swapped != before)
+        #expect(try tests() == before)
+    }
+
 }
