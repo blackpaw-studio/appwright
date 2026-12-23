@@ -1,2935 +1,2935 @@
 {
-  "sourceLanguage" : "en",
-  "strings" : {
-    "%@ Your current certificate is unchanged." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 你当前的证书未作更改。"
+  "sourceLanguage": "en",
+  "strings": {
+    "%@ Your current certificate is unchanged.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 你当前的证书未作更改。"
           }
         }
       }
     },
-    "%@ compiles to %@, which clashes with %@. Delete one of them." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ compiles to %2$@, which clashes with %3$@. Delete one of them."
+    "%@ compiles to %@, which clashes with %@. Delete one of them.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ compiles to %2$@, which clashes with %3$@. Delete one of them."
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ 编译为 %2$@，与 %3$@ 冲突。请删除其中一个。"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 编译为 %2$@，与 %3$@ 冲突。请删除其中一个。"
           }
         }
       }
     },
-    "%@ doesn't match iOS %@. Make the zip from Xcode %@, then choose it again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ doesn't match iOS %2$@. Make the zip from Xcode %3$@, then choose it again."
+    "%@ doesn't match iOS %@. Make the zip from Xcode %@, then choose it again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ doesn't match iOS %2$@. Make the zip from Xcode %3$@, then choose it again."
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ 与 iOS %2$@ 不匹配。请用 Xcode %3$@ 制作 zip，然后重新选择。"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 与 iOS %2$@ 不匹配。请用 Xcode %3$@ 制作 zip，然后重新选择。"
           }
         }
       }
     },
-    "%@ has a resource path that can't go in an app bundle: %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ has a resource path that can't go in an app bundle: %2$@."
+    "%@ has a resource path that can't go in an app bundle: %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ has a resource path that can't go in an app bundle: %2$@."
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ 有一个无法放入 App 包的资源路径：%2$@。"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 有一个无法放入 App 包的资源路径：%2$@。"
           }
         }
       }
     },
-    "%@ has a resource that isn't a plain file: %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ has a resource that isn't a plain file: %2$@."
+    "%@ has a resource that isn't a plain file: %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ has a resource that isn't a plain file: %2$@."
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ 有一个不是普通文件的资源：%2$@。"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 有一个不是普通文件的资源：%2$@。"
           }
         }
       }
     },
-    "%@ has resources that can't be packaged: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ has resources that can't be packaged: %2$@"
+    "%@ has resources that can't be packaged: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ has resources that can't be packaged: %2$@"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ 有无法打包的资源：%2$@"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 有无法打包的资源：%2$@"
           }
         }
       }
     },
-    "%@ isn't a valid string catalog: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ isn't a valid string catalog: %2$@"
+    "%@ isn't a valid string catalog: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ isn't a valid string catalog: %2$@"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ 不是有效的字符串目录：%2$@"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 不是有效的字符串目录：%2$@"
           }
         }
       }
     },
-    "%@ min" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 分钟"
+    "%@ min": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 分钟"
           }
         }
       }
     },
-    "%@ min %@ s" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ min %2$@ s"
+    "%@ min %@ s": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ min %2$@ s"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ 分 %2$@ 秒"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 分 %2$@ 秒"
           }
         }
       }
     },
-    "%@ s" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 秒"
+    "%@ s": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 秒"
           }
         }
       }
     },
-    "%@ would have both %@ and %@ at one path." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ would have both %2$@ and %3$@ at one path."
+    "%@ would have both %@ and %@ at one path.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ would have both %2$@ and %3$@ at one path."
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ 会在同一路径同时包含 %2$@ 和 %3$@。"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 会在同一路径同时包含 %2$@ 和 %3$@。"
           }
         }
       }
     },
-    "%@, %@, %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@, %2$@, %3$@"
+    "%@, %@, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@, %2$@, %3$@"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@，%2$@，%3$@"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@，%2$@，%3$@"
           }
         }
       }
     },
     "%@: \"%@\" uses a device variation, which isn't supported. Use a plain string or a plural variation instead.": {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@: \"%2$@\" uses a device variation, which isn't supported. Use a plain string or a plural variation instead."
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@: \"%2$@\" uses a device variation, which isn't supported. Use a plain string or a plural variation instead."
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@：“%2$@”使用了不受支持的设备变体。请改用普通字符串或复数变体。"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@：“%2$@”使用了不受支持的设备变体。请改用普通字符串或复数变体。"
           }
         }
       }
     },
-    "%lld Swift files" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld Swift file"
+    "%lld Swift files": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Swift file"
                 }
               },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld Swift files"
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Swift files"
                 }
               }
             }
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 个 Swift 文件"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个 Swift 文件"
           }
         }
       }
     },
-    "%lld assets" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld asset"
+    "%lld assets": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld asset"
                 }
               },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld assets"
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld assets"
                 }
               }
             }
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 个资源"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个资源"
           }
         }
       }
     },
-    "%lld files outside Resources/ and Assets/ went to the top of Assets/." : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld file outside Resources/ and Assets/ went to the top of Assets/."
+    "%lld files outside Resources/ and Assets/ went to the top of Assets/.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld file outside Resources/ and Assets/ went to the top of Assets/."
                 }
               },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld files outside Resources/ and Assets/ went to the top of Assets/."
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld files outside Resources/ and Assets/ went to the top of Assets/."
                 }
               }
             }
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 个位于 Resources/ 和 Assets/ 之外的文件已移至 Assets/ 顶层。"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个位于 Resources/ 和 Assets/ 之外的文件已移至 Assets/ 顶层。"
           }
         }
       }
     },
-    "%lld packages" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld package"
+    "%lld packages": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld package"
                 }
               },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld packages"
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld packages"
                 }
               }
             }
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 个包"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个包"
           }
         }
       }
     },
-    "A server you run, such as Ollama or LM Studio." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你自己运行的服务器，例如 Ollama 或 LM Studio。"
+    "A server you run, such as Ollama or LM Studio.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你自己运行的服务器，例如 Ollama 或 LM Studio。"
           }
         }
       }
     },
-    "AI agent" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI agent"
+    "AI agent": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI agent"
           }
         }
       }
     },
-    "Accept Apple's agreement" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "接受 Apple 的协议"
+    "Accept Apple's agreement": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接受 Apple 的协议"
           }
         }
       }
     },
-    "Add an API key" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "添加 API 密钥"
+    "Add an API key": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加 API 密钥"
           }
         }
       }
     },
-    "An SDK per project" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每个项目一个 SDK"
+    "An SDK per project": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每个项目一个 SDK"
           }
         }
       }
     },
-    "An unsigned IPA. Sign and install it with SideStore, AltStore, Sideloadly or a similar tool." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未签名的 IPA。使用 SideStore、AltStore、Sideloadly 或类似工具签名并安装。"
+    "An unsigned IPA. Sign and install it with SideStore, AltStore, Sideloadly or a similar tool.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未签名的 IPA。使用 SideStore、AltStore、Sideloadly 或类似工具签名并安装。"
           }
         }
       }
     },
-    "Apple needs you to accept the latest Apple Developer agreement before you can download. Accept it, then try again." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple 需要你接受最新的 Apple Developer 协议后才能下载。接受后重试。"
+    "Apple needs you to accept the latest Apple Developer agreement before you can download. Accept it, then try again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 需要你接受最新的 Apple Developer 协议后才能下载。接受后重试。"
           }
         }
       }
     },
-    "Apple's server answered in a way Appwright didn't expect. Try again." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple 服务器的响应不符合 Appwright 的预期。请重试。"
+    "Apple's server answered in a way Appwright didn't expect. Try again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 服务器的响应不符合 Appwright 的预期。请重试。"
           }
         }
       }
     },
-    "Apple's server can't send the SDK" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple 的服务器无法发送 SDK"
+    "Apple's server can't send the SDK": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 的服务器无法发送 SDK"
           }
         }
       }
     },
-    "Apple's server isn't responding" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple 服务器没有响应"
+    "Apple's server isn't responding": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 服务器没有响应"
           }
         }
       }
     },
-    "Apple's server offered all of Xcode instead of just the iOS SDK. Try again later." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple 的服务器提供了整个 Xcode，而不是仅 iOS SDK。稍后再试。"
+    "Apple's server offered all of Xcode instead of just the iOS SDK. Try again later.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 的服务器提供了整个 Xcode，而不是仅 iOS SDK。稍后再试。"
           }
         }
       }
     },
-    "Appwright couldn't read its list of SDK files. Update Appwright, then try again." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Appwright 无法读取其 SDK 文件列表。更新 Appwright 后重试。"
+    "Appwright couldn't read its list of SDK files. Update Appwright, then try again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appwright 无法读取其 SDK 文件列表。更新 Appwright 后重试。"
           }
         }
       }
     },
-    "Appwright's runtime extension is missing. Use an installer or signer that keeps app extensions, then reinstall Appwright. Appwright can't run inside LiveContainer." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Appwright 的运行时扩展缺失。请使用保留 App 扩展的安装程序或签名工具，然后重新安装 Appwright。Appwright 无法在 LiveContainer 中运行。"
+    "Appwright's runtime extension is missing. Use an installer or signer that keeps app extensions, then reinstall Appwright. Appwright can't run inside LiveContainer.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appwright 的运行时扩展缺失。请使用保留 App 扩展的安装程序或签名工具，然后重新安装 Appwright。Appwright 无法在 LiveContainer 中运行。"
           }
         }
       }
     },
-    "Before import" : {
-      "comment" : "Name of the checkpoint taken before an import replaces a project",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "导入前"
+    "Before import": {
+      "comment": "Name of the checkpoint taken before an import replaces a project",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入前"
           }
         }
       }
     },
-    "Before restoring '%@'" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "恢复“%@”之前"
+    "Before restoring '%@'": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复“%@”之前"
           }
         }
       }
     },
-    "Build %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "构建 %@"
+    "Build %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建 %@"
           }
         }
       }
     },
-    "Build failed — %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "构建失败 — %@"
+    "Build failed — %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建失败 — %@"
           }
         }
       }
     },
-    "Build this app again to export it." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "再次构建此 App 以导出它。"
+    "Build this app again to export it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再次构建此 App 以导出它。"
           }
         }
       }
     },
-    "Build this app first." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请先构建此 App。"
+    "Build this app first.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先构建此 App。"
           }
         }
       }
     },
-    "Building…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "构建中…"
+    "Building…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建中…"
           }
         }
       }
     },
-    "Can't prepare the download" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法准备下载"
+    "Can't prepare the download": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法准备下载"
           }
         }
       }
     },
-    "Can't prepare the import" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法准备导入"
+    "Can't prepare the import": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法准备导入"
           }
         }
       }
     },
-    "Can't read this file" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法读取此文件"
+    "Can't read this file": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取此文件"
           }
         }
       }
     },
-    "Can't tell if the app has changed since this build." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法确定自此构建以来 App 是否已更改。"
+    "Can't tell if the app has changed since this build.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法确定自此构建以来 App 是否已更改。"
           }
         }
       }
     },
-    "Can't use this SDK" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法使用此 SDK"
+    "Can't use this SDK": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法使用此 SDK"
           }
         }
       }
     },
-    "Cancelled." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已取消。"
+    "Cancelled.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已取消。"
           }
         }
       }
     },
-    "Choose the .p12 file again." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请重新选择 .p12 文件。"
+    "Choose the .p12 file again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请重新选择 .p12 文件。"
           }
         }
       }
     },
-    "Choose the SDK zip you made on your Mac." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选择你在 Mac 上制作的 SDK zip 文件。"
+    "Choose the SDK zip you made on your Mac.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择你在 Mac 上制作的 SDK zip 文件。"
           }
         }
       }
     },
-    "Claude models." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Claude 模型。"
+    "Claude models.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude 模型。"
           }
         }
       }
     },
-    "Connect to the internet and try again. The download continues from where it stopped." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "连接互联网后重试。下载会从中断处继续。"
+    "Connect to the internet and try again. The download continues from where it stopped.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接互联网后重试。下载会从中断处继续。"
           }
         }
       }
     },
-    "Continue" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "继续"
+    "Continue": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续"
           }
         }
       }
     },
-    "Couldn't export: %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法导出：%@"
+    "Couldn't export: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法导出：%@"
           }
         }
       }
     },
-    "Couldn't find %@, or the token can't see it." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "找不到 %@，或令牌无权查看它。"
+    "Couldn't find %@, or the token can't see it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到 %@，或令牌无权查看它。"
           }
         }
       }
     },
-    "Couldn't find %@. It doesn't exist, or it's private — add a GitHub token in Settings." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "找不到 %@。它不存在，或者是私有的——请在设置中添加 GitHub 令牌。"
+    "Couldn't find %@. It doesn't exist, or it's private — add a GitHub token in Settings.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到 %@。它不存在，或者是私有的——请在设置中添加 GitHub 令牌。"
           }
         }
       }
     },
-    "Couldn't open AltStore. Update to the latest AltStore Classic, or import a .p12 file instead." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法打开 AltStore。请更新到最新版 AltStore Classic，或改为导入 .p12 文件。"
+    "Couldn't open AltStore. Update to the latest AltStore Classic, or import a .p12 file instead.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法打开 AltStore。请更新到最新版 AltStore Classic，或改为导入 .p12 文件。"
           }
         }
       }
     },
-    "Couldn't open SideStore. Is it installed?" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法打开 SideStore。它已安装吗？"
+    "Couldn't open SideStore. Is it installed?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法打开 SideStore。它已安装吗？"
           }
         }
       }
     },
-    "Couldn't reach GitHub: %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法连接 GitHub：%@"
+    "Couldn't reach GitHub: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法连接 GitHub：%@"
           }
         }
       }
     },
-    "Couldn't read that file: %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法读取该文件：%@"
+    "Couldn't read that file: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取该文件：%@"
           }
         }
       }
     },
-    "Couldn't save the SDK" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法保存 SDK"
+    "Couldn't save the SDK": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法保存 SDK"
           }
         }
       }
     },
-    "Custom server" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自定义服务器"
+    "Custom server": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义服务器"
           }
         }
       }
     },
-    "DeepSeek models." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DeepSeek 模型。"
+    "DeepSeek models.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DeepSeek 模型。"
           }
         }
       }
     },
-    "Done" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "完成"
+    "Done": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成"
           }
         }
       }
     },
-    "Download cancelled" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下载已取消"
+    "Download cancelled": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载已取消"
           }
         }
       }
     },
-    "Dropped approved domains that aren't valid: %@." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已移除无效的已批准域名：%@。"
+    "Dropped approved domains that aren't valid: %@.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已移除无效的已批准域名：%@。"
           }
         }
       }
     },
-    "Dropped custom flags that aren't valid: %@." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已丢弃无效的自定义标志：%@。"
+    "Dropped custom flags that aren't valid: %@.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已丢弃无效的自定义标志：%@。"
           }
         }
       }
     },
-    "Each project keeps its SDK. Change it in the project's Build Settings." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每个项目保留各自的 SDK。在项目的“构建设置”中更改。"
+    "Each project keeps its SDK. Change it in the project's Build Settings.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每个项目保留各自的 SDK。在项目的“构建设置”中更改。"
           }
         }
       }
     },
-    "Enter a key first." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请先输入密钥。"
+    "Enter a key first.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先输入密钥。"
           }
         }
       }
     },
-    "Export Build %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "导出构建 %@"
+    "Export Build %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出构建 %@"
           }
         }
       }
     },
-    "Export IPA" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "导出 IPA"
+    "Export IPA": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出 IPA"
           }
         }
       }
     },
-    "Export IPA…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "导出 IPA…"
+    "Export IPA…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出 IPA…"
           }
         }
       }
     },
-    "Export This Build" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "导出此构建"
+    "Export This Build": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出此构建"
           }
         }
       }
     },
-    "Files are missing" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "文件缺失"
+    "Files are missing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件缺失"
           }
         }
       }
     },
-    "Free up some storage, then try again." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "释放一些存储空间，然后重试。"
+    "Free up some storage, then try again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "释放一些存储空间，然后重试。"
           }
         }
       }
     },
-    "GPT models." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GPT 模型。"
+    "GPT models.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPT 模型。"
           }
         }
       }
     },
-    "Get the iOS SDK whenever you're ready to build." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "准备好构建时，获取 iOS SDK。"
+    "Get the iOS SDK whenever you're ready to build.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "准备好构建时，获取 iOS SDK。"
           }
         }
       }
     },
-    "GitHub answered HTTP %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub 返回 HTTP %@"
+    "GitHub answered HTTP %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub 返回 HTTP %@"
           }
         }
       }
     },
-    "GitHub personal access token" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub 个人访问令牌"
+    "GitHub personal access token": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub 个人访问令牌"
           }
         }
       }
     },
-    "GitHub refused the token. Replace it in Settings." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub 拒绝了该令牌。请在“设置”中替换。"
+    "GitHub refused the token. Replace it in Settings.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub 拒绝了该令牌。请在“设置”中替换。"
           }
         }
       }
     },
-    "GitHub took too long to answer." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub 响应时间过长。"
+    "GitHub took too long to answer.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub 响应时间过长。"
           }
         }
       }
     },
-    "GitHub's answer wasn't what was expected." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub 的响应与预期不符。"
+    "GitHub's answer wasn't what was expected.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub 的响应与预期不符。"
           }
         }
       }
     },
-    "GitHub's rate limit was hit. Wait a while, or add a GitHub token in Settings." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已达到 GitHub 的速率限制。稍等一会儿，或在设置中添加 GitHub 令牌。"
+    "GitHub's rate limit was hit. Wait a while, or add a GitHub token in Settings.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已达到 GitHub 的速率限制。稍等一会儿，或在设置中添加 GitHub 令牌。"
           }
         }
       }
     },
-    "Import .p12 File…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "导入 .p12 文件…"
+    "Import .p12 File…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入 .p12 文件…"
           }
         }
       }
     },
-    "Import Certificate…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "导入证书…"
+    "Import Certificate…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入证书…"
           }
         }
       }
     },
-    "Import from %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "从 %@ 导入"
+    "Import from %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从 %@ 导入"
           }
         }
       }
     },
-    "Import one from %@ in Settings." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在设置中从 %@ 导入一个。"
+    "Import one from %@ in Settings.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在设置中从 %@ 导入一个。"
           }
         }
       }
     },
-    "Imported %@." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已导入 %@。"
+    "Imported %@.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入 %@。"
           }
         }
       }
     },
-    "Imported Project" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已导入的项目"
+    "Imported Project": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入的项目"
           }
         }
       }
     },
-    "Importing needs %@ free, and this iPhone has %@. Free up some space and try again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Importing needs %1$@ free, and this iPhone has %2$@. Free up some space and try again."
+    "Importing needs %@ free, and this iPhone has %@. Free up some space and try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Importing needs %1$@ free, and this iPhone has %2$@. Free up some space and try again."
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "导入需要 %1$@ 可用空间，而此 iPhone 有 %2$@。释放一些空间后重试。"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入需要 %1$@ 可用空间，而此 iPhone 有 %2$@。释放一些空间后重试。"
           }
         }
       }
     },
-    "Info.plist files" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Info.plist 文件"
+    "Info.plist files": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Info.plist 文件"
           }
         }
       }
     },
-    "Install more than one iOS SDK and choose which one new projects use." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "安装多个 iOS SDK，并选择新项目使用哪一个。"
+    "Install more than one iOS SDK and choose which one new projects use.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安装多个 iOS SDK，并选择新项目使用哪一个。"
           }
         }
       }
     },
-    "It counts toward your %@ app limits." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "它会计入你的 %@ App 限额。"
+    "It counts toward your %@ app limits.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它会计入你的 %@ App 限额。"
           }
         }
       }
     },
-    "Later" : {
-      "comment" : "Button: skip this step for now",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "稍后"
+    "Later": {
+      "comment": "Button: skip this step for now",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "稍后"
           }
         }
       }
     },
-    "Live" : {
-      "comment" : "Adjective: the preview is running and interactive",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "实时"
+    "Live": {
+      "comment": "Adjective: the preview is running and interactive",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实时"
           }
         }
       }
     },
-    "Live Previews" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "实时预览"
+    "Live Previews": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实时预览"
           }
         }
       }
     },
-    "Models from many providers with one key." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "一个密钥即可使用多家提供商的模型。"
+    "Models from many providers with one key.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一个密钥即可使用多家提供商的模型。"
           }
         }
       }
     },
-    "More than one entry point: %@." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "入口点不止一个：%@。"
+    "More than one entry point: %@.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入口点不止一个：%@。"
           }
         }
       }
     },
-    "No Swift sources found." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未找到 Swift 源文件。"
+    "No Swift sources found.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未找到 Swift 源文件。"
           }
         }
       }
     },
-    "No app can open this file. Use Save to Files instead." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没有 App 可以打开此文件。请改用“存储到文件”。"
+    "No app can open this file. Use Save to Files instead.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有 App 可以打开此文件。请改用“存储到文件”。"
           }
         }
       }
     },
-    "No app entry point: no file has @main and there is no main.swift." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没有 App 入口点：没有文件包含 @main，也没有 main.swift。"
+    "No app entry point: no file has @main and there is no main.swift.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有 App 入口点：没有文件包含 @main，也没有 main.swift。"
           }
         }
       }
     },
-    "No branch, tag or commit named “%@” in this repo." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此仓库中没有名为“%@”的分支、标签或提交。"
+    "No branch, tag or commit named “%@” in this repo.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此仓库中没有名为“%@”的分支、标签或提交。"
           }
         }
       }
     },
-    "No custom endpoint is set up. Add one in Settings → Providers." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尚未设置自定义端点。请在“设置”→“提供商”中添加。"
+    "No custom endpoint is set up. Add one in Settings → Providers.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未设置自定义端点。请在“设置”→“提供商”中添加。"
           }
         }
       }
     },
-    "No previews" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无预览"
+    "No previews": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无预览"
           }
         }
       }
     },
-    "Not enough storage" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "存储空间不足"
+    "Not enough storage": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存储空间不足"
           }
         }
       }
     },
-    "Not now" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "暂不"
+    "Not now": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂不"
           }
         }
       }
     },
-    "Objective-C, C and C++ files" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Objective-C、C 和 C++ 文件"
+    "Objective-C, C and C++ files": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Objective-C、C 和 C++ 文件"
           }
         }
       }
     },
-    "Open in %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 %@ 中打开"
+    "Open in %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 %@ 中打开"
           }
         }
       }
     },
-    "Open in…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在…中打开"
+    "Open in…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在…中打开"
           }
         }
       }
     },
-    "Open it in %@, or save it to Files and open it from there. %@ signs and installs it. The installed app keeps its own data, separate from Appwright, and doesn't get agent screenshots or crash capture." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Open it in %1$@, or save it to Files and open it from there. %2$@ signs and installs it. The installed app keeps its own data, separate from Appwright, and doesn't get agent screenshots or crash capture."
+    "Open it in %@, or save it to Files and open it from there. %@ signs and installs it. The installed app keeps its own data, separate from Appwright, and doesn't get agent screenshots or crash capture.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Open it in %1$@, or save it to Files and open it from there. %2$@ signs and installs it. The installed app keeps its own data, separate from Appwright, and doesn't get agent screenshots or crash capture."
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 %1$@ 中打开它，或将其保存到“文件”并从那里打开。%2$@ 会对其签名并安装。安装后的 App 保留自己的数据，与 Appwright 分开，且不会获得智能体截图或崩溃捕获。"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 %1$@ 中打开它，或将其保存到“文件”并从那里打开。%2$@ 会对其签名并安装。安装后的 App 保留自己的数据，与 Appwright 分开，且不会获得智能体截图或崩溃捕获。"
           }
         }
       }
     },
-    "Open it in Files, then Share → %@, or long-press → Open with %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Open it in Files, then Share → %1$@, or long-press → Open with %2$@."
+    "Open it in Files, then Share → %@, or long-press → Open with %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Open it in Files, then Share → %1$@, or long-press → Open with %2$@."
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在“文件”中打开它，然后点“共享 → %1$@”，或长按 →“用 %2$@ 打开”。"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在“文件”中打开它，然后点“共享 → %1$@”，或长按 →“用 %2$@ 打开”。"
           }
         }
       }
     },
-    "Optional, for private repos only. Sent only to %@; read-only Contents access is enough." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "可选，仅用于私有仓库。仅发送到 %@；只读 Contents 权限即可。"
+    "Optional, for private repos only. Sent only to %@; read-only Contents access is enough.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可选，仅用于私有仓库。仅发送到 %@；只读 Contents 权限即可。"
           }
         }
       }
     },
-    "Package %@ couldn't be added: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Package %1$@ couldn't be added: %2$@"
+    "Package %@ couldn't be added: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Package %1$@ couldn't be added: %2$@"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法添加软件包 %1$@：%2$@"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法添加软件包 %1$@：%2$@"
           }
         }
       }
     },
-    "Package %@ is pinned to a branch or revision, so it wasn't added." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "包 %@ 被固定到某个分支或修订版，因此未添加。"
+    "Package %@ is pinned to a branch or revision, so it wasn't added.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "包 %@ 被固定到某个分支或修订版，因此未添加。"
           }
         }
       }
     },
-    "Package %@ isn't on GitHub, so it wasn't added." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "包 %@ 不在 GitHub 上，因此未添加。"
+    "Package %@ isn't on GitHub, so it wasn't added.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "包 %@ 不在 GitHub 上，因此未添加。"
           }
         }
       }
     },
-    "Package.swift couldn't be read (%@), so no packages were added from it." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法读取 Package.swift（%@），因此未从中添加任何包。"
+    "Package.swift couldn't be read (%@), so no packages were added from it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取 Package.swift（%@），因此未从中添加任何包。"
           }
         }
       }
     },
-    "Paused" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已暂停"
+    "Paused": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已暂停"
           }
         }
       }
     },
-    "Paused while the agent works" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Agent 工作时已暂停"
+    "Paused while the agent works": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent 工作时已暂停"
           }
         }
       }
     },
-    "Paused · out of date" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已暂停 · 已过期"
+    "Paused · out of date": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已暂停 · 已过期"
           }
         }
       }
     },
-    "Private repos can't be imported until you add a token again." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在你重新添加令牌之前，无法导入私有仓库。"
+    "Private repos can't be imported until you add a token again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在你重新添加令牌之前，无法导入私有仓库。"
           }
         }
       }
     },
-    "Rebuild & Export" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重新构建并导出"
+    "Rebuild & Export": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新构建并导出"
           }
         }
       }
     },
-    "Renamed:" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已重命名："
+    "Renamed:": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已重命名："
           }
         }
       }
     },
-    "Repeats" : {
-      "comment" : "A notification is scheduled to repeat",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重复"
+    "Repeats": {
+      "comment": "A notification is scheduled to repeat",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重复"
           }
         }
       }
     },
-    "Run the app once to export." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "先运行一次 App 再导出。"
+    "Run the app once to export.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先运行一次 App 再导出。"
           }
         }
       }
     },
-    "Saved" : {
-      "comment" : "Status: the key or token is stored on this device",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已保存"
+    "Saved": {
+      "comment": "Status: the key or token is stored on this device",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存"
           }
         }
       }
     },
-    "Saved build" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已保存的构建"
+    "Saved build": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存的构建"
           }
         }
       }
     },
-    "See your #Preview blocks update as you type. Errors list in the preview; tap one to jump to the line. Previews pause while the agent works and refresh when it's done." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "查看你的 #Preview 代码块随输入实时更新。错误会列在预览中；点按某个错误可跳转到对应行。智能体工作时预览会暂停，完成后会刷新。"
+    "See your #Preview blocks update as you type. Errors list in the preview; tap one to jump to the line. Previews pause while the agent works and refresh when it's done.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看你的 #Preview 代码块随输入实时更新。错误会列在预览中；点按某个错误可跳转到对应行。智能体工作时预览会暂停，完成后会刷新。"
           }
         }
       }
     },
-    "Several iOS SDKs" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "多个 iOS SDK"
+    "Several iOS SDKs": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "多个 iOS SDK"
           }
         }
       }
     },
-    "SideStore or AltStore" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SideStore 或 AltStore"
+    "SideStore or AltStore": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SideStore 或 AltStore"
           }
         }
       }
     },
-    "Sign in again" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重新登录"
+    "Sign in again": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新登录"
           }
         }
       }
     },
-    "Signing support couldn't load, so the certificate can't be checked. Reinstall Appwright and try again." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "签名支持无法加载，因此无法检查证书。请重新安装 Appwright 后重试。"
+    "Signing support couldn't load, so the certificate can't be checked. Reinstall Appwright and try again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "签名支持无法加载，因此无法检查证书。请重新安装 Appwright 后重试。"
           }
         }
       }
     },
-    "Skipped:" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已跳过："
+    "Skipped:": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已跳过："
           }
         }
       }
     },
-    "Some files didn't arrive intact. Try again to download them." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "有些文件未能完整送达。请重试下载它们。"
+    "Some files didn't arrive intact. Try again to download them.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有些文件未能完整送达。请重试下载它们。"
           }
         }
       }
     },
-    "Starting…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在启动…"
+    "Starting…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在启动…"
           }
         }
       }
     },
-    "Stop the app to export." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "停止 App 以导出。"
+    "Stop the app to export.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止 App 以导出。"
           }
         }
       }
     },
-    "Stopped" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已停止"
+    "Stopped": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已停止"
           }
         }
       }
     },
-    "Tap Import from %@ again." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "再次点按“从 %@ 导入”。"
+    "Tap Import from %@ again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再次点按“从 %@ 导入”。"
           }
         }
       }
     },
-    "Tests" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "测试"
+    "Tests": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "测试"
           }
         }
       }
     },
-    "Tests are unavailable: Swift Testing isn't installed." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "测试不可用：未安装 Swift Testing。"
+    "Tests are unavailable: Swift Testing isn't installed.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "测试不可用：未安装 Swift Testing。"
           }
         }
       }
     },
-    "That app no longer exists." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "该 App 已不存在。"
+    "That app no longer exists.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该 App 已不存在。"
           }
         }
       }
     },
-    "That doesn't look like a Brave Search key. Paste it without spaces or line breaks." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这看起来不像 Brave Search 密钥。粘贴时不要带空格或换行。"
+    "That doesn't look like a Brave Search key. Paste it without spaces or line breaks.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这看起来不像 Brave Search 密钥。粘贴时不要带空格或换行。"
           }
         }
       }
     },
-    "That file is too large to be a signing certificate." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "该文件太大，无法作为签名证书。"
+    "That file is too large to be a signing certificate.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该文件太大，无法作为签名证书。"
           }
         }
       }
     },
-    "That file isn't a .p12 certificate." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "该文件不是 .p12 证书。"
+    "That file isn't a .p12 certificate.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该文件不是 .p12 证书。"
           }
         }
       }
     },
-    "That isn't a GitHub token: tokens have no spaces or special characters." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这不是 GitHub 令牌：令牌不含空格或特殊字符。"
+    "That isn't a GitHub token: tokens have no spaces or special characters.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这不是 GitHub 令牌：令牌不含空格或特殊字符。"
           }
         }
       }
     },
-    "That password is wrong." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "密码错误。"
+    "That password is wrong.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密码错误。"
           }
         }
       }
     },
-    "The agent is working on “%@”. Stop the agent first, or import as a copy." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "智能体正在处理“%@”。请先停止智能体，或作为副本导入。"
+    "The agent is working on “%@”. Stop the agent first, or import as a copy.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "智能体正在处理“%@”。请先停止智能体，或作为副本导入。"
           }
         }
       }
     },
-    "The agent uses your own API key from an AI provider. You pay the provider directly; Appwright never sees your key." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "agent 使用你从 AI 提供商处获得的 API 密钥。你直接向提供商付费；Appwright 永远不会看到你的密钥。"
+    "The agent uses your own API key from an AI provider. You pay the provider directly; Appwright never sees your key.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "agent 使用你从 AI 提供商处获得的 API 密钥。你直接向提供商付费；Appwright 永远不会看到你的密钥。"
           }
         }
       }
     },
-    "The app didn't show a scene." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App 未显示场景。"
+    "The app didn't show a scene.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 未显示场景。"
           }
         }
       }
     },
-    "The app exited before it started." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App 在启动前已退出。"
+    "The app exited before it started.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 在启动前已退出。"
           }
         }
       }
     },
-    "The archive's bundle ID couldn't be used, so the project got a new one." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "归档的 Bundle ID 无法使用，因此项目获得了一个新的。"
+    "The archive's bundle ID couldn't be used, so the project got a new one.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "归档的 Bundle ID 无法使用，因此项目获得了一个新的。"
           }
         }
       }
     },
-    "The archive's iOS SDK version couldn't be read, so the project uses iOS %@." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法读取归档的 iOS SDK 版本，因此项目使用 iOS %@。"
+    "The archive's iOS SDK version couldn't be read, so the project uses iOS %@.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取归档的 iOS SDK 版本，因此项目使用 iOS %@。"
           }
         }
       }
     },
-    "The asset %@ would overwrite a file the app bundle needs." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "资源 %@ 会覆盖 App 包所需的文件。"
+    "The asset %@ would overwrite a file the app bundle needs.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "资源 %@ 会覆盖 App 包所需的文件。"
           }
         }
       }
     },
     "The asset path \"%@\" is not valid inside an app bundle.": {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "资源路径“%@”在 App 包内无效。"
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "资源路径“%@”在 App 包内无效。"
           }
         }
       }
     },
-    "The callback couldn't be read." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法读取回调。"
+    "The callback couldn't be read.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取回调。"
           }
         }
       }
     },
-    "The certificate couldn't be saved to the Keychain." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法将证书保存到钥匙串。"
+    "The certificate couldn't be saved to the Keychain.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法将证书保存到钥匙串。"
           }
         }
       }
     },
-    "The certificate has no team ID, so it can't sign apps." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "该证书没有团队 ID，因此无法为 App 签名。"
+    "The certificate has no team ID, so it can't sign apps.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该证书没有团队 ID，因此无法为 App 签名。"
           }
         }
       }
     },
-    "The certificate link was not meant for Appwright." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "该证书链接并非供 Appwright 使用。"
+    "The certificate link was not meant for Appwright.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该证书链接并非供 Appwright 使用。"
           }
         }
       }
     },
-    "The certificate the store sent is not valid base64." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "商店发送的证书不是有效的 base64。"
+    "The certificate the store sent is not valid base64.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "商店发送的证书不是有效的 base64。"
           }
         }
       }
     },
-    "The custom endpoint's URL isn't allowed. Fix it in Settings → Providers." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自定义端点的 URL 不被允许。在“设置 → 提供商”中修复。"
+    "The custom endpoint's URL isn't allowed. Fix it in Settings → Providers.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义端点的 URL 不被允许。在“设置 → 提供商”中修复。"
           }
         }
       }
     },
-    "The download didn't start" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下载未开始"
+    "The download didn't start": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载未开始"
           }
         }
       }
     },
-    "The download needs %@ free, and this iPhone has %@. Free up some space and try again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The download needs %1$@ free, and this iPhone has %2$@. Free up some space and try again."
+    "The download needs %@ free, and this iPhone has %@. Free up some space and try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "The download needs %1$@ free, and this iPhone has %2$@. Free up some space and try again."
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下载需要 %1$@ 可用空间，而此 iPhone 只有 %2$@。请释放一些空间后重试。"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载需要 %1$@ 可用空间，而此 iPhone 只有 %2$@。请释放一些空间后重试。"
           }
         }
       }
     },
-    "The download was damaged" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下载内容已损坏"
+    "The download was damaged": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载内容已损坏"
           }
         }
       }
     },
-    "The file isn't a zip archive." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "该文件不是 zip 归档。"
+    "The file isn't a zip archive.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该文件不是 zip 归档。"
           }
         }
       }
     },
-    "The folder “%@” isn't in the repo." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "文件夹“%@”不在仓库中。"
+    "The folder “%@” isn't in the repo.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件夹“%@”不在仓库中。"
           }
         }
       }
     },
-    "The iOS 27.3 SDK is ready to download." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iOS 27.3 SDK 已可下载。"
+    "The iOS 27.3 SDK is ready to download.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 27.3 SDK 已可下载。"
           }
         }
       }
     },
-    "The import contains a symbolic link: “%@”." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "导入内容包含符号链接：“%@”。"
+    "The import contains a symbolic link: “%@”.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入内容包含符号链接：“%@”。"
           }
         }
       }
     },
-    "The import failed (%@) and the project couldn't be put back automatically. Restore the checkpoint “%@” to undo it." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The import failed (%1$@) and the project couldn't be put back automatically. Restore the checkpoint “%2$@” to undo it."
+    "The import failed (%@) and the project couldn't be put back automatically. Restore the checkpoint “%@” to undo it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "The import failed (%1$@) and the project couldn't be put back automatically. Restore the checkpoint “%2$@” to undo it."
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "导入失败（%1$@），且项目无法自动恢复。恢复检查点“%2$@”即可撤销。"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入失败（%1$@），且项目无法自动恢复。恢复检查点“%2$@”即可撤销。"
           }
         }
       }
     },
-    "The import failed, and the project was put back as it was: %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "导入失败，项目已恢复原状：%@"
+    "The import failed, and the project was put back as it was: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入失败，项目已恢复原状：%@"
           }
         }
       }
     },
-    "The link is not a certificate import." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "该链接不是证书导入链接。"
+    "The link is not a certificate import.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该链接不是证书导入链接。"
           }
         }
       }
     },
-    "The preview build couldn't start." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "预览构建无法启动。"
+    "The preview build couldn't start.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预览构建无法启动。"
           }
         }
       }
     },
-    "The previous app did not exit. Try again in a moment." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "上一个 App 尚未退出。稍后再试。"
+    "The previous app did not exit. Try again in a moment.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上一个 App 尚未退出。稍后再试。"
           }
         }
       }
     },
-    "The project couldn't be written: %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法写入项目：%@"
+    "The project couldn't be written: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法写入项目：%@"
           }
         }
       }
     },
-    "The project has no .swift files to build." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "该项目没有可构建的 .swift 文件。"
+    "The project has no .swift files to build.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该项目没有可构建的 .swift 文件。"
           }
         }
       }
     },
-    "The repo is too large to import (25 MB compressed at most)." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "该仓库过大，无法导入（压缩后最多 25 MB）。"
+    "The repo is too large to import (25 MB compressed at most).": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该仓库过大，无法导入（压缩后最多 25 MB）。"
           }
         }
       }
     },
-    "The repo's archive couldn't be unpacked: %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法解压仓库归档：%@"
+    "The repo's archive couldn't be unpacked: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法解压仓库归档：%@"
           }
         }
       }
     },
-    "The saved build includes tests. Build the app again, then export." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保存的构建包含测试。请重新构建 App，然后导出。"
+    "The saved build includes tests. Build the app again, then export.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存的构建包含测试。请重新构建 App，然后导出。"
           }
         }
       }
     },
-    "The saved build isn't a standalone app." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已保存的构建不是独立 App。"
+    "The saved build isn't a standalone app.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存的构建不是独立 App。"
           }
         }
       }
     },
-    "The signing certificate was rejected. Import it again from %@." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "签名证书被拒绝。从 %@ 重新导入。"
+    "The signing certificate was rejected. Import it again from %@.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "签名证书被拒绝。从 %@ 重新导入。"
           }
         }
       }
     },
-    "The store did not send a certificate." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "商店未发送证书。"
+    "The store did not send a certificate.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "商店未发送证书。"
           }
         }
       }
     },
-    "The store did not send the certificate password." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "商店未发送证书密码。"
+    "The store did not send the certificate password.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "商店未发送证书密码。"
           }
         }
       }
     },
-    "The store sent an empty certificate." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "商店发送了空证书。"
+    "The store sent an empty certificate.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "商店发送了空证书。"
           }
         }
       }
     },
-    "The stored signing certificate is unreadable. Import it again." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "存储的签名证书无法读取。请重新导入。"
+    "The stored signing certificate is unreadable. Import it again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存储的签名证书无法读取。请重新导入。"
           }
         }
       }
     },
-    "The tests didn't start." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "测试未启动。"
+    "The tests didn't start.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "测试未启动。"
           }
         }
       }
     },
-    "The zip contains a symbolic link: “%@”." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "zip 包含符号链接：“%@”。"
+    "The zip contains a symbolic link: “%@”.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "zip 包含符号链接：“%@”。"
           }
         }
       }
     },
-    "The zip contains an encrypted file: “%@”." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "该 zip 包含加密文件：“%@”。"
+    "The zip contains an encrypted file: “%@”.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该 zip 包含加密文件：“%@”。"
           }
         }
       }
     },
-    "The zip contains an unsafe path: “%@”." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "zip 文件包含不安全的路径：“%@”。"
+    "The zip contains an unsafe path: “%@”.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "zip 文件包含不安全的路径：“%@”。"
           }
         }
       }
     },
-    "The zip contains “%@” more than once." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "该 zip 中包含多个“%@”。"
+    "The zip contains “%@” more than once.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该 zip 中包含多个“%@”。"
           }
         }
       }
     },
-    "The zip couldn't be unpacked: %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法解压该 zip：%@"
+    "The zip couldn't be unpacked: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法解压该 zip：%@"
           }
         }
       }
     },
-    "The zip doesn't include %@. Make it again on your Mac, then choose the new zip." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "该 zip 不包含 %@。在你的 Mac 上重新制作，然后选择新的 zip。"
+    "The zip doesn't include %@. Make it again on your Mac, then choose the new zip.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该 zip 不包含 %@。在你的 Mac 上重新制作，然后选择新的 zip。"
           }
         }
       }
     },
-    "The zip expands to more than 150 MB (stopped at “%@”)." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "zip 解压后超过 150 MB（在“%@”处停止）。"
+    "The zip expands to more than 150 MB (stopped at “%@”).": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "zip 解压后超过 150 MB（在“%@”处停止）。"
           }
         }
       }
     },
-    "The zip has too many files to import (10,000 at most)." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "该 zip 中的文件太多，无法导入（最多 10,000 个）。"
+    "The zip has too many files to import (10,000 at most).": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该 zip 中的文件太多，无法导入（最多 10,000 个）。"
           }
         }
       }
     },
-    "The zip is damaged at “%@”." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "zip 文件在“%@”处已损坏。"
+    "The zip is damaged at “%@”.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "zip 文件在“%@”处已损坏。"
           }
         }
       }
     },
-    "The zip is too large to import (25 MB at most)." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "该 zip 太大，无法导入（最多 25 MB）。"
+    "The zip is too large to import (25 MB at most).": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该 zip 太大，无法导入（最多 25 MB）。"
           }
         }
       }
     },
-    "The zip uses a feature Appwright can't read (%@)." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "该 zip 使用了 Appwright 无法读取的功能（%@）。"
+    "The zip uses a feature Appwright can't read (%@).": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该 zip 使用了 Appwright 无法读取的功能（%@）。"
           }
         }
       }
     },
-    "This app is being deleted." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此 App 正在删除。"
+    "This app is being deleted.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 App 正在删除。"
           }
         }
       }
     },
-    "This app isn't installed. Build it from Projects." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此 App 未安装。从“项目”中构建它。"
+    "This app isn't installed. Build it from Projects.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 App 未安装。从“项目”中构建它。"
           }
         }
       }
     },
-    "This chat uses %@. Add a %@ key, or start a new chat with another model." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "This chat uses %1$@. Add a %2$@ key, or start a new chat with another model."
+    "This chat uses %@. Add a %@ key, or start a new chat with another model.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "This chat uses %1$@. Add a %2$@ key, or start a new chat with another model."
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此聊天使用 %1$@。添加 %2$@ 密钥，或使用其他模型开始新聊天。"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此聊天使用 %1$@。添加 %2$@ 密钥，或使用其他模型开始新聊天。"
           }
         }
       }
     },
-    "This chat uses %@. Add an %@ key, or start a new chat with another model." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "This chat uses %1$@. Add an %2$@ key, or start a new chat with another model."
+    "This chat uses %@. Add an %@ key, or start a new chat with another model.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "This chat uses %1$@. Add an %2$@ key, or start a new chat with another model."
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此聊天使用 %1$@。请添加 %2$@ 密钥，或使用其他模型开始新聊天。"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此聊天使用 %1$@。请添加 %2$@ 密钥，或使用其他模型开始新聊天。"
           }
         }
       }
     },
-    "This chat uses a custom server. Set one up, or start a new chat with another model." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此对话使用自定义服务器。请设置一个，或用其他模型开始新对话。"
+    "This chat uses a custom server. Set one up, or start a new chat with another model.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此对话使用自定义服务器。请设置一个，或用其他模型开始新对话。"
           }
         }
       }
     },
-    "This iOS SDK needs a newer version of Appwright." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此 iOS SDK 需要较新版本的 Appwright。"
+    "This iOS SDK needs a newer version of Appwright.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 iOS SDK 需要较新版本的 Appwright。"
           }
         }
       }
     },
-    "This project uses the iOS %@ SDK" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此项目使用 iOS %@ SDK"
+    "This project uses the iOS %@ SDK": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此项目使用 iOS %@ SDK"
           }
         }
       }
     },
-    "This project uses the iOS %@ SDK, which isn't installed. Download it, or switch the project's SDK in Build Settings." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此项目使用 iOS %@ SDK，但它尚未安装。请下载它，或在构建设置中切换项目的 SDK。"
+    "This project uses the iOS %@ SDK, which isn't installed. Download it, or switch the project's SDK in Build Settings.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此项目使用 iOS %@ SDK，但它尚未安装。请下载它，或在构建设置中切换项目的 SDK。"
           }
         }
       }
     },
-    "This version of Appwright can't download that SDK." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此版本的 Appwright 无法下载该 SDK。"
+    "This version of Appwright can't download that SDK.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此版本的 Appwright 无法下载该 SDK。"
           }
         }
       }
     },
-    "This version of Appwright can't use the iOS %@ SDK." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此版本的 Appwright 无法使用 iOS %@ SDK。"
+    "This version of Appwright can't use the iOS %@ SDK.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此版本的 Appwright 无法使用 iOS %@ SDK。"
           }
         }
       }
     },
-    "Try again in a few minutes." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "几分钟后重试。"
+    "Try again in a few minutes.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "几分钟后重试。"
           }
         }
       }
     },
-    "Two packages would both produce %@." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "两个包都会生成 %@。"
+    "Two packages would both produce %@.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "两个包都会生成 %@。"
           }
         }
       }
     },
-    "Update Appwright" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更新 Appwright"
+    "Update Appwright": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新 Appwright"
           }
         }
       }
     },
-    "Used by %lld projects: %@" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Used by %1$lld project: %2$@"
+    "Used by %lld projects: %@": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Used by %1$lld project: %2$@"
                 }
               },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Used by %1$lld projects: %2$@"
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Used by %1$lld projects: %2$@"
                 }
               }
             }
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "被 %lld 个项目使用：%@"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "被 %lld 个项目使用：%@"
           }
         }
       }
     },
-    "Version 1.0 (53)" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "版本 1.0 (53)"
+    "Version 1.0 (53)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版本 1.0 (53)"
           }
         }
       }
     },
-    "Version 1.0 (56)" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "版本 1.0 (56)"
+    "Version 1.0 (56)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版本 1.0 (56)"
           }
         }
       }
     },
-    "Wait for the agent to finish to export." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "等 agent 完成后再导出。"
+    "Wait for the agent to finish to export.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等 agent 完成后再导出。"
           }
         }
       }
     },
-    "Warnings:" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "警告："
+    "Warnings:": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "警告："
           }
         }
       }
     },
-    "Write Swift Testing tests in a Tests folder and run them on your iPhone. The agent can run them too." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 Tests 文件夹中编写 Swift Testing 测试，并在你的 iPhone 上运行。Agent 也可以运行它们。"
+    "Write Swift Testing tests in a Tests folder and run them on your iPhone. The agent can run them too.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Tests 文件夹中编写 Swift Testing 测试，并在你的 iPhone 上运行。Agent 也可以运行它们。"
           }
         }
       }
     },
-    "Wrong Xcode version" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Xcode 版本错误"
+    "Wrong Xcode version": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xcode 版本错误"
           }
         }
       }
     },
-    "Wrong password, or the file is damaged." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "密码错误，或文件已损坏。"
+    "Wrong password, or the file is damaged.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密码错误，或文件已损坏。"
           }
         }
       }
     },
-    "You can still create, edit and run apps without the agent. Add a key any time in Settings." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没有 agent，你仍可创建、编辑和运行 App。随时可在设置中添加密钥。"
+    "You can still create, edit and run apps without the agent. Add a key any time in Settings.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有 agent，你仍可创建、编辑和运行 App。随时可在设置中添加密钥。"
           }
         }
       }
     },
-    "You're offline" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你已离线"
+    "You're offline": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你已离线"
           }
         }
       }
     },
-    "You've made changes since this build." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自此构建以来你已做出更改。"
+    "You've made changes since this build.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自此构建以来你已做出更改。"
           }
         }
       }
     },
-    "Your Apple sign-in has expired. Sign in again to continue the download." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的 Apple 登录已过期。请重新登录以继续下载。"
+    "Your Apple sign-in has expired. Sign in again to continue the download.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的 Apple 登录已过期。请重新登录以继续下载。"
           }
         }
       }
     },
-    "Your changes couldn't be saved, so the preview wasn't built." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的更改无法保存，因此预览未构建。"
+    "Your changes couldn't be saved, so the preview wasn't built.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的更改无法保存，因此预览未构建。"
           }
         }
       }
     },
-    "Your key is saved. Choose one of that provider's models for the agent to use." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的密钥已保存。选择该服务商的一个模型供智能体使用。"
+    "Your key is saved. Choose one of that provider's models for the agent to use.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的密钥已保存。选择该服务商的一个模型供智能体使用。"
           }
         }
       }
     },
-    "a file in the app could not be read" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App 中的一个文件无法读取"
+    "a file in the app could not be read": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 中的一个文件无法读取"
           }
         }
       }
     },
-    "a file in the project could not be read" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "项目中的某个文件无法读取"
+    "a file in the project could not be read": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "项目中的某个文件无法读取"
           }
         }
       }
     },
-    "another project took the bundle ID" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "另一个项目占用了该 bundle ID"
+    "another project took the bundle ID": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另一个项目占用了该 bundle ID"
           }
         }
       }
     },
-    "asset catalogs (.xcassets)" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "资产目录（.xcassets）"
+    "asset catalogs (.xcassets)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "资产目录（.xcassets）"
           }
         }
       }
     },
-    "compression method %@" : {
-      "comment" : "A zip feature that isn't supported; the number identifies the method",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "压缩方法 %@"
+    "compression method %@": {
+      "comment": "A zip feature that isn't supported; the number identifies the method",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩方法 %@"
           }
         }
       }
     },
-    "couldn't be read" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法读取"
+    "couldn't be read": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取"
           }
         }
       }
     },
-    "couldn't save the linker runtime (%@); free up some space on this device and try again" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法保存链接器运行时（%@）；在此设备上释放一些空间后重试"
+    "couldn't save the linker runtime (%@); free up some space on this device and try again": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法保存链接器运行时（%@）；在此设备上释放一些空间后重试"
           }
         }
       }
     },
-    "entitlements files" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "entitlements 文件"
+    "entitlements files": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "entitlements 文件"
           }
         }
       }
     },
-    "entry name" : {
-      "comment" : "Which part of a damaged zip file is wrong: a file name inside it",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "条目名称"
+    "entry name": {
+      "comment": "Which part of a damaged zip file is wrong: a file name inside it",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "条目名称"
           }
         }
       }
     },
-    "iOS 27.3" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iOS 27.3"
+    "iOS 27.3": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 27.3"
           }
         }
       }
     },
-    "isn't %@" : {
-      "comment" : "Why a file was skipped, after its name; the value is the expected file type",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不是 %@"
+    "isn't %@": {
+      "comment": "Why a file was skipped, after its name; the value is the expected file type",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不是 %@"
           }
         }
       }
     },
-    "isn't a CAF audio file" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不是 CAF 音频文件"
+    "isn't a CAF audio file": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不是 CAF 音频文件"
           }
         }
       }
     },
-    "isn't a GIF" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不是 GIF"
+    "isn't a GIF": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不是 GIF"
           }
         }
       }
     },
-    "isn't a HEIC image" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不是 HEIC 图像"
+    "isn't a HEIC image": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不是 HEIC 图像"
           }
         }
       }
     },
-    "isn't a JPEG" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不是 JPEG"
+    "isn't a JPEG": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不是 JPEG"
           }
         }
       }
     },
-    "isn't a PDF" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不是 PDF"
+    "isn't a PDF": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不是 PDF"
           }
         }
       }
     },
-    "isn't a PNG" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不是 PNG"
+    "isn't a PNG": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不是 PNG"
           }
         }
       }
     },
-    "isn't a QuickTime video" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不是 QuickTime 视频"
+    "isn't a QuickTime video": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不是 QuickTime 视频"
           }
         }
       }
     },
-    "isn't a WAV file" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不是 WAV 文件"
+    "isn't a WAV file": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不是 WAV 文件"
           }
         }
       }
     },
-    "isn't a WebP image" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不是 WebP 图像"
+    "isn't a WebP image": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不是 WebP 图像"
           }
         }
       }
     },
-    "isn't an M4A audio file" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不是 M4A 音频文件"
+    "isn't an M4A audio file": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不是 M4A 音频文件"
           }
         }
       }
     },
-    "isn't an MP3 file" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不是 MP3 文件"
+    "isn't an MP3 file": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不是 MP3 文件"
           }
         }
       }
     },
-    "isn't an MP4 video" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不是 MP4 视频"
+    "isn't an MP4 video": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不是 MP4 视频"
           }
         }
       }
     },
-    "it's SwiftPM test scaffolding for XCTest; tests here use Swift Testing" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "它是用于 XCTest 的 SwiftPM 测试脚手架；这里的测试使用 Swift Testing"
+    "it's SwiftPM test scaffolding for XCTest; tests here use Swift Testing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它是用于 XCTest 的 SwiftPM 测试脚手架；这里的测试使用 Swift Testing"
           }
         }
       }
     },
-    "its contents aren't valid" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "其内容无效"
+    "its contents aren't valid": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其内容无效"
           }
         }
       }
     },
-    "its name can't be used in a project" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "其名称无法在项目中使用"
+    "its name can't be used in a project": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其名称无法在项目中使用"
           }
         }
       }
     },
-    "larger than %@" : {
-      "comment" : "Why a file was skipped, after its name; the value is a size limit",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "大于 %@"
+    "larger than %@": {
+      "comment": "Why a file was skipped, after its name; the value is a size limit",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大于 %@"
           }
         }
       }
     },
-    "less than a second" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不到一秒"
+    "less than a second": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不到一秒"
           }
         }
       }
     },
-    "multi-disk zip" : {
-      "comment" : "A zip feature that isn't supported: split across several files",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "多卷 zip"
+    "multi-disk zip": {
+      "comment": "A zip feature that isn't supported: split across several files",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "多卷 zip"
           }
         }
       }
     },
-    "other files" : {
-      "comment" : "Kind of file left out of an import: anything not listed elsewhere",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "其他文件"
+    "other files": {
+      "comment": "Kind of file left out of an import: anything not listed elsewhere",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他文件"
           }
         }
       }
     },
-    "project.json's “%@” couldn't be read, so the default was used." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法读取 project.json 的“%@”，因此使用了默认值。"
+    "project.json's “%@” couldn't be read, so the default was used.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取 project.json 的“%@”，因此使用了默认值。"
           }
         }
       }
     },
-    "repo docs (README, LICENSE…)" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "仓库文档（README、LICENSE…）"
+    "repo docs (README, LICENSE…)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仓库文档（README、LICENSE…）"
           }
         }
       }
     },
-    "storyboards and XIBs" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "storyboard 和 XIB"
+    "storyboards and XIBs": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "storyboard 和 XIB"
           }
         }
       }
     },
-    "the app changed while it was being exported" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App 在导出期间发生了变化"
+    "the app changed while it was being exported": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 在导出期间发生了变化"
           }
         }
       }
     },
-    "the app contains a file that isn't a plain file" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "该 App 包含一个不是普通文件的文件"
+    "the app contains a file that isn't a plain file": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该 App 包含一个不是普通文件的文件"
           }
         }
       }
     },
-    "the app contains a hard-linked file" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "该 App 包含一个硬链接文件"
+    "the app contains a hard-linked file": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该 App 包含一个硬链接文件"
           }
         }
       }
     },
-    "the app contains a symbolic link" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App 包含符号链接"
+    "the app contains a symbolic link": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 包含符号链接"
           }
         }
       }
     },
-    "the app contains an invalid file name" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App 包含无效文件名"
+    "the app contains an invalid file name": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 包含无效文件名"
           }
         }
       }
     },
-    "the app is missing" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App 缺失"
+    "the app is missing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 缺失"
           }
         }
       }
     },
-    "the app is too large to export" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App 过大，无法导出"
+    "the app is too large to export": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 过大，无法导出"
           }
         }
       }
     },
-    "the app's Info.plist has no executable" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "该 App 的 Info.plist 没有可执行文件"
+    "the app's Info.plist has no executable": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该 App 的 Info.plist 没有可执行文件"
           }
         }
       }
     },
-    "the app's Info.plist is unreadable" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "该 App 的 Info.plist 无法读取"
+    "the app's Info.plist is unreadable": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该 App 的 Info.plist 无法读取"
           }
         }
       }
     },
-    "the app's executable is missing" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App 的可执行文件缺失"
+    "the app's executable is missing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 的可执行文件缺失"
           }
         }
       }
     },
-    "the bundled linker runtime (%@) couldn't be unpacked" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法解包内置链接器运行时（%@）"
+    "the bundled linker runtime (%@) couldn't be unpacked": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法解包内置链接器运行时（%@）"
           }
         }
       }
     },
-    "the destination already exists" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "目标已存在"
+    "the destination already exists": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目标已存在"
           }
         }
       }
     },
-    "the project contains a file that isn't a plain file" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "项目包含一个非普通文件"
+    "the project contains a file that isn't a plain file": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "项目包含一个非普通文件"
           }
         }
       }
     },
-    "the project contains a hard-linked file" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "该项目包含硬链接文件"
+    "the project contains a hard-linked file": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该项目包含硬链接文件"
           }
         }
       }
     },
-    "the project contains a symbolic link" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "该项目包含一个符号链接"
+    "the project contains a symbolic link": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该项目包含一个符号链接"
           }
         }
       }
     },
-    "the project is too large to share (50 MB at most)" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "项目太大，无法共享（最多 50 MB）"
+    "the project is too large to share (50 MB at most)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "项目太大，无法共享（最多 50 MB）"
           }
         }
       }
     },
-    "the project's assets would pass %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "项目的资源将超过 %@"
+    "the project's assets would pass %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "项目的资源将超过 %@"
           }
         }
       }
     },
-    "this build of Appwright is missing its linker runtime (%@)" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此 Appwright 构建缺失其链接器运行时（%@）"
+    "this build of Appwright is missing its linker runtime (%@)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 Appwright 构建缺失其链接器运行时（%@）"
           }
         }
       }
     },
-    "this iPhone" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此 iPhone"
+    "this iPhone": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 iPhone"
           }
         }
       }
     },
-    "“%@” couldn't be read." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法读取“%@”。"
+    "“%@” couldn't be read.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取“%@”。"
           }
         }
       }
     },
-    "“%@” isn't a GitHub repo. Enter owner/repo or a github.com link, optionally to a branch and folder." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@”不是 GitHub 仓库。请输入 owner/repo 或 github.com 链接，可选地指向分支和文件夹。"
+    "“%@” isn't a GitHub repo. Enter owner/repo or a github.com link, optionally to a branch and folder.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”不是 GitHub 仓库。请输入 owner/repo 或 github.com 链接，可选地指向分支和文件夹。"
           }
         }
       }
     },
-    "“%@” isn't a safe name" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@”不是安全的名称"
+    "“%@” isn't a safe name": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”不是安全的名称"
           }
         }
       }
     },
-    "“%@” isn't a valid GitHub repo path." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@”不是有效的 GitHub 仓库路径。"
+    "“%@” isn't a valid GitHub repo path.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”不是有效的 GitHub 仓库路径。"
           }
         }
       }
     }
   },
-  "version" : "1.0"
+  "version": "1.0"
 }
