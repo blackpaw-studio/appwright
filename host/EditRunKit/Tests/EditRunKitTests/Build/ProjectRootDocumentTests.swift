@@ -60,7 +60,7 @@ import Testing
     func aFileWithAnUnusableKeyIsBrokenAndLeftAlone(isNested: Bool) throws {
         let fx = try makeFixture()
         defer { fx.cleanUp() }
-        let entry = "<key>\(String(repeating: "k", count: UntrustedPlist.maxKeyLength + 1))</key><true/>"
+        let entry = "<key>\(String(repeating: "k", count: UntrustedText.maxLength + 1))</key><true/>"
         let text = plistXML("<dict>\(isNested ? "<key>Outer</key><dict>\(entry)</dict>" : entry)</dict>")
         for file in [ProjectRootFile.infoPlist, .entitlements] { try fx.store.writeRootFile(file, Data(text.utf8), in: fx.id) }
 
