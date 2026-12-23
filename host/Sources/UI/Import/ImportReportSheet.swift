@@ -65,7 +65,9 @@ struct ImportReportSheet: View {
                         ForEach(report.skippedKinds, id: \.label) { kind in
                             LabeledContent(kind.label, value: "\(kind.count)") // l10n: ImportReport
                         }
-                        ForEach(report.skips, id: \.path) { skip in
+                        // By position: files whose names were cut can share a label.
+                        ForEach(report.skips.indices, id: \.self) { index in
+                            let skip = report.skips[index]
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(verbatim: skip.path)
                                 reason(skip.reason.text)

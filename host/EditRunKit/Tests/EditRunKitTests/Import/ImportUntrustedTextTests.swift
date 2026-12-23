@@ -20,12 +20,16 @@ import AgentKit
                                               .init(path: "A/Resources/c\(Self.marks).txt", reason: .invalidName)])
     }
 
-    @Test func whatTheArchiveLeftOutIsReportedOnceForEitherShape() throws {
+    /// A label is a name cut short, so different files can have the same one. Each is still a file left out.
+    @Test func everyFileLeftOutIsReportedHoweverAlikeTheirLabels() throws {
+        let start = String(repeating: "a", count: UntrustedText.maxReported)
+        let names = ["b", "c", "d"].map { "A/\(start)\($0)\(Self.marks).txt" }
         for files in [["A.swift": Self.app], ["A.swift": Self.app, "project.json": #"{"formatVersion":2,"name":"S"}"#]] {
             var context = ImportContext(fallbackName: "x")
-            context.unusablePaths = ["long…", "long…"]
-            let mapping = try ImportMapper.map(TreeFixture.tree(files), context: context).get()
-            #expect(mapping.report.skips == [.init(path: "long…", reason: .invalidName)])
+            context.unusablePaths = [names[0], names[1]].map(UntrustedText.forReport)
+            let tree = TreeFixture.tree(files.merging([names[2]: ""]) { a, _ in a })
+            let skips = try ImportMapper.map(tree, context: context).get().report.skips
+            #expect(skips == Array(repeating: .init(path: UntrustedText.forReport(names[0]), reason: .invalidName), count: 3))
         }
     }
 

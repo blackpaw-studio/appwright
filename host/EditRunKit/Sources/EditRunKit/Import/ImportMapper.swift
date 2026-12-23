@@ -20,9 +20,9 @@ public enum ImportMapper {
             let shared = try shareSource(tree, context: context)
             let mapping = if let shared { shared } else { try bestEffort(tree, context: context) }
             // The entries that never got into the tree: their names broke the rule in `UntrustedText`.
-            var seen = Set<String>()
-            let unusable = (context.unusablePaths + tree.unusablePaths).filter { seen.insert($0).inserted }
-                .map { ImportReport.Skip(path: $0, reason: .invalidName) }
+            // These are labels, cut short, so two files can have the same one. Nothing is unpacked from what the archive left
+            // out, so no file is in both lists.
+            let unusable = (context.unusablePaths + tree.unusablePaths).map { ImportReport.Skip(path: $0, reason: .invalidName) }
             guard !unusable.isEmpty else { return mapping }
             var report = mapping.report
             report.skips = unusable + report.skips
