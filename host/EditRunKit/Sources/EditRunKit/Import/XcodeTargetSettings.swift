@@ -22,7 +22,7 @@ struct XcodeTargetSettings: Equatable {
     let steps: Int
 
     init?(pbxproj data: Data, projectName: String) {
-        guard data.count <= Self.maxBytes, !data.starts(with: Data("bplist".utf8)),
+        guard data.count <= Self.maxBytes, !UntrustedPlist.isBinary(data),
               let root = (try? UntrustedPlist.read(data))?.root as? NSDictionary,
               let objects = root["objects"] as? NSDictionary else { return nil }
         var walk = Walk(objects: objects)

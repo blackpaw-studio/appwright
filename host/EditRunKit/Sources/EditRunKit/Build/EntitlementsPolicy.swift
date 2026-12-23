@@ -65,6 +65,7 @@ public enum EntitlementsPolicy {
 
     /// Every key in the file, before the policy.
     static func parse(_ data: Data) throws(EntitlementsError) -> [String: Any] {
+        guard !UntrustedPlist.isBinary(data) else { throw .malformed }
         let root: Any, format: PropertyListSerialization.PropertyListFormat
         do { (root, format) = try UntrustedPlist.read(data) } catch is UntrustedPlist.UnusableKey { throw .unusableKey } catch { throw .malformed }
         guard format == .xml else { throw .malformed }

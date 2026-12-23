@@ -18,6 +18,12 @@ private struct SpyTree: @unchecked Sendable {
     }
 }
 
+/// Every look at it gives two more that were never seen before.
+private final class EndlessArray: NSArray, @unchecked Sendable {
+    override var count: Int { 2 }
+    override func object(at index: Int) -> Any { EndlessArray() }
+}
+
 @Suite struct UntrustedPlistTests {
     private static let limit = UntrustedText.maxLength
     private static let xml = Data("<plist><dict/></plist>".utf8)
@@ -90,6 +96,46 @@ private struct SpyTree: @unchecked Sendable {
         #expect(!reads(String(repeating: "k", count: Self.limit + 1)))
         #expect(reads(String(repeating: "😀", count: Self.limit / 2)))
         #expect(!reads(String(repeating: "😀", count: Self.limit / 2 + 1)))
+    }
+
+    // MARK: Shared containers
+
+    /// A binary file can refer to one container any number of times. Proof is by how many are visited, never by the clock.
+    @Test(arguments: BinaryPlist.Kind.allCases)
+    func aContainerReferredToManyTimesIsVisitedOnce(kind: BinaryPlist.Kind) throws {
+        let depth = 16
+        var visits = 0
+        let read = try UntrustedPlist.read(BinaryPlist.sharedTree(kind, depth: depth)) { visits += 1 }
+        #expect(read.format == .binary)
+        #expect(visits == depth + 1)
+    }
+
+    /// Should Foundation ever hand out a copy for each reference, nothing shows that two are one. A file holds no more
+    /// containers than it has bytes, so the walk stops there.
+    @Test func aTreeWithMoreContainersThanItsFileCouldHoldIsRefused() {
+        nonisolated(unsafe) let tree = EndlessArray()
+        var visits = 0
+        #expect(throws: UntrustedPlist.TooManyContainers.self) {
+            try UntrustedPlist.$parserForTests.withValue({ _ in tree }) { try UntrustedPlist.read(Self.xml) { visits += 1 } }
+        }
+        #expect(visits <= UntrustedPlist.minContainerLimit)
+    }
+
+    /// Foundation's own parser takes exponential time over some binary files, so a reader of XML mustn't hand it one.
+    @Test(arguments: [Reader.infoPlist, .entitlements, .importedInfoPlist, .importedEntitlements, .candidateInfoPlist, .xcodeProject])
+    func aReaderOfXMLRefusesABinaryFileBeforeItIsParsed(reader: Reader) throws {
+        let binary = BinaryPlist.sharedTree(.dictionaries, depth: 2)
+        nonisolated(unsafe) var parsed = 0
+        let root = NSDictionary()
+        nonisolated(unsafe) let tree = root
+        UntrustedPlist.$parserForTests.withValue({ _ in parsed += 1; return tree }) {
+            switch reader {
+            case .infoPlist: #expect(throws: InfoPlistError.notXML) { try InfoPlistMerge.parse(binary) }
+            case .entitlements: #expect(throws: EntitlementsError.malformed) { try EntitlementsPolicy.plan(binary) }
+            default: #expect(reader.refuses(binary))
+            }
+        }
+        #expect(parsed == 0)
     }
 
     @Test func theRefusalSaysWhy() {

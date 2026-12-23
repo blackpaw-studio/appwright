@@ -80,6 +80,19 @@ import CryptoKit
         return process.terminationStatus
     }
 
+    /// XML has no way to refer to a container twice, so writing such a tree out would repeat it in full.
+    @Test func aBinaryBundlePlistIsNotReadForExport() throws {
+        let dir = try scratch()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let app = try makeApp(in: dir)
+        let plist: [String: Any] = ["CFBundleIdentifier": "studio.blackpaw.guest.pabc", "CFBundleExecutable": "Timer"]
+        try PropertyListSerialization.data(fromPropertyList: plist, format: .binary, options: 0)
+            .write(to: app.appendingPathComponent("Info.plist"))
+        #expect(throws: ExportError.failed("the app's Info.plist is unreadable")) {
+            try exporter(dir).export(app: app, appName: "Timer", bundleVersion: "41")
+        }
+    }
+
     @Test func producesAValidIPAWithThePatchedPlistAndIcons() throws {
         let dir = try scratch()
         let app = try makeApp(in: dir)

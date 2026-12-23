@@ -124,7 +124,9 @@ public struct IPAExporter: Sendable {
         let walked = try BundleZipEntries.entries(of: app, under: provisional, limits: limits)
 
         // 2. The plist and the executable's header, through no-follow, regular-file, bounded reads.
+        // A build writes XML. A binary tree can't be written back without repeating what it shares.
         guard let plistData = ConfinedFile.read(under: app, path: ["Info.plist"], maxBytes: Self.maxPlistBytes),
+              !UntrustedPlist.isBinary(plistData),
               let original = UntrustedPlist.dictionary(plistData)
         else { throw ExportError.failed(String(localized: "the app's Info.plist is unreadable", bundle: .module)) }
         guard let executable = original["CFBundleExecutable"] as? String, !executable.contains("/") else {
