@@ -113,6 +113,40 @@ import CryptoKit
         #expect(try treeHash(app) == before)
     }
 
+    // MARK: Project Info.plist
+
+    /// The whole way: the plist a Run writes into the guest bundle, then the one its export carries.
+    @Test func theProjectsKeysReachTheRunBundleAndTheExport() throws {
+        let dir = try scratch()
+        let project = Data("""
+            <plist version="1.0"><dict>
+            <key>CFBundleDisplayName</key><string>Egg Timer</string>
+            <key>CFBundleVersion</key><string>999</string>
+            <key>UISupportedExternalAccessoryProtocols</key><array><string>com.example.accessory</string></array>
+            </dict></plist>
+            """.utf8)
+        let executable = dir.appendingPathComponent("out")
+        try machO(fileType: 2).write(to: executable)
+        let app = dir.appendingPathComponent("Timer.app")
+        let generated: [String: Any] = ["CFBundleIdentifier": "studio.blackpaw.guest.pabc", "CFBundleExecutable": "Timer",
+                                        "CFBundleDisplayName": "Timer #41", "CFBundleVersion": "41"]
+        try GuestBundleAssembler.assemble(executable: executable, executableName: "Timer",
+                                          infoPlist: InfoPlistMerge.merge(generated: generated, project: try InfoPlistMerge.parse(project)),
+                                          assets: [], into: app)
+        let run = try #require(NSDictionary(contentsOf: app.appendingPathComponent("Info.plist")))
+        #expect(run["CFBundleDisplayName"] as? String == "Egg Timer")
+        #expect(run["CFBundleVersion"] as? String == "41")
+        #expect(run["UISupportedExternalAccessoryProtocols"] as? [String] == ["com.example.accessory"])
+
+        let ipa = try exporter(dir).export(app: app, appName: "Timer", bundleVersion: "41.1", projectInfoPlist: project)
+        let out = dir.appendingPathComponent("unzipped")
+        #expect(try unzip(ipa, to: out) == 0)
+        let exported = try #require(NSDictionary(contentsOf: out.appendingPathComponent("Payload/Timer.app/Info.plist")))
+        #expect(exported["CFBundleDisplayName"] as? String == "Egg Timer")
+        #expect(exported["CFBundleVersion"] as? String == "41.1")
+        #expect(exported["UISupportedExternalAccessoryProtocols"] as? [String] == ["com.example.accessory"])
+    }
+
     // MARK: Entitlements
 
     private struct SignerFailure: Error {}
