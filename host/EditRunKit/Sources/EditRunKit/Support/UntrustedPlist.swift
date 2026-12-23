@@ -6,16 +6,8 @@ import Foundation
 /// combining marks makes that quadratic, so one 256 KB key holds a build up for minutes. A dictionary cast to `[String: Any]`
 /// hashes all its keys, so they are measured here first, while they are still `NSString`s.
 enum UntrustedPlist {
-    /// A key over `maxKeyLength`, or with more than `maxMarks` combining marks in a row.
+    /// A key that breaks the rule in `UntrustedText`, at any depth.
     struct UnusableKey: Error, Equatable {}
-
-    /// In UTF-16 units. The longest keys in real files are domain names (253) and, in Xcode projects, relative paths.
-    static let maxKeyLength = 512
-    /// Unicode's own bound for text that normalizes in a small buffer (UAX #15, Stream-Safe Text Format). Without it, a file
-    /// full of keys just under the length limit still takes seconds.
-    static let maxMarks = 30
-    /// No character before this one is a combining mark.
-    private static let firstMark: unichar = 0x300
 
     /// Tests only: stands in for Foundation's parser, to hand back a tree that records what is done to it.
     @TaskLocal static var parserForTests: (@Sendable (Data) -> Any)?
@@ -40,7 +32,7 @@ enum UntrustedPlist {
             if let dictionary = next as? NSDictionary {
                 var areUsable = true
                 dictionary.enumerateKeysAndObjects { key, value, stop in
-                    guard let key = key as? NSString, isUsable(key) else {
+                    guard let key = key as? NSString, UntrustedText.isUsable(key) else {
                         areUsable = false
                         stop.pointee = true
                         return
@@ -51,23 +43,6 @@ enum UntrustedPlist {
             } else if let list = next as? NSArray {
                 for value in list where value is NSDictionary || value is NSArray { pending.append(value) }
             }
-        }
-        return true
-    }
-
-    /// The length first: a longer key's text is never read. The units are copied out as they are, so nothing is normalized.
-    private static func isUsable(_ key: NSString) -> Bool {
-        let length = key.length
-        guard length <= maxKeyLength else { return false }
-        let units = [unichar](unsafeUninitializedCapacity: length) { buffer, count in
-            if let start = buffer.baseAddress { key.getCharacters(start, range: NSRange(location: 0, length: length)) }
-            count = length
-        }
-        guard units.contains(where: { $0 >= firstMark }) else { return true }
-        var marks = 0
-        for scalar in String(decoding: units, as: UTF16.self).unicodeScalars {
-            marks = scalar.properties.canonicalCombiningClass == .notReordered ? 0 : marks + 1
-            guard marks <= maxMarks else { return false }
         }
         return true
     }

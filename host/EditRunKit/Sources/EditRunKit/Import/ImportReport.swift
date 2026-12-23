@@ -18,6 +18,8 @@ public struct ImportReport: Equatable, Sendable {
         case invalidName
         case invalidContents
         case unreadable
+        /// An icon with more pixels than are safe to decode; the value is the longest side allowed.
+        case imageTooLarge(side: Int)
         /// An older SwiftPM repo's XCTest files (`LinuxMain.swift`, `import XCTest`): projects test with Swift Testing.
         case swiftPMTestScaffolding
 
@@ -29,6 +31,7 @@ public struct ImportReport: Equatable, Sendable {
             case .invalidName: String(localized: "its name can't be used in a project", bundle: .module)
             case .invalidContents: String(localized: "its contents aren't valid", bundle: .module)
             case .unreadable: String(localized: "couldn't be read", bundle: .module)
+            case .imageTooLarge(let side): String(localized: "larger than \(String(side)) × \(String(side)) pixels", bundle: .module, comment: "Why an image was skipped, after its name; the values are the largest width and height")
             case .swiftPMTestScaffolding:
                 String(localized: "it's SwiftPM test scaffolding for XCTest; tests here use Swift Testing", bundle: .module)
             }

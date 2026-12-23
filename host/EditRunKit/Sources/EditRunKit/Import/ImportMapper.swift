@@ -17,8 +17,16 @@ public enum ImportMapper {
 
     public static func map(_ tree: ImportTree, context: ImportContext) -> Result<ImportMapping, ImportError> {
         Result { () throws(ImportError) -> ImportMapping in
-            if let mapping = try shareSource(tree, context: context) { return mapping }
-            return try bestEffort(tree, context: context)
+            let shared = try shareSource(tree, context: context)
+            let mapping = if let shared { shared } else { try bestEffort(tree, context: context) }
+            // The entries that never got into the tree: their names broke the rule in `UntrustedText`.
+            var seen = Set<String>()
+            let unusable = (context.unusablePaths + tree.unusablePaths).filter { seen.insert($0).inserted }
+                .map { ImportReport.Skip(path: $0, reason: .invalidName) }
+            guard !unusable.isEmpty else { return mapping }
+            var report = mapping.report
+            report.skips = unusable + report.skips
+            return ImportMapping(plan: mapping.plan, report: report)
         }
     }
 
@@ -40,7 +48,7 @@ public enum ImportMapper {
 
     private static func shareSource(_ tree: ImportTree, context: ImportContext) throws(ImportError) -> ImportMapping? {
         guard let base = manifestBase(tree),
-              let data = try? tree.read(base + manifestName),
+              let data = try? tree.read(base + manifestName), UntrustedText.isUsableJSON(data),
               let manifest = try? JSONDecoder().decode(SharedProjectManifest.self, from: data),
               manifest.hasManifestMarker else { return nil }
         let relative = tree.files.map { (file: $0, rest: String($0.path.dropFirst(base.count))) }
@@ -59,12 +67,12 @@ public enum ImportMapper {
             ImportAssetPlanner.Candidate(path: $0.file.path, size: $0.file.size, desired: String($0.rest.dropFirst(assetPrefix.count)),
                                          keepsFolders: true)
         }
-        let assets = ImportAssetPlanner(tree: tree, limits: context.limits, sourceNames: sources.map(\.name)).plan(candidates)
+        let assets = ImportAssetPlanner(tree: tree, limits: context.limits).plan(candidates)
         report.renames += assets.renames
         report.skips += assets.skips
 
         let resolved = carried(base + PackagesResolved.fileName, in: tree, report: &report) { data in
-            (try? JSONDecoder().decode(PackagesResolved.self, from: data)) == nil ? .invalidContents : nil
+            UntrustedText.isUsableJSON(data) && (try? JSONDecoder().decode(PackagesResolved.self, from: data)) != nil ? nil : .invalidContents
         }
         let notes = carried(base + ProjectNotes.fileName, in: tree, report: &report) {
             $0.count > ProjectNotes.maxBytes ? .tooLarge(limit: ProjectNotes.maxBytes) : nil
@@ -83,12 +91,12 @@ public enum ImportMapper {
         for file in tree.files where !handled.contains(file.path) { skipped.add(file.path) }
         report.skippedByKind = skipped.counts
 
-        let name = (try? ProjectStore.validName(manifest.name)) ?? projectName(tree, context: context)
+        let name = manifestName(manifest.name) ?? projectName(tree, context: context)
         let assetNames = assets.files.map(\.name)
         let assetOrder = ordered(assetNames, preferred: manifest.assetOrder ?? [])
         let plan = ImportPlan(
             shape: .shareSource, name: name,
-            displayName: (try? ProjectStore.validName(manifest.displayName ?? "")) ?? name,
+            displayName: manifest.displayName.flatMap(manifestName) ?? name,
             bundleID: manifest.bundleID, icon: manifest.icon, template: manifest.template,
             build: sanitized(manifest.build ?? .default, defaultSDKVersion: context.defaultSDKVersion, report: &report),
             allowedDomains: sanitized(domains: manifest.allowedDomains ?? [], report: &report),
@@ -98,6 +106,11 @@ public enum ImportMapper {
         report.sourceCount = sources.count
         report.assetCount = assets.files.count
         return ImportMapping(plan: plan, report: report)
+    }
+
+    /// A name from `project.json`, or nil when it is empty or too long.
+    private static func manifestName(_ name: String) -> String? {
+        UntrustedText.isUsable(name) ? try? ProjectStore.validName(name) : nil
     }
 
     /// An Appwright project's root files, byte for byte: a half-written plist is still what the author had, and the build
@@ -138,15 +151,15 @@ public enum ImportMapper {
     /// A project file name for each of `names`, in order: the name itself when it is valid and no earlier one has it
     /// under `key`.
     static func sourceNames(_ names: [String], key: (String) -> String = ImportNames.collisionKey) -> [String] {
-        var taken: Set<String> = []
+        var unique = UniqueNames()
         return names.map { name in
             let own = key(name)
-            if !taken.contains(own), (try? ProjectStore.validateFileName(name, existing: [])) != nil {
-                taken.insert(own)
+            if !unique.isTaken(key: own), (try? ProjectStore.validateFileName(name, existing: [])) != nil {
+                unique.insert(key: own)
                 return name
             }
-            let fixed = ImportNames.unique([ImportNames.sourceName(name)], taken: taken)
-            taken.insert(ImportNames.collisionKey(fixed))
+            let fixed = unique.free([ImportNames.sourceName(name)])
+            unique.insert(fixed)
             return fixed
         }
     }
@@ -172,21 +185,24 @@ public enum ImportMapper {
     /// project root. Anything else under `Tests/` (folders, other names, `..`), a name an app file already has, an `@main`
     /// or bytes that aren't UTF-8 is skipped and reported, by the rules the store applies to a write.
     /// `skipsXCTest` (a repo's best-effort import) also skips an older SwiftPM layout's XCTest scaffolding, which
-    /// would break every tests build.
+    /// would break every tests build. `clashes` is asked once, for all the names.
     static func testFiles(_ candidates: [(rest: String, path: String)], sources: [ImportPlan.File], tree: ImportTree,
-                          skipsXCTest: Bool = false, report: inout ImportReport) -> [ImportPlan.File] {
+                          skipsXCTest: Bool = false, report: inout ImportReport,
+                          clashes: ([String], [String]) -> [Diagnostic] = TestsRules.nameClashes) -> [ImportPlan.File] {
         var accepted: [ImportPlan.File] = []
-        for candidate in candidates.sorted(by: { $0.rest < $1.rest }) {
-            guard let path = try? ProjectPath(candidate.rest), path.isTest,
-                  TestsRules.nameClashes(appFiles: sources.map(\.name), testFiles: accepted.map(\.name) + [path.path]).isEmpty
-            else { report.skips.append(.init(path: candidate.path, reason: .invalidName)); continue }
+        let named = candidates.sorted { $0.rest < $1.rest }.map { candidate in
+            (path: candidate.path, name: (try? ProjectPath(candidate.rest)).flatMap { $0.isTest ? $0 : nil })
+        }
+        let clashing = Set(clashes(sources.map(\.name), named.compactMap(\.name?.path)).compactMap(\.file))
+        for candidate in named {
+            guard let path = candidate.name, !clashing.contains(path.path) else { report.skips.append(.init(path: candidate.path, reason: .invalidName)); continue }
             guard let data = try? tree.read(candidate.path) else {
                 report.skips.append(.init(path: candidate.path, reason: .unreadable)); continue
             }
             if skipsXCTest, let text = String(data: data, encoding: .utf8), isXCTestScaffolding(name: path.fileName, text) {
                 report.skips.append(.init(path: candidate.path, reason: .swiftPMTestScaffolding)); continue
             }
-            guard let text = String(data: data, encoding: .utf8), !TestsRules.declaresMain(text) else {
+            guard let text = String(data: data, encoding: .utf8), UntrustedText.isUsableSource(text), !TestsRules.declaresMain(text) else {
                 report.skips.append(.init(path: candidate.path, reason: .invalidContents)); continue
             }
             accepted.append(.init(name: path.path, path: candidate.path))
@@ -194,11 +210,12 @@ public enum ImportMapper {
         return accepted
     }
 
-    /// `LinuxMain.swift`, or a file that imports XCTest (possibly `@testable`), on a line of its own.
+    /// `LinuxMain.swift`, or a file that imports XCTest (possibly `@testable`), on a line of its own. Words are compared as bytes:
+    /// one can be as long as the file.
     static func isXCTestScaffolding(name: String, _ text: String) -> Bool {
         name == "LinuxMain.swift" || text.split(whereSeparator: \.isNewline).contains { line in
-            let words = line.split(whereSeparator: \.isWhitespace).filter { $0 != "@testable" }
-            return words.count >= 2 && words[0] == "import" && words[1] == "XCTest"
+            let words = line.split(whereSeparator: \.isWhitespace).lazy.map(\.utf8).filter { !$0.elementsEqual("@testable".utf8) }.prefix(2)
+            return Array(words).elementsEqual(["import".utf8, "XCTest".utf8]) { $0.elementsEqual($1) }
         }
     }
 
@@ -244,10 +261,10 @@ public enum ImportMapper {
     }
 
     private static func sanitized(domains: [String], report: inout ImportReport) -> [String] {
-        var kept: [String] = [], dropped: [String] = []
+        var kept: [String] = [], dropped: [String] = [], seen = Set<String>()
         for raw in domains {
             guard case .success(let domain) = NetworkDomain.parse(raw) else { dropped.append(raw); continue }
-            if !kept.contains(domain.value) { kept.append(domain.value) }
+            if seen.insert(domain.value).inserted { kept.append(domain.value) }
         }
         if !dropped.isEmpty { report.warnings.append(.invalidDomainsDropped(dropped)) }
         return kept

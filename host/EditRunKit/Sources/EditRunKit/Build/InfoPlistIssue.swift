@@ -50,7 +50,7 @@ public enum InfoPlistError: Error, Equatable, AudienceDescribing, InfoPlistIssue
         case .tooLarge:
             return LocalizedStringResource("\(file) is too large or too deeply nested to put in an app", bundle: .module, comment: "The value is a file name").string(for: audience)
         case .unusableKey:
-            return LocalizedStringResource("\(file) has a key that is longer than \(String(UntrustedPlist.maxKeyLength)) characters or has too many combining marks in a row", bundle: .module, comment: "The values are a file name and a number").string(for: audience)
+            return LocalizedStringResource("\(file) has a key that is longer than \(String(UntrustedText.maxLength)) characters or has too many combining marks in a row", bundle: .module, comment: "The values are a file name and a number").string(for: audience)
         case .wrongType(let key, let expected, _):
             return switch expected {
             case .string: LocalizedStringResource("\(key) must be a string", bundle: .module, comment: "The value is an Info.plist key").string(for: audience)

@@ -41,7 +41,7 @@ public enum EntitlementsError: Error, Equatable, LocalizedError {
         case .malformed: String(localized: "\(file) isn't a valid XML property list", bundle: .module, comment: "The value is a file name")
         case .notADictionary: String(localized: "\(file) must have a dictionary at its top level", bundle: .module, comment: "The value is a file name")
         case .tooLarge: String(localized: "\(file) has too many entitlements to embed in an app", bundle: .module, comment: "The value is a file name")
-        case .unusableKey: String(localized: "\(file) has a key that is longer than \(String(UntrustedPlist.maxKeyLength)) characters or has too many combining marks in a row", bundle: .module, comment: "The values are a file name and a number")
+        case .unusableKey: String(localized: "\(file) has a key that is longer than \(String(UntrustedText.maxLength)) characters or has too many combining marks in a row", bundle: .module, comment: "The values are a file name and a number")
         }
     }
 }

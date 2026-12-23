@@ -35,13 +35,12 @@ struct XcodeTargetSettings: Equatable {
         for target in walk.items(targets, limit: Walk.maxTargets).compactMap({ walk.object($0) }) {
             let configurations = walk.configurations(walk.value("buildConfigurationList", in: target))
             let name = walk.text(walk.value("name", in: target), limit: Walk.maxNameLength) ?? ""
+            let filledName = PathVariables([("PROJECT_NAME", projectName)]).fill(name) ?? ""
+            let variables = PathVariables([("SRCROOT", "."), ("PROJECT_DIR", "."), ("TARGET_NAME", filledName), ("PROJECT_NAME", projectName)])
             /// A path setting with `SRCROOT`, `PROJECT_DIR`, `TARGET_NAME` and `PROJECT_NAME` filled in.
             func path(_ key: String, in settings: NSDictionary?) -> String? {
-                guard var path = walk.text(walk.value(key, in: settings), limit: Walk.maxPathLength), !path.isEmpty else { return nil }
-                for (variable, text) in [("SRCROOT", "."), ("PROJECT_DIR", "."), ("TARGET_NAME", name), ("PROJECT_NAME", projectName)] {
-                    path = path.replacingOccurrences(of: "$(\(variable))", with: text).replacingOccurrences(of: "${\(variable)}", with: text)
-                }
-                return path
+                guard let path = walk.text(walk.value(key, in: settings), limit: Walk.maxPathLength), !path.isEmpty else { return nil }
+                return variables.fill(path)
             }
             /// The default configuration's value, else the project's.
             func effective(_ key: String) -> NSDictionary? {
@@ -65,7 +64,7 @@ struct XcodeTargetSettings: Equatable {
     /// The tree path `setting` means from the folder `base`, or nil when it is absolute, still holds a variable or
     /// climbs out of the tree. Only ever compared with the tree's own paths.
     static func treePath(_ setting: String, from base: [String]) -> String? {
-        guard !setting.hasPrefix("/"), !setting.contains("$") else { return nil }
+        guard setting.utf8.first != UInt8(ascii: "/"), !setting.utf8.contains(UInt8(ascii: "$")) else { return nil }
         var components = base
         for part in setting.split(separator: "/") where part != "." {
             if part != ".." { components.append(String(part)); continue }
@@ -94,10 +93,10 @@ struct XcodeTargetSettings: Equatable {
             return dictionary?.object(forKey: key)
         }
 
-        /// A string no longer than `limit`, measured before it is copied.
+        /// A string no longer than `limit` that keeps the rule in `UntrustedText`, checked before it is copied.
         mutating func text(_ value: Any?, limit: Int) -> String? {
             steps += 1
-            guard let string = value as? NSString, string.length <= limit else { return nil }
+            guard let string = value as? NSString, UntrustedText.isUsable(string, maxLength: limit) else { return nil }
             steps += string.length
             return string as String
         }
@@ -130,5 +129,36 @@ struct XcodeTargetSettings: Equatable {
             let sdk = (text(value("SDKROOT", in: settings), limit: Self.maxNameLength) ?? "").lowercased()
             return type == "com.apple.product-type.application" && !Self.otherPlatforms.contains(where: sdk.hasPrefix)
         }
+    }
+}
+
+/// Xcode's variables, for filling in a path.
+struct PathVariables {
+    /// Each variable as it is written, `$(NAME)` and `${NAME}`, and what it stands for.
+    private let spellings: [(text: [UInt8], value: [UInt8])]
+
+    init(_ values: [(name: String, value: String)]) {
+        spellings = values.flatMap { name, value in
+            ["$(\(name))", "${\(name)}"].map { (text: Array($0.utf8), value: Array(value.utf8)) }
+        }
+    }
+
+    /// `path` with the variables replaced, in one pass. Nil when the result can't be a path in the tree: a name filled in many
+    /// times makes it too long, or puts marks next to marks.
+    func fill(_ path: String) -> String? {
+        let bytes = Array(path.utf8)
+        var filled: [UInt8] = []
+        var index = 0
+        while index < bytes.count, filled.count <= UntrustedText.maxPathBytes {
+            if bytes[index] == UInt8(ascii: "$"), let spelling = spellings.first(where: { bytes[index...].starts(with: $0.text) }) {
+                filled += spelling.value
+                index += spelling.text.count
+            } else {
+                filled.append(bytes[index])
+                index += 1
+            }
+        }
+        let result = String(decoding: filled, as: UTF8.self)
+        return UntrustedText.isUsablePath(result) ? result : nil
     }
 }

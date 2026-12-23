@@ -48,7 +48,7 @@ extension ImportMapper {
         report.warnings += try entryPointWarnings(sources, tree: tree)
         let tests = testFiles(testCandidates, sources: sources, tree: tree, skipsXCTest: true, report: &report)
 
-        let assets = ImportAssetPlanner(tree: tree, limits: context.limits, sourceNames: sources.map(\.name)).plan(candidates)
+        let assets = ImportAssetPlanner(tree: tree, limits: context.limits).plan(candidates)
         report.renames += assets.renames
         report.skips += assets.skips
         if assets.outsideResources > 0 { report.warnings.append(.assetsOutsideResources(assets.outsideResources)) }
@@ -112,15 +112,15 @@ extension ImportMapper {
     /// then a number. Every changed name is reported.
     private static func flattenedSources(_ files: [ImportTree.File], report: inout ImportReport) -> [ImportPlan.File] {
         var accepted: [ImportPlan.File] = []
-        var taken = Set<String>()
+        var unique = UniqueNames()
         for file in files {
             let components = file.path.split(separator: "/").map(String.init)
             let original = components[components.count - 1]
             let base = ImportNames.sourceName(original)
             var candidates = [base]
             if components.count > 1 { candidates.append(ImportNames.prefix(components[components.count - 2]) + "_" + base) }
-            let name = ImportNames.unique(candidates, taken: taken)
-            taken.insert(ImportNames.collisionKey(name))
+            let name = unique.free(candidates)
+            unique.insert(name)
             accepted.append(.init(name: name, path: file.path))
             if name != original { report.renames.append(.init(from: file.path, to: name)) }
         }
@@ -142,14 +142,38 @@ extension ImportMapper {
     }
 }
 
-/// Finds an `@main` attribute at the start of a line, outside a `//` comment.
+/// Finds an `@main` attribute at the start of a line, outside a `//` comment. Reads scalars, once each: a line can be as long as
+/// the file, and searching a `String` normalizes it.
 enum EntryPointScanner {
     static func hasMainAttribute(_ source: String) -> Bool {
-        source.split(whereSeparator: \.isNewline).contains { raw in
-            let line = raw.drop { $0 == " " || $0 == "\t" }
-            guard line.hasPrefix("@main") else { return false }
-            guard let next = line.dropFirst(5).first else { return true }
-            return !(next.isLetter || next.isNumber || next == "_")
+        let attribute = Array("@main".unicodeScalars)
+        /// How much of the attribute this line has so far; nil once it can't be one.
+        var matched: Int? = 0
+        for scalar in source.unicodeScalars {
+            if matched == attribute.count {
+                if endsAttribute(scalar) { return true }
+                matched = nil
+            }
+            if isNewline(scalar) {
+                matched = 0
+            } else if let count = matched {
+                if scalar == attribute[count] { matched = count + 1 } else if count > 0 || (scalar != " " && scalar != "\t") { matched = nil }
+            }
         }
+        return matched == attribute.count
+    }
+
+    /// What `Character.isNewline` says, without making one for every scalar of the file.
+    private static func isNewline(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.value {
+        case 0x0A...0x0D, 0x85, 0x2028, 0x2029: true
+        default: false
+        }
+    }
+
+    /// A mark would make the `n` another letter.
+    private static func endsAttribute(_ scalar: Unicode.Scalar) -> Bool {
+        let next = Character(scalar)
+        return !(next.isLetter || next.isNumber || scalar == "_" || scalar.properties.isGraphemeExtend)
     }
 }

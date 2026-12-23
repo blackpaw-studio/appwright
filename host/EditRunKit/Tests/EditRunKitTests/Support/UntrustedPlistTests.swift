@@ -2,57 +2,14 @@ import Testing
 import Foundation
 @testable import EditRunKit
 
-/// A dictionary key that records every way its text can be read. Bridging to a Swift `String`, hashing and comparing all have
-/// to go through one of these; `length` is the only call that costs nothing.
-private final class SpyKey: @unchecked Sendable {
-    private(set) var measured = 0
-    private(set) var touched: [String] = []
-    private(set) var string: NSString = ""
-
-    func reset() { measured = 0; touched = [] }
-
-    /// Swift can't subclass `NSString` (it requires an initializer that can't be overridden), so the runtime does.
-    init(_ text: String) throws {
-        let text = text as NSString
-        let subclass: AnyClass = try #require(objc_allocateClassPair(NSString.self, "SpyKey-\(UUID().uuidString)", 0))
-        func override(_ selector: Selector, _ block: Any) throws {
-            let method = try #require(class_getInstanceMethod(NSString.self, selector))
-            class_addMethod(subclass, selector, imp_implementationWithBlock(block), method_getTypeEncoding(method))
-        }
-        let length: @convention(block) (AnyObject) -> Int = { [unowned self] _ in measured += 1; return text.length }
-        let character: @convention(block) (AnyObject, Int) -> unichar = { [unowned self] _, index in
-            touched.append("character"); return text.character(at: index)
-        }
-        let characters: @convention(block) (AnyObject, UnsafeMutablePointer<unichar>, NSRange) -> Void = { [unowned self] _, buffer, range in
-            touched.append("getCharacters"); text.getCharacters(buffer, range: range)
-        }
-        let hash: @convention(block) (AnyObject) -> Int = { [unowned self] _ in touched.append("hash"); return text.hash }
-        let isEqual: @convention(block) (AnyObject, AnyObject?) -> Bool = { [unowned self] me, other in
-            touched.append("isEqual"); return me === other
-        }
-        // A copy is returned retained.
-        let copy: @convention(block) (AnyObject, OpaquePointer?) -> UnsafeMutableRawPointer = { [unowned self] me, _ in
-            touched.append("copy"); return Unmanaged.passRetained(me).toOpaque()
-        }
-        try override(#selector(getter: NSString.length), length)
-        try override(#selector(NSString.character(at:)), character)
-        try override(#selector(NSString.getCharacters(_:range:)), characters)
-        try override(#selector(getter: NSObjectProtocol.hash), hash)
-        try override(#selector(NSObjectProtocol.isEqual(_:)), isEqual)
-        try override(#selector(NSCopying.copy(with:)), copy)
-        objc_registerClassPair(subclass)
-        string = try #require(class_createInstance(subclass, 0) as? NSString)
-    }
-}
-
 /// The parsed tree, whose key the test keeps hold of.
 private struct SpyTree: @unchecked Sendable {
-    let key: SpyKey
+    let key: SpyString
     let root: NSDictionary
 
     /// `depth` containers above the dictionary with the key, dictionaries and arrays in turn.
     init(keyLength: Int, depth: Int) throws {
-        key = try SpyKey(String(repeating: "k", count: keyLength))
+        key = try SpyString(String(repeating: "k", count: keyLength))
         let inner = NSMutableDictionary()
         inner.setObject(true as NSNumber, forKey: key.string)
         let nested = (0..<depth).reduce(inner as Any) { value, level in level % 2 == 0 ? NSArray(array: [value]) : NSDictionary(object: value, forKey: "n" as NSString) }
@@ -62,7 +19,7 @@ private struct SpyTree: @unchecked Sendable {
 }
 
 @Suite struct UntrustedPlistTests {
-    private static let limit = UntrustedPlist.maxKeyLength
+    private static let limit = UntrustedText.maxLength
     private static let xml = Data("<plist><dict/></plist>".utf8)
 
     /// Everything that parses a plist from outside, and whether it refused this one.
@@ -120,7 +77,7 @@ private struct SpyTree: @unchecked Sendable {
     /// Many such keys are as slow as one long one. U+1D167 is a mark outside the basic plane.
     @Test(arguments: ["\u{301}\u{323}", "\u{1D167}\u{1D167}"])
     func aLongRunOfMarksIsRefusedHoweverShortTheKey(pair: String) {
-        let most = "a" + String(repeating: pair, count: UntrustedPlist.maxMarks / 2)
+        let most = "a" + String(repeating: pair, count: UntrustedText.maxMarks / 2)
         func file(_ key: String) -> Data { Data("<plist><dict><key>x</key><dict><key>\(key)</key><true/></dict></dict></plist>".utf8) }
         #expect(UntrustedPlist.dictionary(file(most + "b" + pair)) != nil)
         #expect(UntrustedPlist.dictionary(file(most + pair)) == nil)

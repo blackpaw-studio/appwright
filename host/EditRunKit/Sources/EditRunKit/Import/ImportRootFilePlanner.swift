@@ -214,7 +214,7 @@ struct ImportRootFilePlanner {
             }
             let images: [Image]?
         }
-        guard let data = read(path, maxBytes: Self.maxContentsBytes),
+        guard let data = read(path, maxBytes: Self.maxContentsBytes), UntrustedText.isUsableJSON(data),
               let images = (try? JSONDecoder().decode(Contents.self, from: data))?.images,
               images.contains(where: { $0.filename != nil }) else { return nil }
         let others = ["mac", "watch", "watch-marketing", "tv", "vision", "macos", "watchos", "tvos", "visionos"]
@@ -232,7 +232,12 @@ struct ImportRootFilePlanner {
         }
         guard (sizes[path] ?? 0) <= file.maxBytes else { return skip(.tooLarge(limit: file.maxBytes)) }
         guard let data = try? tree.read(path) else { return skip(.unreadable) }
-        guard let original = Self.pixels(of: data), let icon = try? normalizeIcon(data) else { return skip(.invalidContents) }
+        guard Self.isIconData(data) else { return skip(.invalidContents) }
+        let icon: Data
+        do { icon = try normalizeIcon(data) } catch AppIconImageError.tooLarge {
+            return skip(.imageTooLarge(side: AppIconImage.Limit.stored.maxDimension))
+        } catch { return skip(.invalidContents) }
+        guard let original = Self.pixels(of: data) else { return skip(.invalidContents) }
         guard icon.count <= file.maxBytes else { return skip(.tooLarge(limit: file.maxBytes)) }
         if min(original.width, original.height) < Self.iconPixels,
            let stored = Self.pixels(of: icon), min(stored.width, stored.height) >= Self.iconPixels {
