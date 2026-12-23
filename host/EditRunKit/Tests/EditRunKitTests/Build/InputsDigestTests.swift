@@ -9,8 +9,10 @@ import AgentKit
         bundleID: String = "com.x.app", settings: BuildSettings = .default,
         sources: [BuildInputs.File] = [InputsDigestTests.f("A.swift", "a"), InputsDigestTests.f("B.swift", "b")],
         assets: [BuildInputs.File] = [InputsDigestTests.f("a/x.png", "px")],
-        pins: [PackagesResolved.Pin] = [.init(url: "u1", tag: "1.0.0", commit: "c1")]
-    ) -> BuildInputs { BuildInputs(bundleID: bundleID, settings: settings, sources: sources, assets: assets, pins: pins) }
+        pins: [PackagesResolved.Pin] = [.init(url: "u1", tag: "1.0.0", commit: "c1")], infoPlist: Data? = nil
+    ) -> BuildInputs {
+        BuildInputs(bundleID: bundleID, settings: settings, sources: sources, assets: assets, pins: pins, infoPlist: infoPlist)
+    }
     private static func f(_ name: String, _ text: String) -> BuildInputs.File { .init(name: name, load: { Data(text.utf8) }) }
     private func digest(_ i: BuildInputs) throws -> String { try InputsDigest.compute(i) }
 
@@ -43,6 +45,19 @@ import AgentKit
         for (index, variant) in variants.enumerated() {
             #expect(try digest(variant) != base, "variant \(index) should change the digest")
         }
+    }
+
+    /// Recorded before Info.plist was an input. Another value here would mark every app already installed as changed.
+    @Test func aProjectWithoutAnInfoPlistKeepsItsDigest() throws {
+        #expect(try digest(inputs()) == "4237e296f1ce7f4df025ca78b335b4c55aee4958a809104068a955b5846a081d")
+    }
+
+    @Test func addingOrEditingTheInfoPlistChangesTheDigest() throws {
+        let without = try digest(inputs())
+        let empty = try digest(inputs(infoPlist: Data()))
+        let one = try digest(inputs(infoPlist: Data("a".utf8)))
+        let two = try digest(inputs(infoPlist: Data("b".utf8)))
+        #expect(Set([without, empty, one, two]).count == 4)
     }
 
     @Test func bytesMovingBetweenFieldsChangeTheDigest() throws {

@@ -154,7 +154,8 @@ final class ExportModel {
                                            return data
                                        },
                                        usage: usage, signing: signing)
-            return try exporter.export(app: pristine.appURL, appName: name, bundleVersion: version)
+            return try exporter.export(app: pristine.appURL, appName: name, bundleVersion: version,
+                                       projectInfoPlist: pristine.stamp?.projectInfoPlist)
         }
     }
 
