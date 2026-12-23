@@ -55,6 +55,27 @@ import Testing
         #expect(try fx.text() == broken)
     }
 
+    /// Too long to hash safely, at the top or nested: both files count as broken, so the screen has nothing to edit.
+    @Test(arguments: [false, true])
+    func aFileWithAnUnusableKeyIsBrokenAndLeftAlone(isNested: Bool) throws {
+        let fx = try makeFixture()
+        defer { fx.cleanUp() }
+        let entry = "<key>\(String(repeating: "k", count: UntrustedPlist.maxKeyLength + 1))</key><true/>"
+        let text = plistXML("<dict>\(isNested ? "<key>Outer</key><dict>\(entry)</dict>" : entry)</dict>")
+        for file in [ProjectRootFile.infoPlist, .entitlements] { try fx.store.writeRootFile(file, Data(text.utf8), in: fx.id) }
+
+        #expect(throws: InfoPlistError.unusableKey) { try fx.store.readDocument(InfoPlistDocument.self, in: fx.id) }
+        #expect(throws: InfoPlistError.unusableKey) {
+            try fx.store.editDocument(InfoPlistDocument.self, in: fx.id) { try $0.settingMarketingVersion("2.0") }
+        }
+        #expect(throws: EntitlementsError.unusableKey) { try fx.store.readDocument(EntitlementsDocument.self, in: fx.id) }
+        #expect(throws: EntitlementsError.unusableKey) {
+            try fx.store.editDocument(EntitlementsDocument.self, in: fx.id) { $0.settingGameCenter(true) }
+        }
+        #expect(try fx.text(.infoPlist) == text)
+        #expect(try fx.text(.entitlements) == text)
+    }
+
     /// Saving loses comments and layout, so an edit that changes nothing doesn't save.
     @Test func anEditThatChangesNothingLeavesTheTextAlone() throws {
         let fx = try makeFixture()
