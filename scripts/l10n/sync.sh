@@ -77,7 +77,7 @@ sync_catalog() {  # sync_catalog <catalog> <list>
   fi
   if grep -q '"extractionState" *: *"stale"' "$synced"; then
     echo "l10n-sync: $catalog has stale keys (no longer in the source); remove them" >&2
-    ((check)) && fail=1
+    if ((check)); then fail=1; fi
   fi
 }
 
@@ -96,7 +96,7 @@ for line in missing:
     print(f"l10n-sync: widget text outside the Activity table: {line}", file=sys.stderr)
 sys.exit(1 if missing else 0)
 PY
-then ((check)) && fail=1; fi
+then if ((check)); then fail=1; fi; fi
 
 if ((check)); then python3 -I scripts/l10n/check-infoplist.py || fail=1; fi
 exit "$fail"
