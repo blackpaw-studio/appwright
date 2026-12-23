@@ -2,6 +2,7 @@ import AgentKit
 import EditRunKit
 import Foundation
 import Observation
+import os
 
 /// What the sheet learns when it opens: which build it would package and whether the project has moved on from it.
 struct ExportInspection: Equatable, Sendable {
@@ -88,6 +89,8 @@ final class ExportModel {
 
     // MARK: Live
 
+    nonisolated private static let log = Logger(subsystem: "studio.blackpaw.appwright", category: "export")
+
     static var exportsDirectory: URL { URL.cachesDirectory.appending(path: "Exports", directoryHint: .isDirectory) }
 
     /// The real export for `project`, or a scripted one when a screenshot scene asks for it.
@@ -141,6 +144,8 @@ final class ExportModel {
             let pristine: PristineApp
             do { pristine = try GuestInstaller(root: installRoot).pristine(bundleId: bundleID) }
             catch { throw ExportError.needsRebuild }
+            // Read now, like the icon: entitlements apply to the export, not to the build.
+            let signing = try exportSigning(projectDirectory: projectDirectory)
             let sequence = try ProjectStore.nextExportSequence(in: projectDirectory)
             let version = ExportVersion.bundleVersion(buildNumber: pristine.buildNumber ?? 0, exportSequence: sequence)
             let exporter = IPAExporter(exportsDir: exportsDir,
@@ -148,8 +153,20 @@ final class ExportModel {
                                            guard let data = icons[pixels] else { throw ExportError.failed("missing icon") }
                                            return data
                                        },
-                                       usage: usage)
+                                       usage: usage, signing: signing)
             return try exporter.export(app: pristine.appURL, appName: name, bundleVersion: version)
+        }
+    }
+
+    /// Nil when the project has no `App.entitlements`, or none that an app can carry: the executable is then exported as built.
+    nonisolated private static func exportSigning(projectDirectory: URL) throws -> ExportSigning? {
+        guard let data = try ProjectRootFile.entitlements.read(in: projectDirectory) else { return nil }
+        let plan = try EntitlementsPolicy.plan(data)
+        for dropped in plan.dropped { log.notice("left out entitlement \(dropped.key): \(String(describing: dropped.reason), privacy: .public)") }
+        return plan.kept.map { kept in
+            ExportSigning(entitlements: kept) { copy, bundleID, entitlements in
+                try LCRuntimeBridge.signForExport(copy, bundleID: bundleID, entitlements: entitlements)
+            }
         }
     }
 }

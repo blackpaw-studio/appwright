@@ -10,10 +10,10 @@ NS_ASSUME_NONNULL_BEGIN
 + (void)prepareHostWithURLScheme:(NSString *)urlScheme;
 /// `checkCodeSignature` on `executablePath`: whether the kernel accepts the current signature.
 + (BOOL)checkCodeSignatureAtPath:(NSString *)executablePath;
-#if TARGET_OS_SIMULATOR
-/// Re-signs `executablePath` ad hoc with ZSign (live previews spike, simulator only).
-+ (BOOL)adhocSignAtPath:(NSString *)executablePath;
-#endif
+/// Re-signs `executablePath` in place, ad hoc, with ZSign: no certificate, on a device or the simulator. `entitlements` is
+/// XML that EntitlementsPolicy has checked, or empty for none. ZSign logs to a process-wide global, so call it only
+/// while holding LCRuntimeBridge's signing lock.
++ (BOOL)adhocSignAtPath:(NSString *)executablePath bundleId:(NSString *)bundleId entitlements:(NSData *)entitlements;
 @end
 
 /// Hosts one guest: starts it in our LiveProcess extension and shows its scene full size.
