@@ -16,7 +16,7 @@ public struct InfoPlistWarning: Equatable, InfoPlistIssue {
 
     public func diagnostic(for audience: TextAudience) -> Diagnostic {
         .infoPlist(line: line, severity: .warning,
-                   message: LocalizedStringResource("Appwright sets \(key) itself, so the value here is ignored", bundle: .module, comment: "The value is an Info.plist key").string(for: audience))
+                   message: LocalizedStringResource("Appwright manages \(key), so the value here is ignored", bundle: .module, comment: "The value is an Info.plist key").string(for: audience))
     }
 }
 
