@@ -9,11 +9,6 @@ enum ImportPlistFilter {
         case filtered(Data?, dropped: [ImportReport.DroppedKey])
     }
 
-    /// The Info.plist keys Appwright sets itself (the spec's protected list): never taken from an imported file.
-    static let protectedKeys: Set<String> = [
-        "CFBundleIdentifier", "CFBundleExecutable", "CFBundlePackageType", "CFBundleSupportedPlatforms", "MinimumOSVersion",
-        "CFBundleVersion", "CFBundleIcons", "CFBundleIcons~ipad", "CFBundleIconFiles",
-    ]
     /// Keys naming a storyboard. Storyboards don't come along, and naming a missing one stops the app at launch.
     static let storyboardKeys: Set<String> = [
         "UIMainStoryboardFile", "UIMainStoryboardFile~ipad", "UIMainStoryboardFile~iphone", "NSMainStoryboardFile",
@@ -72,7 +67,7 @@ enum ImportPlistFilter {
         func entries(of dictionary: [String: Any], at parent: String, _ keys: [String?]) -> [String: Any] {
             dictionary.keys.sorted().reduce(into: [:]) { result, key in
                 let child = path(keys.isEmpty ? "" : parent + ".", cut(key))
-                if file == .infoPlist, keys.isEmpty, protectedKeys.contains(key) { return drop(child, .setByAppwright) }
+                if file == .infoPlist, keys.isEmpty, InfoPlistMerge.isProtected(key) { return drop(child, .setByAppwright) }
                 if file == .infoPlist, storyboardKeys.contains(key) { return drop(child, .storyboard) }
                 if isReference(key) { return drop(child, .buildSetting) }
                 if let value = dictionary[key].flatMap({ kept($0, at: child, keys + [key]) }) { result[key] = value }

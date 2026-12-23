@@ -161,6 +161,15 @@ import AgentKit
         #expect(mapping.report.skippedByKind.isEmpty)
     }
 
+    /// The list is the build's own, so what a build would refuse is never imported: LiveContainer's keys and the
+    /// per-device and per-platform spellings of a protected key included.
+    @Test(arguments: ["LCBundleIdentifier", "LCPatchRevision", "CFBundleVersion~ipad", "MinimumOSVersion-iphoneos"])
+    func everyKeyTheBuildProtectsIsDropped(key: String) throws {
+        let mapping = try map(["MyApp/Info.plist": plist("<key>\(key)</key><string>x</string>")])
+        #expect(mapping.plan.rootFiles.isEmpty)
+        #expect(mapping.report.droppedKeys == [.init(file: .infoPlist, key: key, reason: .setByAppwright)])
+    }
+
     static let unusablePlists: [Data] = [
         Data(), Data("<plist><dict>".utf8), Data("{ a = b; }".utf8), Data("bplist00\u{1}\u{2}".utf8), Data([0xFF, 0xFE, 0x00]),
         Data("<?xml version=\"1.0\"?><plist version=\"1.0\"><array/></plist>".utf8),
