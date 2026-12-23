@@ -85,9 +85,7 @@ public enum ImportMapper {
 
         let name = (try? ProjectStore.validName(manifest.name)) ?? projectName(tree, context: context)
         let assetNames = assets.files.map(\.name)
-        var assetOrder: [String] = []
-        for n in manifest.assetOrder ?? [] where assetNames.contains(n) && !assetOrder.contains(n) { assetOrder.append(n) }
-        assetOrder += assetNames.filter { !assetOrder.contains($0) }.sorted()
+        let assetOrder = ordered(assetNames, preferred: manifest.assetOrder ?? [])
         let plan = ImportPlan(
             shape: .shareSource, name: name,
             displayName: (try? ProjectStore.validName(manifest.displayName ?? "")) ?? name,
@@ -122,22 +120,35 @@ public enum ImportMapper {
     private static func orderedSources(_ files: [(name: String, path: String)], order: [String],
                                        report: inout ImportReport) -> [ImportPlan.File] {
         let byName = Dictionary(files.map { ($0.name, $0.path) }, uniquingKeysWith: { a, _ in a })
-        var names: [String] = []
-        for name in order where byName[name] != nil && !names.contains(name) { names.append(name) }
-        names += byName.keys.filter { !names.contains($0) }.sorted()
-        var accepted: [ImportPlan.File] = []
-        for name in names {
+        let names = ordered(Array(byName.keys), preferred: order)
+        return zip(names, sourceNames(names)).map { name, accepted in
             let path = byName[name]!
-            let taken = Set(accepted.map { ImportNames.collisionKey($0.name) })
-            if (try? ProjectStore.validateFileName(name, existing: accepted.map(\.name))) != nil {
-                accepted.append(.init(name: name, path: path))
-                continue
+            if accepted != name { report.renames.append(.init(from: path, to: accepted)) }
+            return .init(name: accepted, path: path)
+        }
+    }
+
+    /// The `preferred` names that are in `names`, once each, then the rest of `names` sorted.
+    static func ordered<Name: Hashable & Comparable>(_ names: [Name], preferred: [Name]) -> [Name] {
+        var remaining = Set(names)
+        let head = preferred.filter { remaining.remove($0) != nil }
+        return head + remaining.sorted()
+    }
+
+    /// A project file name for each of `names`, in order: the name itself when it is valid and no earlier one has it
+    /// under `key`.
+    static func sourceNames(_ names: [String], key: (String) -> String = ImportNames.collisionKey) -> [String] {
+        var taken: Set<String> = []
+        return names.map { name in
+            let own = key(name)
+            if !taken.contains(own), (try? ProjectStore.validateFileName(name, existing: [])) != nil {
+                taken.insert(own)
+                return name
             }
             let fixed = ImportNames.unique([ImportNames.sourceName(name)], taken: taken)
-            accepted.append(.init(name: fixed, path: path))
-            report.renames.append(.init(from: path, to: fixed))
+            taken.insert(ImportNames.collisionKey(fixed))
+            return fixed
         }
-        return accepted
     }
 
     /// `path` when the tree has it and `problem` finds nothing wrong with its bytes; otherwise nil, with a skip when it exists.
