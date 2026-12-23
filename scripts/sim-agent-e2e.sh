@@ -71,6 +71,7 @@ print(f'resources: deck={"ok" if rs.get("deck") == rs.get("expectedDeck") else "
 ss = r.get("screenshot") or {}
 print(f'screenshot run: image blocks in result={ss.get("imageBlocks")} Screen( text={ss.get("hasScreenText")} agent.json screenshots={[(x["runId"], x["bytes"], x["blank"]) for x in ss.get("records") or []]}')
 print(f'rename_app: project.json name={r.get("renamedProjectName")} feed row={r.get("sawRenamedRow")}')
+print(f'Info.plist: packaged display name={r.get("guestDisplayName")} undo restored it={r.get("plistUndone")}')
 ci = r.get("checkIndicator") or {}
 print(f'check banner: during final check={ci.get("sawFinalCheck")} done={ci.get("sawDone")} cleared after={ci.get("clearedAfter")}')
 lp = r.get("liveProgress") or {}
