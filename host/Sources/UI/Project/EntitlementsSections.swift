@@ -51,7 +51,7 @@ struct EntitlementsSections: View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
                                                   : AnyLayout(HStackLayout())
         return layout {
-            TextField("App Group", text: $groupDraft, prompt: Text(verbatim: "group.com.example.app"))
+            TextField(String(localized: "App Group", comment: "Field for one App Group identifier; App Group is Apple's name"), text: $groupDraft, prompt: Text(verbatim: "group.com.example.app"))
                 .accessibilityLabel("App Group")
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()

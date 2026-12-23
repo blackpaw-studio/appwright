@@ -39,8 +39,8 @@ struct PermissionMessageSheet: View {
             Form {
                 Section {
                     if isNew {
-                        Picker("Permission", selection: $permission) {
-                            Text("Choose").tag(UsagePermission?.none)
+                        Picker(String(localized: "Permission", comment: "An iOS permission an app asks for, such as Camera"), selection: $permission) {
+                            Text("Choose", comment: "Picker value when no permission is chosen yet").tag(UsagePermission?.none)
                             ForEach(available) { Text(verbatim: $0.title).tag(Optional($0)) }
                         }
                         .pickerStyle(.navigationLink)
@@ -55,7 +55,7 @@ struct PermissionMessageSheet: View {
                         .lineLimit(3...10)
                         .accessibilityLabel("Message")
                 } header: {
-                    Text("Message")
+                    Text("Message", comment: "The text iOS shows when an app asks for a permission")
                 } footer: {
                     Text("Say what your app uses it for, like “Scan receipts to add them to your list.”")
                 }

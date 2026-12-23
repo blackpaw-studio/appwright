@@ -13,7 +13,9 @@ struct InfoEntitlementsView: View {
 
     /// `-show-entitlements` (screenshot scenes) shows the section before it is offered.
     static let showsEntitlements = ProjectRootFile.offersEntitlements || DebugLaunch.contains("-show-entitlements")
-    static var title: LocalizedStringResource { showsEntitlements ? "Info & Entitlements" : "Info" }
+    static var title: LocalizedStringResource { showsEntitlements
+        ? LocalizedStringResource("Info & Entitlements", comment: "Title of the screen for a project's Info.plist and entitlements")
+        : LocalizedStringResource("Info", comment: "Title of the screen for a project's Info.plist: its app information") }
 
     private let sourceRevision: () -> Int
     private let onLateChange: () -> Void
@@ -114,7 +116,7 @@ struct InfoEntitlementsView: View {
                 }
             }
         } header: {
-            Text("Orientations")
+            Text("Orientations", comment: "Section header: screen orientations, such as portrait and landscape")
         } footer: {
             Text("The ways your app can turn once it's exported.")
         }
@@ -183,11 +185,12 @@ struct InfoEntitlementsView: View {
             Section {
                 ForEach(files, id: \.self) { file in
                     Button { finishVersion(); onOpenFile(file, nil) } label: {
-                        if model.hasFile(file) { Text("Open \(file.rawValue)") } else { Text("Create \(file.rawValue)") }
+                        if model.hasFile(file) { Text("Open \(file.rawValue)", comment: "Button: open this file in the editor") }
+                        else { Text("Create \(file.rawValue)", comment: "Button: create this missing file") }
                     }
                 }
             } header: {
-                Text("Edit as text")
+                Text("Edit as text", comment: "Section header over buttons that open the files in the code editor")
             } footer: {
                 if files.contains(.infoPlist) {
                     Text("For everything else in Info.plist. Appwright sets the bundle ID, build number, minimum iOS and icon itself.")
@@ -266,7 +269,7 @@ struct RootFileProblemSection: View {
                     Text(problem.message) // l10n: Error
                     // The parser's own messages name it already.
                     if let line = problem.line, !problem.message.contains("line \(line)") {
-                        Text("Line \(String(line))").font(.subheadline).foregroundStyle(.secondary)
+                        Text("Line \(String(line))", comment: "Where a file has a problem; the value is a line number").font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
             } icon: {
