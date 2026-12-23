@@ -1206,9 +1206,6 @@
     "No account, no tracking." : {
 
     },
-    "No custom endpoint is set up. Add one in Settings → Providers." : {
-
-    },
     "No runs have been recorded yet." : {
 
     },
@@ -1823,9 +1820,6 @@
 
     },
     "The current state is saved first, so you can restore it again." : {
-
-    },
-    "The custom endpoint's URL isn't allowed. Fix it in Settings → Providers." : {
 
     },
     "The iOS SDK this app builds with isn't installed. Get it in Settings, then try again." : {

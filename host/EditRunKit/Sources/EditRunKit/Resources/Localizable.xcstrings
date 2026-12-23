@@ -442,6 +442,9 @@
     "No branch, tag or commit named “%@” in this repo." : {
 
     },
+    "No custom endpoint is set up. Add one in Settings → Providers." : {
+
+    },
     "No previews" : {
 
     },
@@ -626,6 +629,9 @@
 
     },
     "The certificate the store sent is not valid base64." : {
+
+    },
+    "The custom endpoint's URL isn't allowed. Fix it in Settings → Providers." : {
 
     },
     "The download didn't start" : {
