@@ -153,6 +153,10 @@ extension EditorEnvironment {
             return EditorEnvironment(router: router, runLinks: runLinks, store: store, builder: model, session: session, documents: documents,
                                      scenario: exportE2E, agentSettings: agentSettings, agent: agent)
         }
+        if let rootFilesE2E = RootFilesE2EScenario.fromLaunchArguments(arguments, store: store, documents: documents, model: model) {
+            return EditorEnvironment(router: router, runLinks: runLinks, store: store, builder: model, session: session, documents: documents,
+                                     scenario: rootFilesE2E, agentSettings: agentSettings, agent: agent)
+        }
         if let probeE2E = EntitlementsProbeE2EScenario.fromLaunchArguments(arguments, store: store, documents: documents, model: model) {
             return EditorEnvironment(router: router, runLinks: runLinks, store: store, builder: model, session: session, documents: documents,
                                      scenario: probeE2E, agentSettings: agentSettings, agent: agent)

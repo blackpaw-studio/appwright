@@ -12,6 +12,7 @@ import UIKit
 /// `Documents/export-e2e/<name>.ipa` (the second export), `export-e2e.json` and finally `DONE`. The script unpacks the
 /// `.ipa` and checks the Mach-O type, the plist and the icon files; this side only records what it can see. A last export
 /// with an `App.entitlements` in the project goes to `export-e2e/entitled/`, and one with an `AppIcon.png` to `image-icon/`.
+/// This project keeps no `Info.plist`; `RootFilesE2EScenario` has one with all three files.
 @MainActor
 final class ExportE2EScenario: ScriptedScenario {
     static let flag = "-export-e2e"
@@ -195,8 +196,18 @@ final class ExportE2EScenario: ScriptedScenario {
         try store.deleteRootFile(.entitlements, in: project.id)
     }
 
-    /// Half pure green, half transparent, through the same normalizing the Edit Icon sheet does: the script checks the colours.
     private func exportWithImageIcon(project: Project, into result: inout Result) async throws {
+        try store.writeRootFile(.appIcon, try Self.iconPicture(), in: project.id)
+        let ipa = try await ExportModel.export(project: project, store: store, installRoot: documents, serializer: serializer)
+        let folder = output.appendingPathComponent("image-icon")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: ipa, to: folder.appendingPathComponent(ipa.lastPathComponent))
+        result.imageIconIPAName = ipa.lastPathComponent
+        try store.deleteRootFile(.appIcon, in: project.id)
+    }
+
+    /// Half pure green, half transparent, through the same normalizing the Edit Icon sheet does: the script checks the colours.
+    static func iconPicture() throws -> Data {
         let size = CGSize(width: 1_200, height: 1_200)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
@@ -204,13 +215,7 @@ final class ExportE2EScenario: ScriptedScenario {
             UIColor(red: 0, green: 1, blue: 0, alpha: 1).setFill()
             context.fill(CGRect(x: 0, y: 0, width: size.width / 2, height: size.height))
         }
-        try store.writeRootFile(.appIcon, AppIconImage.normalize(picture).png, in: project.id)
-        let ipa = try await ExportModel.export(project: project, store: store, installRoot: documents, serializer: serializer)
-        let folder = output.appendingPathComponent("image-icon")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try FileManager.default.copyItem(at: ipa, to: folder.appendingPathComponent(ipa.lastPathComponent))
-        result.imageIconIPAName = ipa.lastPathComponent
-        try store.deleteRootFile(.appIcon, in: project.id)
+        return try AppIconImage.normalize(picture).png
     }
 
     private static let machODylib: UInt32 = 6
