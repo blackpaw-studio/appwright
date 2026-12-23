@@ -66,11 +66,25 @@ import Testing
 
     /// The field saves as it is typed in, so a version that ends up invalid must not leave its last valid part behind.
     @Test(arguments: ["2.0-beta", nil] as [String?])
-    func typingAnInvalidVersionEndsWithTheOneBefore(original: String?) throws {
+    func anInvalidVersionEndsWithTheOneBefore(original: String?) throws {
         let start = InfoPlistDocument().setting("CFBundleShortVersionString", to: original)
         let typed = ["4", "4.5", "4.5.6", "4.5.6.7"].reduce(start) { $0.typingMarketingVersion($1, over: original) }
-        #expect(typed.marketingVersion == original)
+        #expect(typed.enteringMarketingVersion("4.5.6.7", over: original).marketingVersion == original)
         #expect(start.typingMarketingVersion("4.5", over: original).marketingVersion == "4.5")
+    }
+
+    /// Without its only key the file would go, and the editor would leave its tab, between two keystrokes.
+    @Test(arguments: ["2.1", nil] as [String?], ["", " ", "4."])
+    func theVersionStaysInTheFileUntilTypingEnds(original: String?, draft: String) throws {
+        let start = InfoPlistDocument().setting("CFBundleShortVersionString", to: original)
+        let typed = start.typingMarketingVersion("4", over: original).typingMarketingVersion(draft, over: original)
+        #expect(try typed.encoded() != nil)
+        #expect(typed.typingMarketingVersion("4.5", over: original).marketingVersion == "4.5")
+    }
+
+    @Test func aVersionLeftEmptyGoesWhenTypingEnds() {
+        let typed = InfoPlistDocument().setting("CFBundleShortVersionString", to: "2.1").typingMarketingVersion("", over: "2.1")
+        #expect(typed.enteringMarketingVersion("", over: "2.1").marketingVersion == nil)
     }
 
     // MARK: Orientations

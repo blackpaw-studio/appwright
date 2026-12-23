@@ -16,6 +16,7 @@ struct InfoEntitlementsView: View {
     static var title: LocalizedStringResource { showsEntitlements ? "Info & Entitlements" : "Info" }
 
     private let sourceRevision: () -> Int
+    private let onLateChange: () -> Void
     @State private var model: InfoEntitlementsModel
     @State private var versionDraft: String
     @State private var versionError: String?
@@ -33,6 +34,7 @@ struct InfoEntitlementsView: View {
         self.isEmbedded = isEmbedded
         self.onOpenFile = onOpenFile
         sourceRevision = { editor.sourceRevision }
+        onLateChange = editor.sourceChanged
         let model = InfoEntitlementsModel(editor: editor)
         _model = State(initialValue: model)
         _versionDraft = State(initialValue: Self.version(in: model) ?? "")
@@ -62,7 +64,7 @@ struct InfoEntitlementsView: View {
             .settingsAccessibilityLayout()
             .navigationTitle(Text(Self.title)) // l10n: LocalizedStringResource
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { if !isEmbedded { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } } }
+            .toolbar { if !isEmbedded { ToolbarItem(placement: .confirmationAction) { Button("Done") { finishVersion(); dismiss() } } } }
             .sheet(item: $message) { draft in
                 PermissionMessageSheet(draft: draft, available: availablePermissions, isLocked: isLocked) { permission, text in
                     model.editInfo { $0.settingUsage(text, for: permission) }
@@ -72,6 +74,8 @@ struct InfoEntitlementsView: View {
                 Button("OK", role: .cancel) {}
             } message: { Text(model.saveError ?? "") } // l10n: Error
             .onAppear(perform: reload)
+            // Swiped away with the keyboard up. The sheet may have reported its changes already, so this one reports itself.
+            .onDisappear { if finishVersion() { onLateChange() } }
             .onChange(of: isLocked) { reload() }
             // The agent and Undo write the files behind this screen's back.
             .onChange(of: sourceRevision()) { reload() }
@@ -123,7 +127,7 @@ struct InfoEntitlementsView: View {
                     .submitLabel(.done)
                     .focused($isEditingVersion)
                     .onChange(of: versionDraft) { _, draft in saveVersion(draft) }
-                    .onChange(of: isEditingVersion) { _, isEditing in if !isEditing { checkVersion() } }
+                    .onChange(of: isEditingVersion) { _, isEditing in if !isEditing { finishVersion() } }
             }
             if let versionError {
                 Label(versionError, systemImage: "exclamationmark.triangle.fill") // l10n: String
@@ -175,7 +179,7 @@ struct InfoEntitlementsView: View {
         if !files.isEmpty {
             Section {
                 ForEach(files, id: \.self) { file in
-                    Button { onOpenFile(file, nil) } label: {
+                    Button { finishVersion(); onOpenFile(file, nil) } label: {
                         if model.hasFile(file) { Text("Open \(file.rawValue)") } else { Text("Create \(file.rawValue)") }
                     }
                 }
@@ -223,13 +227,20 @@ struct InfoEntitlementsView: View {
         model.editInfo { $0.typingMarketingVersion(draft, over: versionBefore) }
     }
 
-    /// Done typing: says why a version wasn't saved. One the file already had is fine, whatever it looks like.
-    private func checkVersion() {
-        guard versionDraft != versionBefore ?? "" else { return }
+    /// Done typing, or leaving: an empty version loses its key only now, and one that isn't valid says so. The file's own is
+    /// fine, whatever it looks like. Returns whether the file changed.
+    @discardableResult
+    private func finishVersion() -> Bool {
+        // The agent has the file now: what it holds counts, not what was half-typed.
+        guard !isLocked else { reload(); return false }
+        let saved = Self.version(in: model)
+        guard versionDraft != saved ?? "" else { versionBefore = saved; return false }
+        guard model.editInfo({ $0.enteringMarketingVersion(versionDraft, over: versionBefore) }) else { return false }
         do {
             _ = try InfoPlistDocument().settingMarketingVersion(versionDraft)
             versionBefore = Self.version(in: model)
         } catch { versionError = error.localizedDescription }
+        return Self.version(in: model) != saved
     }
 }
 

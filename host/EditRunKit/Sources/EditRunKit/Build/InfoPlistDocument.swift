@@ -39,7 +39,14 @@ public struct InfoPlistDocument: ProjectRootDocument {
     }
 
     /// For a field that saves with every keystroke: the typed version, or `original` as it was while the text isn't one.
+    /// Never removes the key: it may be the last one, and the file would go in the middle of typing.
     public func typingMarketingVersion(_ text: String, over original: String?) -> Self {
+        if let typed = try? settingMarketingVersion(text), typed.marketingVersion != nil { return typed }
+        return original.map { setting(Self.versionKey, to: $0) } ?? self
+    }
+
+    /// When the typing is done: empty text removes the key, and text that isn't a version leaves `original`.
+    public func enteringMarketingVersion(_ text: String, over original: String?) -> Self {
         (try? settingMarketingVersion(text)) ?? setting(Self.versionKey, to: original)
     }
 
