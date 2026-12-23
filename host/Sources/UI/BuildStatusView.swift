@@ -44,11 +44,11 @@ struct BuildStatusView: View {
             // Stacked at accessibility sizes, where three tiles side by side would break words.
             let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
             layout {
-                StatTile(title: String(localized: "Builds"), value: "\(session.buildCount)", caption: String(localized: "this process"))
-                StatTile(title: String(localized: "Last"), value: session.latest.map { Self.ms($0.report.timings.total) } ?? "—",
+                StatTile(title: String(localized: "Builds"), value: "\(session.buildCount)", caption: String(localized: "this process", comment: "Caption under the build count: builds since Appwright was opened"))
+                StatTile(title: String(localized: "Last", comment: "Stat tile title: how long the last build took"), value: session.latest.map { Self.ms($0.report.timings.total) } ?? "—",
                          caption: session.latest.map { $0.report.succeeded ? String(localized: "succeeded") : String(localized: "failed") } ?? String(localized: "no builds"))
-                StatTile(title: String(localized: "Footprint"), value: Self.delta(session.latest?.report.footprintDelta),
-                         caption: session.latest.map { Self.footprintRange($0.report) } ?? String(localized: "last build"),
+                StatTile(title: String(localized: "Footprint", comment: "Stat tile title: memory footprint"), value: Self.delta(session.latest?.report.footprintDelta),
+                         caption: session.latest.map { Self.footprintRange($0.report) } ?? String(localized: "last build", comment: "Caption under the memory change: measured across the last build"),
                          isWarning: (session.latest?.report.footprintDelta ?? 0) > Self.growthWarningBytes)
             }
             .listRowInsets(EdgeInsets())

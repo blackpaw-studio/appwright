@@ -11,7 +11,7 @@ struct AcknowledgementsView: View {
     static let documents: [Document] = {
         let vendored = "LICENSES", others = "third-party-licenses"
         let entries: [(id: String, title: String, file: String, ext: String?, subdirectory: String?)] = [
-            ("notice", String(localized: "Notice"), "NOTICE", nil, nil),
+            ("notice", String(localized: "Notice", comment: "Noun: a license's NOTICE file"), "NOTICE", nil, nil),
             ("license", "Appwright (AGPL-3.0)", "LICENSE", nil, nil),
             ("lc", "LiveContainer (AGPL-3.0)", "LiveContainer-LICENSE", nil, vendored),
             ("zsign", "zsign (MIT)", "zsign-LICENSE", nil, vendored),

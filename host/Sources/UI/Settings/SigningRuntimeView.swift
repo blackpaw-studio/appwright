@@ -120,7 +120,7 @@ struct SigningRuntimeView: View {
                 Text(message).font(.footnote).foregroundStyle(.secondary) // l10n: String
             }
         } header: {
-            Text("Signing")
+            Text("Signing", comment: "Noun: code signing")
         } footer: {
             Text("""
                 Run signs your app with the certificate you import. It stays in this device's Keychain and is never shared. \
@@ -164,7 +164,7 @@ struct SigningRuntimeView: View {
             }
             .id(Self.sdkRowID)
         } header: {
-            Text("Building")
+            Text("Building", comment: "Section header for building apps; also the spoken label while a build runs")
         } footer: {
             Text("Appwright builds your apps with Apple's iOS SDKs, which you get from Apple with your Apple ID.")
         }

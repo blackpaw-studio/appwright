@@ -41,7 +41,7 @@ struct AgentPromptSheet: View {
                 }
             } header: {
                 HStack {
-                    Text("Prompt")
+                    Text("Prompt", comment: "Noun: the text the user writes to the AI agent")
                     Spacer()
                     modelMenu
                 }

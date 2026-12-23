@@ -54,7 +54,7 @@ public struct GitHubTokenBacking: KeyScreenBacking {
     public init(_ model: GitHubTokenModel) { self.model = model }
 
     public var hasKey: Bool { model.hasToken }
-    public var status: RowStatus? { hasKey ? RowStatus(text: String(localized: "Saved", bundle: .module)) : nil }
+    public var status: RowStatus? { hasKey ? RowStatus(text: String(localized: "Saved", bundle: .module, comment: "Status: the key or token is stored on this device")) : nil }
     public var detail: String? { nil }
     public var errorMessage: String? { model.errorMessage }
 

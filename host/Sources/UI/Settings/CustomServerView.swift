@@ -73,7 +73,7 @@ struct CustomServerView: View {
     private var serverSection: some View {
         Section("Server") {
             LabeledContent("Name") {
-                TextField("Name", text: binding(\.name, .name), prompt: Text("Custom")).multilineTextAlignment(trailing)
+                TextField("Name", text: binding(\.name, .name), prompt: Text("Custom", comment: "Placeholder name for a server the user adds")).multilineTextAlignment(trailing)
             }
             formatPicker
             VStack(alignment: .leading, spacing: 6) {

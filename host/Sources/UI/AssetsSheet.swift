@@ -429,7 +429,7 @@ private struct AssetRow: View {
     static func kindLabel(_ kind: AssetKind) -> String {
         switch kind {
         case .image: String(localized: "Image")
-        case .text: String(localized: "Text")
+        case .text: String(localized: "Text", comment: "Asset kind: a text file")
         case .audio: String(localized: "Audio")
         case .video: String(localized: "Video")
         case .font: String(localized: "Font")

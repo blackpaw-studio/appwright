@@ -68,7 +68,7 @@ final class ZipReader {
         guard let eocd = Self.lastEOCD(in: tail) else { throw Failure.notAZip }
         let disk = tail.u16(eocd + 4), directoryDisk = tail.u16(eocd + 6)
         let count = Int(tail.u16(eocd + 10)), directorySize = Int(tail.u32(eocd + 12)), offset = Int(tail.u32(eocd + 16))
-        guard disk == 0, directoryDisk == 0 else { throw Failure.unsupported(String(localized: "multi-disk zip", bundle: .module)) }
+        guard disk == 0, directoryDisk == 0 else { throw Failure.unsupported(String(localized: "multi-disk zip", bundle: .module, comment: "A zip feature that isn't supported: split across several files")) }
         guard count != 0xFFFF, offset != 0xFFFF_FFFF, directorySize != 0xFFFF_FFFF else { throw Failure.unsupported("ZIP64") }
         guard count <= limits.maxEntries, directorySize <= limits.maxDirectoryBytes else { throw Failure.tooLarge }
         let eocdOffset = length - tail.count + eocd
@@ -122,10 +122,10 @@ final class ZipReader {
             let nameLength = Int(directory.u16(at + 28)), extra = Int(directory.u16(at + 30)), comment = Int(directory.u16(at + 32))
             guard at + 46 + nameLength <= directory.count,
                   let name = String(data: directory.subdata(in: (at + 46)..<(at + 46 + nameLength)), encoding: .utf8) else {
-                throw Failure.corrupt(String(localized: "entry name", bundle: .module))
+                throw Failure.corrupt(String(localized: "entry name", bundle: .module, comment: "Which part of a damaged zip file is wrong: a file name inside it"))
             }
             guard flags & 1 == 0 else { throw Failure.encrypted(name) }
-            guard method == 0 || method == 8 else { throw Failure.unsupported(String(localized: "compression method \(String(method))", bundle: .module)) }
+            guard method == 0 || method == 8 else { throw Failure.unsupported(String(localized: "compression method \(String(method))", bundle: .module, comment: "A zip feature that isn't supported; the number identifies the method")) }
             let entry = Entry(name: name, method: method, crc32: directory.u32(at + 16), compressedSize: Int(directory.u32(at + 20)),
                               size: Int(directory.u32(at + 24)), localHeaderOffset: Int(directory.u32(at + 42)),
                               mode: directory.u32(at + 38) >> 16)

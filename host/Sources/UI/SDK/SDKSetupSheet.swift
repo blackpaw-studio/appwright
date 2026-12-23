@@ -74,7 +74,7 @@ extension SDKSetupModel {
                      : RowStatus(text: total > 0 ? String(localized: "\(completed * 100 / total)%") : String(localized: "Downloading"), isBusy: true)
         case .importing: RowStatus(text: String(localized: "Importing"), isBusy: true)
         case .failed: RowStatus(text: String(localized: "Needs attention"), tone: .warning, symbol: "exclamationmark.triangle.fill")
-        case .installed(let version, _): RowStatus(text: version.map { "iOS \($0)" } ?? String(localized: "Included"))
+        case .installed(let version, _): RowStatus(text: version.map { "iOS \($0)" } ?? String(localized: "Included", comment: "Status: this iOS SDK is bundled with Appwright"))
         }
     }
 }

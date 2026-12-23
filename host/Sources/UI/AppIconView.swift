@@ -35,7 +35,7 @@ extension AppTint {
         case .orange: String(localized: "Orange")
         case .yellow: String(localized: "Yellow")
         case .green: String(localized: "Green")
-        case .mint: String(localized: "Mint")
+        case .mint: String(localized: "Mint", comment: "Color name")
         case .teal: String(localized: "Teal")
         case .cyan: String(localized: "Cyan")
         case .blue: String(localized: "Blue")

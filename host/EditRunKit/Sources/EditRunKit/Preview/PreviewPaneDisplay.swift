@@ -73,7 +73,7 @@ extension PreviewPaneDisplay.Status {
         case .noPreviews: String(localized: "No previews", bundle: .module)
         case .building: String(localized: "Building…", bundle: .module)
         case .starting: String(localized: "Starting…", bundle: .module)
-        case .live: String(localized: "Live", bundle: .module)
+        case .live: String(localized: "Live", bundle: .module, comment: "Adjective: the preview is running and interactive")
         case .buildFailed(let summary, _): String(localized: "Build failed — \(summary)", bundle: .module)
         case .paused(let isOutOfDate): isOutOfDate ? PreviewNotice.pausedOutOfDate : PreviewNotice.paused
         case .agentWorking: PreviewNotice.agentWorking

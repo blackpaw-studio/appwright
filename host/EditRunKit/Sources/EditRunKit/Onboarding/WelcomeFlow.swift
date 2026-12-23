@@ -32,7 +32,7 @@ public final class WelcomeFlow {
 
         public var title: String {
             switch self {
-            case .later: String(localized: "Later", bundle: .module)
+            case .later: String(localized: "Later", bundle: .module, comment: "Button: skip this step for now")
             case .continue: String(localized: "Continue", bundle: .module)
             }
         }

@@ -18,7 +18,7 @@ public enum GuestNotificationList {
             let title = [item.title, item.body, item.id].first { !$0.isEmpty } ?? item.id
             let detail = !item.title.isEmpty && !item.body.isEmpty ? item.body : nil
             return Row(id: item.id, title: title, detail: detail, nextFireDate: item.nextFireDate,
-                       repeatLabel: item.repeats ? String(localized: "Repeats", bundle: .module) : nil)
+                       repeatLabel: item.repeats ? String(localized: "Repeats", bundle: .module, comment: "A notification is scheduled to repeat") : nil)
         }
     }
 

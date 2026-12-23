@@ -129,7 +129,7 @@ struct CheckpointsSheet: View {
     private static func kindName(_ kind: CheckpointKind) -> String {
         switch kind {
         case .agent: String(localized: "Before agent request")
-        case .manual: String(localized: "Saved")
+        case .manual: String(localized: "Saved", comment: "Checkpoint kind: one the user saved")
         case .beforeRestore: String(localized: "Before restore")
         }
     }

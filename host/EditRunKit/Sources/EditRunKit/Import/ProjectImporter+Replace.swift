@@ -31,7 +31,7 @@ extension ProjectImporter {
 
     /// That checkpoint's name as the person reads it.
     public static var replaceCheckpointName: String {
-        LocalizedStringResource("Before import", bundle: .module).string(for: .user)
+        LocalizedStringResource("Before import", bundle: .module, comment: "Name of the checkpoint taken before an import replaces a project").string(for: .user)
     }
 
     /// A checkpoint's title in Appwright's own screens: `Checkpoint.title`, with the labels a replace leaves translated.

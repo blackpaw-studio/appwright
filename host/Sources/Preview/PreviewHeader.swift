@@ -51,7 +51,7 @@ struct PreviewHeader: View {
     // MARK: Which preview
 
     private var shownTitle: String {
-        shownIndex.flatMap { index in previews.first { $0.index == index }.map(Self.title) } ?? String(localized: "Preview")
+        shownIndex.flatMap { index in previews.first { $0.index == index }.map(Self.title) } ?? String(localized: "Preview", comment: "Noun: a SwiftUI #Preview with no name of its own")
     }
 
     static func title(of block: PreviewBlock) -> String { block.name ?? String(localized: "Preview \(String(block.index + 1))") }

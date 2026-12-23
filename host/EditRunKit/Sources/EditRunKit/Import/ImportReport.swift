@@ -23,7 +23,7 @@ public struct ImportReport: Equatable, Sendable {
 
         public var text: String {
             switch self {
-            case .tooLarge(let limit): String(localized: "larger than \(AssetSize.label(limit))", bundle: .module)
+            case .tooLarge(let limit): String(localized: "larger than \(AssetSize.label(limit))", bundle: .module, comment: "Why a file was skipped, after its name; the value is a size limit")
             case .overQuota(let limit): String(localized: "the project's assets would pass \(AssetSize.label(limit))", bundle: .module)
             case .wrongContents(let expected): Self.mismatch(expected)
             case .invalidName: String(localized: "its name can't be used in a project", bundle: .module)
@@ -49,7 +49,7 @@ public struct ImportReport: Equatable, Sendable {
             case "an MP3 file": String(localized: "isn't an MP3 file", bundle: .module)
             case "a CAF audio file": String(localized: "isn't a CAF audio file", bundle: .module)
             case "a PDF": String(localized: "isn't a PDF", bundle: .module)
-            default: String(localized: "isn't \(expected)", bundle: .module)
+            default: String(localized: "isn't \(expected)", bundle: .module, comment: "Why a file was skipped, after its name; the value is the expected file type")
             }
         }
     }
@@ -72,7 +72,7 @@ public struct ImportReport: Equatable, Sendable {
             case .entitlements: String(localized: "entitlements files", bundle: .module)
             case .nativeCode: String(localized: "Objective-C, C and C++ files", bundle: .module)
             case .repoDocs: String(localized: "repo docs (README, LICENSE…)", bundle: .module)
-            case .other: String(localized: "other files", bundle: .module)
+            case .other: String(localized: "other files", bundle: .module, comment: "Kind of file left out of an import: anything not listed elsewhere")
             }
         }
 

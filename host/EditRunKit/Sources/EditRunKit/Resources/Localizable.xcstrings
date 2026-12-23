@@ -238,6 +238,9 @@
 
     },
     "Before import" : {
+      "comment" : "Name of the checkpoint taken before an import replaces a project"
+    },
+    "Before restoring '%@'" : {
 
     },
     "Build %@" : {
@@ -416,10 +419,10 @@
 
     },
     "Later" : {
-
+      "comment" : "Button: skip this step for now"
     },
     "Live" : {
-
+      "comment" : "Adjective: the preview is running and interactive"
     },
     "Live Previews" : {
 
@@ -524,13 +527,13 @@
 
     },
     "Repeats" : {
-
+      "comment" : "A notification is scheduled to repeat"
     },
     "Run the app once to export." : {
 
     },
     "Saved" : {
-
+      "comment" : "Status: the key or token is stored on this device"
     },
     "Saved build" : {
 
@@ -880,7 +883,7 @@
 
     },
     "compression method %@" : {
-
+      "comment" : "A zip feature that isn't supported; the number identifies the method"
     },
     "couldn't be read" : {
 
@@ -892,13 +895,13 @@
 
     },
     "entry name" : {
-
+      "comment" : "Which part of a damaged zip file is wrong: a file name inside it"
     },
     "iOS 27.3" : {
 
     },
     "isn't %@" : {
-
+      "comment" : "Why a file was skipped, after its name; the value is the expected file type"
     },
     "isn't a CAF audio file" : {
 
@@ -946,16 +949,16 @@
 
     },
     "larger than %@" : {
-
+      "comment" : "Why a file was skipped, after its name; the value is a size limit"
     },
     "less than a second" : {
 
     },
     "multi-disk zip" : {
-
+      "comment" : "A zip feature that isn't supported: split across several files"
     },
     "other files" : {
-
+      "comment" : "Kind of file left out of an import: anything not listed elsewhere"
     },
     "project.json's “%@” couldn't be read, so the default was used." : {
 

@@ -358,7 +358,7 @@
 
     },
     "Agent" : {
-
+      "comment" : "The AI assistant that writes the app, not a person"
     },
     "Agent, waiting for your answers" : {
 
@@ -376,7 +376,7 @@
 
     },
     "App" : {
-
+      "comment" : "Noun: an app the user built (Shortcuts parameter)"
     },
     "App launched" : {
 
@@ -449,7 +449,7 @@
 
     },
     "Back" : {
-
+      "comment" : "Button: return to the previous screen"
     },
     "Back to editor" : {
 
@@ -495,7 +495,7 @@
 
     },
     "Building" : {
-
+      "comment" : "Section header for building apps; also the spoken label while a build runs"
     },
     "Building needs the iOS SDK." : {
 
@@ -577,7 +577,7 @@
 
     },
     "Compiling" : {
-
+      "comment" : "Build phase in progress: the compiler is working"
     },
     "Compiling %@ (%lld of %lld)…" : {
       "localizations" : {
@@ -682,7 +682,7 @@
 
     },
     "Crash" : {
-
+      "comment" : "Noun: section describing the crash"
     },
     "Crash Log" : {
 
@@ -700,7 +700,7 @@
 
     },
     "Custom" : {
-
+      "comment" : "Placeholder name for a server the user adds"
     },
     "Custom Server" : {
 
@@ -712,7 +712,7 @@
 
     },
     "Default" : {
-
+      "comment" : "Marks the iOS SDK version that new projects use"
     },
     "Delete" : {
 
@@ -801,7 +801,7 @@
 
     },
     "Download" : {
-
+      "comment" : "Noun (download size) and button title (verb)"
     },
     "Download test support" : {
 
@@ -874,13 +874,13 @@
 
     },
     "Footprint" : {
-
+      "comment" : "Stat tile title: memory footprint"
     },
     "Format" : {
-
+      "comment" : "Noun: which API format a custom server speaks"
     },
     "Frames" : {
-
+      "comment" : "Stack frames in a crash report"
     },
     "Framework Probe" : {
 
@@ -889,7 +889,7 @@
 
     },
     "Frontend" : {
-
+      "comment" : "Short build phase name: the compiler front end"
     },
     "Get a Key" : {
 
@@ -970,7 +970,7 @@
 
     },
     "Included" : {
-
+      "comment" : "Status: this iOS SDK is bundled with Appwright"
     },
     "Included in this build" : {
 
@@ -1039,19 +1039,19 @@
 
     },
     "Last" : {
-
+      "comment" : "Stat tile title: how long the last build took"
     },
     "Last Build" : {
 
     },
     "Launch" : {
-
+      "comment" : "Short build phase name (noun): opening the built app"
     },
     "Launches the app" : {
 
     },
     "Launching" : {
-
+      "comment" : "Build phase in progress: the built app is opening"
     },
     "Launching the app…" : {
 
@@ -1060,13 +1060,13 @@
 
     },
     "Link" : {
-
+      "comment" : "Short build phase name (noun): the linker step, not a URL"
     },
     "Link failed (code %@). See log.txt." : {
 
     },
     "Linking" : {
-
+      "comment" : "Build phase in progress: the linker is working"
     },
     "Lists them" : {
 
@@ -1078,7 +1078,7 @@
 
     },
     "Log" : {
-
+      "comment" : "Noun: the build log"
     },
     "Make a shortcut" : {
 
@@ -1090,7 +1090,7 @@
 
     },
     "Mint" : {
-
+      "comment" : "Color name"
     },
     "Missing" : {
 
@@ -1108,7 +1108,7 @@
 
     },
     "Move to" : {
-
+      "comment" : "Header above the list of destination folders"
     },
     "Move to…" : {
 
@@ -1243,7 +1243,7 @@
 
     },
     "Notice" : {
-
+      "comment" : "Noun: a license's NOTICE file"
     },
     "Notifications" : {
 
@@ -1306,7 +1306,7 @@
 
     },
     "Output" : {
-
+      "comment" : "Noun: what the crashed app printed"
     },
     "Output price" : {
 
@@ -1327,7 +1327,7 @@
 
     },
     "Packaging" : {
-
+      "comment" : "Build phase in progress: the app bundle is being assembled"
     },
     "Packaging failed: %@" : {
 
@@ -1360,7 +1360,7 @@
 
     },
     "Preview" : {
-
+      "comment" : "Noun: a SwiftUI #Preview with no name of its own"
     },
     "Preview %@" : {
 
@@ -1399,7 +1399,7 @@
 
     },
     "Prompt" : {
-
+      "comment" : "Noun: the text the user writes to the AI agent"
     },
     "Providers" : {
 
@@ -1465,7 +1465,7 @@
 
     },
     "Renamed" : {
-
+      "comment" : "Header above the list of files renamed during an import"
     },
     "Rename…" : {
 
@@ -1516,7 +1516,7 @@
 
     },
     "Runtime" : {
-
+      "comment" : "Noun: the app runtime that launches built apps"
     },
     "Save" : {
 
@@ -1537,7 +1537,7 @@
 
     },
     "Saved" : {
-
+      "comment" : "Checkpoint kind: one the user saved"
     },
     "Saves the files, assets and packages as they are now." : {
 
@@ -1600,7 +1600,7 @@
 
     },
     "Signing" : {
-
+      "comment" : "Noun: code signing"
     },
     "Signing & Runtime" : {
 
@@ -1735,7 +1735,7 @@
       }
     },
     "Text" : {
-
+      "comment" : "Asset kind: a text file"
     },
     "The Preview Stopped" : {
 
@@ -1991,6 +1991,18 @@
     "Your unsaved edits couldn't be saved, so the request wasn't sent. Fix the problem shown in the editor and try again." : {
 
     },
+    "build.phase.package" : {
+      "comment" : "Short build phase name (noun): assembling the app bundle, not a Swift package",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Package"
+          }
+        }
+      }
+    },
     "failed" : {
 
     },
@@ -2019,7 +2031,7 @@
 
     },
     "last build" : {
-
+      "comment" : "Caption under the memory change: measured across the last build"
     },
     "line %@" : {
 
@@ -2040,10 +2052,17 @@
 
     },
     "this process" : {
-
+      "comment" : "Caption under the build count: builds since Appwright was opened"
     },
-    "“%@” has the same app ID. Replace keeps its chats, and its “Before import” checkpoint can undo it." : {
-
+    "“%@” has the same app ID. Replace keeps its chats, and its “%@” checkpoint can undo it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "“%1$@” has the same app ID. Replace keeps its chats, and its “%2$@” checkpoint can undo it."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
