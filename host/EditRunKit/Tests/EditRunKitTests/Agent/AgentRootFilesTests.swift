@@ -49,12 +49,27 @@ import AgentKit
         #expect(try done.read(.entitlements) == (editsEntitlements ? Data(Self.written.utf8) : Self.before))
     }
 
-    /// Covered whether or not the agent may edit them: a restore is also how an import is undone.
-    @Test(arguments: [false, true]) func undoTakesBackEveryRootFile(editsEntitlements: Bool) async throws {
+    /// Undo keeps no copy of what it replaces, so it takes back only what the agent can edit; the user's later changes
+    /// to the rest stay.
+    @Test(arguments: [false, true]) func undoTakesBackOnlyWhatTheAgentCanEdit(editsEntitlements: Bool) async throws {
         let done = try await request(editsEntitlements: editsEntitlements)
-        try done.store.writeRootFile(.entitlements, Data("changed since".utf8), in: done.project.id)
+        let mine = Data("changed since".utf8)
+        try done.store.writeRootFile(.entitlements, mine, in: done.project.id)
         try done.store.deleteRootFile(.appIcon, in: done.project.id)
         try done.chat.undo()
+        #expect(try done.read(.infoPlist) == Self.before)
+        #expect(try done.read(.entitlements) == (editsEntitlements ? Self.before : mine))
+        #expect(try done.read(.appIcon) == nil)
+    }
+
+    /// Restoring a checkpoint is also how an import is undone, so it covers the files the agent can't edit too.
+    @Test(arguments: [false, true]) func restoringACheckpointBringsBackEveryRootFile(editsEntitlements: Bool) async throws {
+        let done = try await request(editsEntitlements: editsEntitlements)
+        let snapshots = AgentSnapshotStore(store: done.store, projectID: done.project.id)
+        let beforeRequest = try #require(snapshots.list().first { $0.meta.kind == .agent })
+        try done.store.writeRootFile(.entitlements, Data("changed since".utf8), in: done.project.id)
+        try done.store.deleteRootFile(.appIcon, in: done.project.id)
+        _ = try snapshots.restore(id: beforeRequest.id)
         #expect(try done.read(.infoPlist) == Self.before)
         #expect(try done.read(.entitlements) == Self.before)
         #expect(try done.read(.appIcon) == Self.icon)
