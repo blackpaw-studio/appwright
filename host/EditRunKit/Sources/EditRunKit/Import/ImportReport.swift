@@ -131,8 +131,8 @@ public struct ImportReport: Equatable, Sendable {
         /// A `project.json` field that couldn't be read, so its default was used.
         case manifestFieldIgnored(String)
         case iconEnlarged
-        /// Root files the archive or repo had, which a replace left as the project's own.
-        case rootFilesNotReplaced([String])
+        /// The archive or repo had an icon other than the project's, which a replace keeps.
+        case iconNotReplaced
 
         public var text: String {
             switch self {
@@ -149,7 +149,7 @@ public struct ImportReport: Equatable, Sendable {
             case .bundleIDReplaced: String(localized: "The archive's bundle ID couldn't be used, so the project got a new one.", bundle: .module)
             case .manifestFieldIgnored(let field): String(localized: "project.json's “\(field)” couldn't be read, so the default was used.", bundle: .module)
             case .iconEnlarged: String(localized: "The app icon was smaller than 1024 px, so it was enlarged.", bundle: .module)
-            case .rootFilesNotReplaced(let files): String(localized: "Replacing keeps the project's own Info.plist, entitlements and icon, so these weren't imported: \(files.joined(separator: ", ")).", bundle: .module, comment: "The value is a list of file names")
+            case .iconNotReplaced: String(localized: "Replacing keeps the project's own icon, so the imported AppIcon.png wasn't used.", bundle: .module)
             }
         }
     }
@@ -170,14 +170,13 @@ public struct ImportReport: Equatable, Sendable {
         renames.isEmpty && skips.isEmpty && skippedByKind.isEmpty && warnings.isEmpty && carried.isEmpty && droppedKeys.isEmpty
     }
 
-    /// The report once a replace has ignored the staged root files: nothing was carried, and the files in `ignored`
-    /// (those that differ from the project's) are named.
+    /// The report once a replace has kept the project's icon: it wasn't carried, and the user is told when `ignored`
+    /// names it (the imported one differs from the project's).
     func replacing(ignored: [ProjectRootFile]) -> ImportReport {
         var report = self
-        report.carried = []
-        report.droppedKeys = []
+        report.carried.removeAll { $0.file == .appIcon }
         report.warnings.removeAll { $0 == .iconEnlarged }
-        if !ignored.isEmpty { report.warnings.append(.rootFilesNotReplaced(ignored.map(\.rawValue))) }
+        if !ignored.isEmpty { report.warnings.append(.iconNotReplaced) }
         return report
     }
 }

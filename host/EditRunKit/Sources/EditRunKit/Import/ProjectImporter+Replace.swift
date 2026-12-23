@@ -25,7 +25,7 @@ public enum ImportReplaceError: Error, Equatable, LocalizedError {
 }
 
 /// The parts of a replace, in order; tests use them to inject a failure.
-enum ImportReplaceStep: Equatable, Sendable { case sources, assets, packages, notes, settings }
+enum ImportReplaceStep: Equatable, Sendable { case sources, assets, packages, notes, rootFiles, settings }
 
 extension ProjectImporter {
     /// The label stored on the checkpoint a replace takes first. English: AgentKit also hands it to the model.
@@ -48,10 +48,11 @@ extension ProjectImporter {
         }
     }
 
-    /// Swaps the staged content into an existing project: sources, assets, `Packages.resolved`, notes, `build`,
-    /// `allowedDomains`, `origin` and the asset order. The project keeps its id, bundle ID, name, display name, icon, root
-    /// files, chats and checkpoints. A checkpoint covering all of it is taken first; any later failure restores it and rethrows.
-    /// The staging folder is removed either way.
+    /// Swaps the staged content into an existing project: sources, assets, `Packages.resolved`, notes, `Info.plist`,
+    /// `App.entitlements`, `build`, `allowedDomains`, `origin` and the asset order. The project keeps its id, bundle ID,
+    /// name, display name, icon (`AppIcon.png` included), chats and checkpoints. A checkpoint covering all of it is taken
+    /// first (the store must be given the root files); any later failure restores it and rethrows. The staging folder is
+    /// removed either way.
     public func commitReplace(_ staged: StagedImport, into id: UUID) throws -> ImportReplaceResult {
         defer { discard(staged) }
         let sources = try stagedSources(staged)
@@ -65,13 +66,16 @@ extension ProjectImporter {
             throw ImportReplaceError.replaceFailed(underlying: error.localizedDescription, rollbackFailed: rollbackFailed,
                                                    checkpointID: checkpoint)
         }
-        let ignored = ProjectRootFile.allCases.filter { file in
+        let ignored = Self.keptRootFiles.filter { file in
             guard let data = staged.plan.rootFiles[file] else { return false }
             return (try? store.readRootFile(file, in: id)) != data
         }
         return ImportReplaceResult(project: try store.load(id), checkpointID: checkpoint,
                                    report: staged.report.replacing(ignored: ignored))
     }
+
+    /// A replace keeps the project's own of these: the icon is the project's, whatever its content becomes.
+    private static let keptRootFiles: [ProjectRootFile] = [.appIcon]
 
     /// The staged sources as text, read before anything changes; a file that isn't UTF-8 fails the replace.
     private func stagedSources(_ staged: StagedImport) throws(ImportError) -> [(name: String, contents: String)] {
@@ -99,6 +103,15 @@ extension ProjectImporter {
         try replaceStepHook(.notes)
         let notes = "agent/" + ProjectNotes.fileName
         try replaceFile(source.appendingPathComponent(notes), at: target.appendingPathComponent(notes))
+
+        try replaceStepHook(.rootFiles)
+        for file in ProjectRootFile.allCases where !Self.keptRootFiles.contains(file) {
+            if let data = try file.read(in: source) {
+                try store.writeRootFile(file, data, in: id)
+            } else {
+                try store.deleteRootFile(file, in: id)
+            }
+        }
 
         try replaceStepHook(.settings)
         try store.setBuildSettings(id, staged.project.build)
