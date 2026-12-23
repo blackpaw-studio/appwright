@@ -157,11 +157,13 @@ A full rebuild from a fresh clone was not run for this document. What was checke
 - `scripts/make-resource-dir.sh` reproduces the release build's `work/dist/resource-dir` byte for byte.
 - The commits in step 1 are read from that same source checkout.
 
+Confirmed on 2026-12-22 from a fresh clone of the public repository with the prebuilt toolchain, not one built from source (Xcode 27.2, system bash and Python, Homebrew `zstd` and `xcodegen`): `scripts/fetch-deps.sh --all`, which did nothing when run again; the simulator build in [CONTRIBUTING.md](../CONTRIBUTING.md); `swift test` in `host/EditRunKit`; the script tests; and `scripts/build-device-ipa.sh`, whose IPA was not installed on a device.
+
 Not confirmed:
 
 - The exact `update-checkout` run from a fresh `git clone` of `swift` alone. The release builds were made from a checkout that `update-checkout` produced this way, and its log shows `swift` already present, but the run was not repeated.
 - That a device IPA needs no SDK slice. This follows from `bundle-resources.sh`, which removes `SDK/iphoneos` for device builds, and from `build-device-ipa.sh`, which rejects an IPA that contains it. A slice-less device build was not run.
 - That a device build works with only the `ios` slice in `ToolchainKit.xcframework`. `build-device-ipa.sh` says it needs one.
 - The build times and sizes above, which come from `notes/sizes-and-builds.md` and were measured on a contended machine.
-- `swift test` in `host/EditRunKit` and the simulator `xcodebuild` line above, which were not run for this document. The scene screenshots in `site/screenshots/` were built with the same `xcodebuild` command and a simulator created as above.
+- The simulator `xcodebuild` line in 7b, with its named destination, which was not run for this document. The scene screenshots in `site/screenshots/` were built with the same `xcodebuild` command and a simulator created as above.
 - Xcode versions other than 27.2.
