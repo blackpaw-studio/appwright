@@ -18,6 +18,8 @@ scripts/fetch-deps.sh            # or --sim / --device for one of them
 
 It downloads the compiler libraries and clang headers listed in `scripts/deps.json` (about 60 MB for each of device and simulator), checks their sha256, and then copies Apple's parts (macro plugins, compiler runtimes, SDK files) from your own Xcode. Those can't be redistributed, so they are never downloaded. Everything lands in `work/` and `vendor/LiveContainer/Dependencies/`, both gitignored.
 
+The download is quick. Building the SDK slices from your Xcode is not: `--all` took 50 minutes on a busy Mac, most of it test compiles that find which SDK files are needed. It leaves about 6.5 GB in `work/`, 5.4 GB of that in `work/trace`.
+
 Run it again after pulling. It does nothing when nothing changed.
 
 With another Xcode build, `--any-xcode` lets you try, but the later steps assume Xcode 27.2's SDK and clang and may fail.
@@ -48,6 +50,7 @@ scripts/build-device-ipa.sh 1.0.0 --dev      # work/dist/Appwright-1.0.0-<build>
 cd host/EditRunKit && swift test                             # app logic
 python3 -I -m unittest discover -s scripts/sideload/tests    # source.json generator
 for t in scripts/tests/test_*.sh; do bash "$t"; done         # build and release scripts
+for t in scripts/tests/test_*.py; do python3 "$t"; done      # SDK slice scripts
 ```
 
 Most logic lives in `host/EditRunKit`, so most changes can be tested without a simulator.
@@ -57,7 +60,8 @@ Most logic lives in `host/EditRunKit`, so most changes can be tested without a s
 1. Fork the repository and branch from `main`.
 2. Add a test for a change in behavior, and run the tests above.
 3. Write commit messages as `<type>: <description>` (`feat`, `fix`, `refactor`, `docs`, `test`, `chore`).
-4. Open a pull request against `main` saying what changed and how you checked it. For UI changes, include a screenshot.
+4. Leave out `host/EditRunKit/Package.resolved` if you didn't change a dependency; the IPA build rewrites it.
+5. Open a pull request against `main` saying what changed and how you checked it. For UI changes, include a screenshot.
 
 For anything large, [open an issue](https://github.com/blackpaw-studio/appwright/issues) first.
 
