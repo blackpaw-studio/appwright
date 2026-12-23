@@ -167,10 +167,11 @@ final class AgentChatSession: AgentChatHost {
                        minimumOS = dependencies.minimumOS, store = dependencies.store, id = project.id] in
                 let settings = (try? store.load(id).build) ?? .default
                 return .current(webSearch: hasSearchKey(), buildAvailable: isBuildAvailable(settings.sdkVersion),
-                                build: .init(minOS: minimumOS(settings.sdkVersion), settings: settings))
+                                build: .init(minOS: minimumOS(settings.sdkVersion), settings: settings),
+                                prompt: AppwrightPrompt.config)
             },
             screenshotStore: RunsScreenshotStore(root: dependencies.runsRoot),
-            test: dependencies.makeTestRunner?(project.id))
+            test: dependencies.makeTestRunner?(project.id), prompt: AppwrightPrompt.config)
         self.sink = sink
         // Nothing shows the agent sheet yet: a request that needs the app open waits until it appears.
         coordinator?.sheetVisibilityChanged(false)
