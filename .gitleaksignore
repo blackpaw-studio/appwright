@@ -1,2 +1,4 @@
 # Fake token fixture in a unit test (not a real secret)
 977ea638e130ea5c194891dd04d14747e7f64da4:host/EditRunKit/Tests/EditRunKitTests/Import/GitHubTokenModelTests.swift:generic-api-key:38
+# Public content hash of the prebuilt deps (scripts/deps-key.sh), not a secret
+5396e07bfe22d4d9e122864d7060e3b80b3762a6:scripts/deps.json:generic-api-key:2
