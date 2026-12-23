@@ -9,6 +9,12 @@
             "state" : "translated",
             "value" : "Apps you build in Appwright can use Bluetooth to talk to nearby devices when they ask."
           }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在 Appwright 中构建的 App 在请求时可以使用蓝牙与附近设备通信。"
+          }
         }
       }
     },
@@ -19,6 +25,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apps you build in Appwright can read and change your calendar events when they ask."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在 Appwright 中构建的 App 在提出请求时，可以读取和更改你的日历事件。"
           }
         }
       }
@@ -31,6 +43,12 @@
             "state" : "translated",
             "value" : "Apps you build in Appwright can add events to your calendar when they ask."
           }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在 Appwright 中构建的 App 在提出请求时可以向你的日历添加事件。"
+          }
         }
       }
     },
@@ -41,6 +59,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apps you build in Appwright can use the camera when they ask."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在 Appwright 中构建的 App 在提出请求时可以使用相机。"
           }
         }
       }
@@ -53,6 +77,12 @@
             "state" : "translated",
             "value" : "Apps you build in Appwright can read your contacts when they ask."
           }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在 Appwright 中构建的 App 在请求时可以读取你的通讯录。"
+          }
         }
       }
     },
@@ -63,6 +93,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apps you build in Appwright can use Face ID to confirm it is you when they ask."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在 Appwright 中构建的 App 可在请求时使用 Face ID 确认是你本人。"
           }
         }
       }
@@ -75,6 +111,12 @@
             "state" : "translated",
             "value" : "Apps you build in Appwright can connect to devices on your local network when you allow it."
           }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在 Appwright 中构建的 App 在你允许时可以连接到本地网络上的设备。"
+          }
         }
       }
     },
@@ -85,6 +127,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apps you build in Appwright can use your location while they are open, when they ask."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在 Appwright 中构建的 App 在打开并提出请求时，可以使用你的位置。"
           }
         }
       }
@@ -97,6 +145,12 @@
             "state" : "translated",
             "value" : "Apps you build in Appwright can use the microphone when they ask."
           }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在 Appwright 中构建的 App 在提出请求时可以使用麦克风。"
+          }
         }
       }
     },
@@ -107,6 +161,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apps you build in Appwright can use your device's motion data when they ask."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在 Appwright 中构建的 App 在提出请求时可以使用你设备的运动数据。"
           }
         }
       }
@@ -119,6 +179,12 @@
             "state" : "translated",
             "value" : "Apps you build in Appwright can add to your photo library when they ask."
           }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在 Appwright 中构建的 App 在请求时可以添加到你的照片图库。"
+          }
         }
       }
     },
@@ -129,6 +195,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apps you build in Appwright can use your photo library when they ask."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在 Appwright 中构建的 App 可在请求时使用你的照片图库。"
           }
         }
       }
@@ -141,6 +213,12 @@
             "state" : "translated",
             "value" : "Apps you build in Appwright can read and change your reminders when they ask."
           }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在 Appwright 中构建的 App 在请求时可以读取和修改你的提醒事项。"
+          }
         }
       }
     },
@@ -151,6 +229,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apps you build in Appwright can use speech recognition when they ask."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在 Appwright 中构建的 App 在提出请求时，可以使用语音识别。"
           }
         }
       }
