@@ -19,6 +19,9 @@ public enum ProjectRootFile: String, CaseIterable, Sendable {
         case .appIcon: 10 * 1_024 * 1_024
         }
     }
+
+    /// Whether the code editor can open it.
+    public var isText: Bool { self != .appIcon }
 }
 
 public enum ProjectRootFileError: Error, Equatable, AudienceDescribing {

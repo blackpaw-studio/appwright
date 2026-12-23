@@ -60,11 +60,16 @@ public enum EntitlementsPolicy {
     private static let appleKeys: Set<String> = ["platform-application"]
     private static let applePrefix = "com.apple.private."
 
-    public static func plan(_ data: Data) throws(EntitlementsError) -> EntitlementsPlan {
+    /// Every key in the file, before the policy.
+    static func parse(_ data: Data) throws(EntitlementsError) -> [String: Any] {
         var format = PropertyListSerialization.PropertyListFormat.xml
         guard let root = try? PropertyListSerialization.propertyList(from: data, format: &format), format == .xml else { throw .malformed }
         guard let entitlements = root as? [String: Any] else { throw .notADictionary }
+        return entitlements
+    }
 
+    public static func plan(_ data: Data) throws(EntitlementsError) -> EntitlementsPlan {
+        let entitlements = try parse(data)
         let dropped = entitlements
             .compactMap { key, value in dropReason(key: key, value: value).map { EntitlementsPlan.Dropped(key: key, reason: $0) } }
             .sorted { $0.key < $1.key }
