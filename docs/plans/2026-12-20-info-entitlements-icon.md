@@ -240,3 +240,10 @@ From 0.3.0, additive, so 0.4.0:
 2. **Renamed App Group IDs:** add a line to the export note and the agent prompt, worded from the gate result.
 3. **`INFOPLIST_KEY_*` build settings** (`GENERATE_INFOPLIST_FILE` projects): follow-up. The import report says no Info.plist was found.
 4. **Agent and image icons:** the agent sees `AppIcon.png` but can't write it. The prompt says the image overrides `set_app_icon`.
+
+## Carried from the agentkit 0.4.0 review (for steps 2 and 8)
+
+- AgentKit's root-file read/write/delete methods aren't public. Appwright uses its own helpers from step 2.
+- Every `ProjectStore` that takes or restores checkpoints must get `rootFiles`, the importer's especially. One built without them silently omits these files.
+- `list_files` calls a non-editable file "managed by the app", so the Appwright prompt must say that `AppIcon.png` is the app icon.
+- `folderFiles(…)` snapshots don't cover root files. Import-replace must write them itself, inside the `takeNext`/`rollBack` checkpoint.
