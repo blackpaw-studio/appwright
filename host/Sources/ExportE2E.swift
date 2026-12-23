@@ -10,7 +10,8 @@ import UIKit
 /// Script: build a project through Build & Run and launch it once (so the installed copy has been through the
 /// runtime's load path), then export it twice through the same packaging code the sheet uses. Writes
 /// `Documents/export-e2e/<name>.ipa` (the second export), `export-e2e.json` and finally `DONE`. The script unpacks the
-/// `.ipa` and checks the Mach-O type, the plist and the icon files; this side only records what it can see.
+/// `.ipa` and checks the Mach-O type, the plist and the icon files; this side only records what it can see. A last export
+/// with an `App.entitlements` in the project goes to `export-e2e/entitled/`.
 @MainActor
 final class ExportE2EScenario: ScriptedScenario {
     static let flag = "-export-e2e"
@@ -39,6 +40,11 @@ final class ExportE2EScenario: ScriptedScenario {
         var launchedBuildAfterRebuild: Int?
         var appRunningAfterRebuild: Bool?
         var freshnessWithoutStamp: String?
+        // Entitlements: the same build exported again with an App.entitlements in the project.
+        var freshnessWithEntitlements: String?
+        var entitledIPAName: String?
+        /// What the sheet would say for a file that isn't a property list.
+        var malformedEntitlementsError: String?
     }
 
     let openProjectID: UUID? = nil
@@ -117,6 +123,7 @@ final class ExportE2EScenario: ScriptedScenario {
                 result.ipaName = last.lastPathComponent
                 try FileManager.default.copyItem(at: last, to: output.appendingPathComponent(last.lastPathComponent))
             }
+            try await exportWithEntitlements(project: project, into: &result)
         } catch {
             result.error = "\(error)"
         }
@@ -147,9 +154,38 @@ final class ExportE2EScenario: ScriptedScenario {
         result.launchedBuildAfterRebuild = build.launcher.lastReport?.record.build
         result.appRunningAfterRebuild = build.launcher.runningProjectID != nil
 
+        // Entitlements are read at export, so adding them doesn't make the build stale.
+        try store.writeRootFile(.entitlements, Data("<plist><dict/></plist>".utf8), in: project.id)
+        result.freshnessWithEntitlements = await freshness()
+        try store.deleteRootFile(.entitlements, in: project.id)
+
         let sidecar = documents.appendingPathComponent("Pristine/\(project.bundleID).json")
         try FileManager.default.removeItem(at: sidecar)
         result.freshnessWithoutStamp = await freshness()
+    }
+
+    /// `get-task-allow` and the number must be left out; the script checks what the signature holds.
+    private static let entitlements: [String: Any] = [
+        "com.apple.security.application-groups": ["group.studio.blackpaw.probe"],
+        "com.apple.developer.game-center": true, "get-task-allow": true, "studio.blackpaw.number": 0,
+    ]
+
+    private func exportWithEntitlements(project: Project, into result: inout Result) async throws {
+        func export() async throws -> URL {
+            try await ExportModel.export(project: project, store: store, installRoot: documents, serializer: serializer)
+        }
+        let source = try PropertyListSerialization.data(fromPropertyList: Self.entitlements, format: .xml, options: 0)
+        try store.writeRootFile(.entitlements, source, in: project.id)
+        let ipa = try await export()
+        guard try store.readRootFile(.entitlements, in: project.id) == source else { throw E2EError("the export changed App.entitlements") }
+        let folder = output.appendingPathComponent("entitled")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: ipa, to: folder.appendingPathComponent(ipa.lastPathComponent))
+        result.entitledIPAName = ipa.lastPathComponent
+
+        try store.writeRootFile(.entitlements, Data("<plist><dict>".utf8), in: project.id)
+        do { _ = try await export() } catch { result.malformedEntitlementsError = error.localizedDescription }
+        try store.deleteRootFile(.entitlements, in: project.id)
     }
 
     private static let machODylib: UInt32 = 6

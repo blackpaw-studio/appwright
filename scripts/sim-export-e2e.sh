@@ -5,6 +5,9 @@
 # usage strings against the installed host's own Info.plist, and the icon files. Any failing check exits non-zero.
 # The scenario patches the installed copy to MH_DYLIB first, as LiveContainer does on a device; the export must still
 # be MH_EXECUTE because it reads the pristine snapshot.
+# The same build is then exported with an App.entitlements in the project, and codesign checks what the executable carries.
+# A second launch (-entitlements-probe-e2e, real guest runtime) imports, runs, screenshots and exports the two projects of
+# samples/entitlements-probe; its results go to work/dist/sim-runs/export-e2e/probes/.
 #
 # usage: sim-export-e2e.sh   (expects the Debug app installed on work/sim-udid)
 set -euo pipefail
@@ -23,6 +26,46 @@ check() {  # check <description> <command...>
   if "$@" >/dev/null 2>&1; then pass "$description"; else fail "$description"; fi
 }
 
+SCRATCH=$(mktemp -d "${TMPDIR:-/tmp}/export-e2e.XXXXXX")
+trap 'rm -rf "$SCRATCH"' EXIT
+
+wait_for() {  # wait_for <file> <what>
+  for _ in $(seq $MAX_POLLS); do
+    [ -f "$1" ] && return
+    sleep $POLL_SECONDS
+  done
+  echo "export e2e: $2 never appeared (crash/timeout)"
+  exit 1
+}
+
+# Unpacks an .ipa and prints the path of a copy of its executable. A copy outside the .app, because codesign judges a main
+# executable in place as a whole bundle, and an exported bundle has no resource seal until a signer adds one.
+unpack_executable() {  # unpack_executable <ipa> <name>
+  local out="$SCRATCH/$2" app
+  mkdir "$out"
+  ditto -x -k "$1" "$out/ipa"
+  app=$(echo "$out"/ipa/Payload/*.app)
+  cp "$app/$(plutil -extract CFBundleExecutable raw "$app/Info.plist")" "$out/executable"
+  echo "$out/executable"
+}
+
+# check_entitlements <description> <executable> <expected JSON>: exactly these, in both the XML and the DER form.
+check_entitlements() {
+  codesign -d --entitlements - --xml "$2" >"$SCRATCH/xml.plist" 2>/dev/null || true
+  check "$1: codesign shows exactly the expected entitlements" python3 -I - "$SCRATCH/xml.plist" "$3" <<'PY'
+import json, plistlib, sys
+sys.exit(0 if plistlib.load(open(sys.argv[1], "rb")) == json.loads(sys.argv[2]) else 1)
+PY
+  codesign -d --entitlements - --der "$2" >"$SCRATCH/entitlements.der" 2>/dev/null || true
+  check "$1: the DER copy names the same keys" python3 -I - "$SCRATCH/entitlements.der" "$3" <<'PY'
+import json, sys
+der, expected = open(sys.argv[1], "rb").read(), json.loads(sys.argv[2])
+left_out = (b"get-task-allow", b"studio.blackpaw.number")
+sys.exit(0 if all(key.encode() in der for key in expected) and not any(key in der for key in left_out) else 1)
+PY
+  check "$1: codesign --verify --strict passes" codesign --verify --strict "$2"
+}
+
 data=$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)
 host_app=$(xcrun simctl get_app_container "$UDID" "$BUNDLE" app)
 e2e="$data/Documents/export-e2e"
@@ -30,11 +73,7 @@ xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
 rm -rf "$e2e"
 xcrun simctl launch "$UDID" "$BUNDLE" -export-e2e >/dev/null
 
-for _ in $(seq $MAX_POLLS); do
-  [ -f "$e2e/DONE" ] && break
-  sleep $POLL_SECONDS
-done
-[ -f "$e2e/DONE" ] || { echo "export e2e: DONE never appeared (crash/timeout)"; exit 1; }
+wait_for "$e2e/DONE" DONE
 rm -rf "$OUT"; mkdir -p "$OUT"
 cp -R "$e2e/." "$OUT/"
 JSON="$OUT/export-e2e.json"
@@ -116,6 +155,50 @@ check "a snapshot with no sidecar is unknown, never up to date" test "$(jget fre
 for spec in "AppIcon60x60@2x.png:120" "AppIcon60x60@3x.png:180" "AppIcon76x76@2x.png:152" "AppIcon83.5x83.5@2x.png:167"; do
   name=${spec%%:*}; px=${spec#*:}
   check "$name is ${px}x${px}" bash -c "[ \"\$(sips -g pixelWidth -g pixelHeight '$app/$name' | awk '/pixel(Width|Height)/{print \$2}' | tr '\n' ' ')\" = '$px $px ' ]"
+done
+
+# Entitlements. Every export above came from the pristine snapshot, so its executable must still be the one the first
+# exports carried, byte for byte.
+GROUPS_KEY='"com.apple.security.application-groups": ["group.studio.blackpaw.probe"], "com.apple.developer.game-center": true'
+check "without App.entitlements the executable is exported as built" cmp "$exe" "$pristine_exe"
+check "adding App.entitlements doesn't make the build stale" test "$(jget freshnessWithEntitlements)" = "upToDate"
+check "a malformed App.entitlements stops the export" bash -c "[[ \"$(jget malformedEntitlementsError)\" == *App.entitlements* ]]"
+entitled_ipa="$OUT/entitled/$(jget entitledIPAName)"
+entitled=$(unpack_executable "$entitled_ipa" entitled)
+check_entitlements "entitled export" "$entitled" "{$GROUPS_KEY}"
+check "entitled export is signed for the bundle ID" bash -c "codesign -dv '$entitled' 2>&1 | grep -qx 'Identifier=$bundle_id'"
+check "entitled export is MH_EXECUTE" bash -c "otool -hv '$entitled' | grep -q EXECUTE"
+check "App.entitlements itself is not in the archive" bash -c "! zipinfo -1 '$entitled_ipa' | grep -q entitlements"
+check "the archives hold the same files with and without entitlements" bash -c \
+  "diff <(zipinfo -1 '$ipa' | sort) <(zipinfo -1 '$entitled_ipa' | sort)"
+codesign -d --entitlements - "$entitled" 2>&1 | sed 's/^/      /'
+
+# The probes, through import, a real guest and export.
+probes="$data/Documents/entitlements-probe-e2e"
+xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
+rm -rf "$probes"; mkdir -p "$probes/in" "$OUT/probes"
+"$ROOT/scripts/make-entitlements-probes.sh" "$probes/in" >/dev/null
+xcrun simctl launch "$UDID" "$BUNDLE" -entitlements-probe-e2e -embedded-runtime >/dev/null
+for name in "Probe A" "Probe B"; do
+  wait_for "$probes/$name.running" "$name"
+  sleep 2  # its first frame, after the launch settles
+  xcrun simctl io "$UDID" screenshot "$OUT/probes/$name.png" >/dev/null 2>&1
+  touch "$probes/$name.shot"
+done
+wait_for "$probes/DONE" "the probes' DONE"
+xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
+cp -R "$probes/." "$OUT/probes/"
+cat "$OUT/probes/entitlements-probe-e2e.json"; echo
+for name in "Probe A" "Probe B"; do
+  check "$name imports cleanly, builds and launches in the real guest runtime" python3 -I - "$OUT/probes/entitlements-probe-e2e.json" "$name" <<'PY'
+import json, sys
+entry = next(e for e in json.load(open(sys.argv[1])) if e.get("name") == sys.argv[2])
+sys.exit(0 if entry["importIsClean"] and entry["hasEntitlements"] and not entry["buildErrors"]
+         and entry["launchOutcome"] == "launched" and entry["runtime"] == "embedded" and not entry.get("error") else 1)
+PY
+  extra=""; [ "$name" = "Probe B" ] && extra=', "com.apple.developer.healthkit": true'
+  probe_exe=$(unpack_executable "$OUT/probes/$name.ipa" "$name")
+  check_entitlements "$name" "$probe_exe" "{$GROUPS_KEY$extra}"
 done
 
 if [ "$FAILS" -eq 0 ]; then echo "EXPORT E2E PASS"; else echo "EXPORT E2E FAIL ($FAILS)"; exit 2; fi
