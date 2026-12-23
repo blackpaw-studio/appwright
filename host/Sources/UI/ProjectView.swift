@@ -48,7 +48,8 @@ struct ProjectView: View {
     @State private var isShowingBuildSettings = false
     @State private var isShowingProjectSettings = false
     @State private var settingsPackages: PackagesModel?
-    @State private var settingsBaseline: ProjectSettingsSnapshot?
+    @State private var settingsBaseline: ProjectSettingsBaseline?
+    @State private var isShowingInfo = false
     @State private var crashLog: GuestCrashLogItem?
     @State private var fileNamePrompt: FileNamePrompt?
     @State private var fileNameDraft = ""
@@ -132,6 +133,8 @@ struct ProjectView: View {
                 if env.scenario?.opensNetworkAccess == true { showNetworkAccess() }
                 if env.scenario?.opensNotes == true { isShowingNotes = true }
                 if env.scenario?.opensBuildSettings == true { isShowingBuildSettings = true }
+                if env.scenario?.opensInfo == true { isShowingInfo = true }
+                if env.scenario?.opensProjectSettings == true { showProjectSettings() }
                 if env.scenario?.opensCheckpoints == true { isShowingCheckpoints = true }
                 if env.scenario?.notificationsDemo != nil { isShowingNotifications = true }
                 if env.scenario?.packagesDemo != nil { packages = env.makePackagesModel(for: model) }
@@ -176,9 +179,13 @@ struct ProjectView: View {
                                      notifications: env.scenario?.notificationsDemo?.scheduler(projectID: model.project.id)
                                          ?? runtime.notifications,
                                      minimumOSLabel: env.minimumOSLabel(projectSDK: currentSDKVersion), isLocked: isAgentRunning,
-                                     baseline: $settingsBaseline)
+                                     baseline: $settingsBaseline, onOpenFile: openRootFile)
                     // Medium shows one row at accessibility sizes.
                     .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.medium, .large])
+            }
+            .sheet(isPresented: $isShowingInfo, onDismiss: model.sourceChanged) {
+                InfoEntitlementsView(editor: model, isLocked: isAgentRunning || env.scenario?.locksProjectTools == true,
+                                     onOpenFile: openRootFile)
             }
             .sheet(item: $model.missingSDK) { request in
                 MissingSDKSheet(version: request.version, onUseDefault: useDefaultSDK, onInstalled: run)
@@ -232,7 +239,7 @@ struct ProjectView: View {
     /// Anything else this screen presents, or the app over it: an iPhone's preview sheet makes way for it.
     private var isOtherSheetShown: Bool { isProjectSheetShown || isToolSheetShown || isPrompting }
     private var isProjectSheetShown: Bool {
-        isShowingAgent || isShowingStatus || isShowingBuildSettings || isShowingProjectSettings || isShowingNotes || isShowingCheckpoints || isShowingAssets
+        isShowingAgent || isShowingStatus || isShowingBuildSettings || isShowingProjectSettings || isShowingInfo || isShowingNotes || isShowingCheckpoints || isShowingAssets
             || isShowingTests || packages != nil
     }
     private var isToolSheetShown: Bool {
@@ -287,7 +294,7 @@ struct ProjectView: View {
 
     private var topBar: some View {
         VStack(spacing: 0) {
-            FileListView(files: model.project.fileOrder, selected: model.selectedFile, issueCounts: issueMarkers,
+            FileListView(files: model.project.fileOrder, rootFiles: model.textRootFiles, selected: model.selectedFile, issueCounts: issueMarkers,
                          assetCount: model.assets.count, onShowAssets: { isShowingAssets = true },
                          testCount: model.testFiles.count, onShowTests: { isShowingTests = true },
                          onSelect: model.select, onAdd: { prompt(.add) },
@@ -401,15 +408,22 @@ struct ProjectView: View {
     private func projectSettingsDismissed() {
         defer { settingsBaseline = nil }
         guard let baseline = settingsBaseline else { return }
-        let now = ProjectSettingsSnapshot(build: (try? env.store.load(model.project.id).build) ?? model.project.build,
-                                          packages: settingsPackages?.packages ?? [])
-        if now != baseline { model.sourceChanged() }
+        if ProjectSettingsBaseline(env: env, model: model, packages: settingsPackages) != baseline { model.sourceChanged() }
     }
 
     private func showProjectSettings() {
+        // The sheet reads the files as saved.
+        model.flush()
         settingsBaseline = nil
         settingsPackages = env.offersPackages ? env.makePackagesModel(for: model) : nil
         isShowingProjectSettings = true
+    }
+
+    /// From the settings: they close, and the file comes up in the editor behind them.
+    private func openRootFile(_ file: ProjectRootFile, at diagnostic: Diagnostic?) {
+        isShowingProjectSettings = false
+        isShowingInfo = false
+        model.openRootFile(file, at: diagnostic)
     }
 
     private func showNetworkAccess() {
