@@ -54,6 +54,21 @@ import Foundation
         #expect(plan.dropped == bad.keys.sorted().map { .init(key: $0, reason: .unsupportedCharacters) })
     }
 
+    /// The signer writes a longer key's length wrong, which breaks the DER copy without failing the export.
+    @Test func aKeyOverTheSignersByteLimitIsDroppedAtAnyDepth() throws {
+        let longest = String(repeating: "k", count: 127), tooLong = String(repeating: "k", count: 128)
+        let multiByte = String(repeating: "é", count: 64)  // 64 characters, 128 bytes
+        let good: [String: Any] = [longest: true, "nested": [longest: true]]
+        #expect(try kept(EntitlementsPolicy.plan(xml(good))) == good as NSDictionary)
+
+        for key in [tooLong, multiByte] {
+            let bad: [String: Any] = [key: true, "inDictionary": [key: true], "inList": [["ok": [key: true]]]]
+            let plan = try EntitlementsPolicy.plan(xml(bad.merging(good) { $1 }))
+            #expect(plan.dropped == bad.keys.sorted().map { .init(key: $0, reason: .keyTooLong) })
+            #expect(try kept(plan) == good as NSDictionary)
+        }
+    }
+
     @Test func deepNestingIsDropped() throws {
         let deep = (0..<100).reduce("x" as Any) { value, _ in [value] }
         let plan = try EntitlementsPolicy.plan(xml(["deep": deep]))
