@@ -19,6 +19,7 @@ struct ImportRootFilePlanner {
     private static let iconPixels = 1024
     private static let maxProjects = 8
     private static let maxFallbackPlists = 16
+    private static let maxIconSets = 16
     private static let maxIconImages = 64
     private static let maxContentsBytes = 64 * 1_024
     private static let extensionKeys = ["NSExtension", "WKWatchKitApp", "WKApplication"]
@@ -40,8 +41,11 @@ struct ImportRootFilePlanner {
 
     func plan() -> Outcome {
         var outcome = Outcome()
-        if let path = infoPlistPath() { addPlist(.infoPlist, from: path, to: &outcome) }
-        if let path = entitlementsPath() { addPlist(.entitlements, from: path, to: &outcome) }
+        let xcode = xcodePaths()
+        if let path = xcode.infoPlist ?? fallbackInfoPlist(except: xcode.others) { addPlist(.infoPlist, from: path, to: &outcome) }
+        if let path = xcode.entitlements ?? fallbackEntitlements(except: xcode.others) {
+            addPlist(.entitlements, from: path, to: &outcome)
+        }
         addIcon(to: &outcome)
         return outcome
     }
@@ -74,15 +78,26 @@ struct ImportRootFilePlanner {
 
     // MARK: Plists
 
-    /// The app target's `INFOPLIST_FILE`; failing that, the shallowest Info.plist that doesn't look like another target's.
-    private func infoPlistPath() -> String? {
+    /// What the repo's Xcode projects say, as tree paths.
+    private struct XcodePaths {
+        /// The app target's two files.
+        var infoPlist: String?
+        var entitlements: String?
+        /// The files of every other target, which no fallback takes.
+        var others = Set<String>()
+    }
+
+    /// Both files come from one app target: the first whose `INFOPLIST_FILE` is in the tree, shallowest project first.
+    /// With no such target, the first whose `CODE_SIGN_ENTITLEMENTS` is.
+    private func xcodePaths() -> XcodePaths {
         let projects = shallowestFirst(tree.files.map(\.path).filter { path in
             let parts = inside(path)
             guard parts.count >= 2, parts[parts.count - 1] == "project.pbxproj",
                   parts[parts.count - 2].lowercased().hasSuffix(".xcodeproj") else { return false }
             return !ImportMapper.isExcluded(parts.dropLast(2) + ["project.pbxproj"])
         })
-        var others = Set<String>()
+        var found = XcodePaths()
+        var entitlementsAlone: String?
         for project in projects.prefix(Self.maxProjects) {
             let parts = components(project)
             let name = (parts[parts.count - 2] as NSString).deletingPathExtension
@@ -90,15 +105,34 @@ struct ImportRootFilePlanner {
                   let settings = XcodeTargetSettings(pbxproj: data, projectName: name),
                   let folder = XcodeTargetSettings.treePath(settings.projectDirectory, from: Array(parts.dropLast(2))) else { continue }
             let base = components(folder)
-            others.formUnion(settings.otherInfoPlists.compactMap { XcodeTargetSettings.treePath($0, from: base) })
-            if let setting = settings.appInfoPlist, let path = XcodeTargetSettings.treePath(setting, from: base), sizes[path] != nil {
-                return path
+            found.others.formUnion(settings.otherFiles.compactMap { XcodeTargetSettings.treePath($0, from: base) })
+            /// The setting's file, when the tree has it.
+            func file(_ setting: String?) -> String? {
+                setting.flatMap { XcodeTargetSettings.treePath($0, from: base) }.flatMap { sizes[$0] == nil ? nil : $0 }
+            }
+            guard found.infoPlist == nil else { continue }
+            if let infoPlist = file(settings.app?.infoPlist) {
+                found.infoPlist = infoPlist
+                found.entitlements = file(settings.app?.entitlements)
+            } else {
+                entitlementsAlone = entitlementsAlone ?? file(settings.app?.entitlements)
             }
         }
+        if found.infoPlist == nil { found.entitlements = entitlementsAlone }
+        return found
+    }
+
+    /// Outside test, dependency, extension and watch folders, and not another target's.
+    private func couldBeTheApps(_ path: String, except others: Set<String>) -> Bool {
+        let folders = inside(path).dropLast().map { $0.lowercased() }
+        return isEligible(path) && !others.contains(path)
+            && !folders.contains { folder in Self.extensionFolderSuffixes.contains { folder.hasSuffix($0) } }
+    }
+
+    /// The shallowest Info.plist that doesn't look like another target's.
+    private func fallbackInfoPlist(except others: Set<String>) -> String? {
         let candidates = shallowestFirst(tree.files.map(\.path).filter { path in
-            let folders = inside(path).dropLast().map { $0.lowercased() }
-            return components(path).last?.lowercased() == "info.plist" && isEligible(path) && !others.contains(path)
-                && !folders.contains { folder in Self.extensionFolderSuffixes.contains { folder.hasSuffix($0) } }
+            components(path).last?.lowercased() == "info.plist" && couldBeTheApps(path, except: others)
         })
         return candidates.prefix(Self.maxFallbackPlists).first { path in
             let plist = read(path, maxBytes: ProjectRootFile.infoPlist.maxBytes).flatMap(ImportPlistFilter.dictionary)
@@ -106,8 +140,9 @@ struct ImportRootFilePlanner {
         }
     }
 
-    private func entitlementsPath() -> String? {
-        tree.files.map(\.path).first { $0.lowercased().hasSuffix(".entitlements") && isEligible($0) }
+    /// The first in path order.
+    private func fallbackEntitlements(except others: Set<String>) -> String? {
+        tree.files.map(\.path).first { $0.lowercased().hasSuffix(".entitlements") && couldBeTheApps($0, except: others) }
     }
 
     private func addPlist(_ file: ProjectRootFile, from path: String, to outcome: inout Outcome) {
@@ -159,7 +194,7 @@ struct ImportRootFilePlanner {
             return parts.count >= 2 && parts[parts.count - 2] == "AppIcon.appiconset" && !ImportMapper.isExcluded(parts)
         }
         let sets = Dictionary(grouping: files) { components($0).dropLast().joined(separator: "/") }
-        return shallowestFirst(Array(sets.keys)).flatMap { set in
+        return shallowestFirst(Array(sets.keys)).prefix(Self.maxIconSets).flatMap { set in
             let images = (sets[set] ?? []).filter { ["png", "jpg", "jpeg"].contains(($0 as NSString).pathExtension.lowercased()) }
             guard let listed = listedIconNames(set + "/Contents.json") else { return images }
             return images.filter { listed.contains(($0 as NSString).lastPathComponent) }

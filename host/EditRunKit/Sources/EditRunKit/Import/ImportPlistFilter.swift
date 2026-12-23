@@ -31,39 +31,54 @@ enum ImportPlistFilter {
         return root as? [String: Any]
     }
 
-    static func filter(_ data: Data, as file: ProjectRootFile) -> Outcome {
+    /// `onWork` is told the size of every key path built and string scanned.
+    static func filter(_ data: Data, as file: ProjectRootFile, onWork: (Int) -> Void = { _ in }) -> Outcome {
         guard data.count <= file.maxBytes else { return .unusable(.tooLarge(limit: file.maxBytes)) }
         guard let root = dictionary(data), depth(of: root, limit: maxDepth) <= maxDepth else { return .unusable(.invalidContents) }
         var dropped: [ImportReport.DroppedKey] = []
         func drop(_ path: String, _ reason: ImportReport.KeyDropReason) {
-            dropped.append(.init(file: file, key: String(path.prefix(maxKeyPathLength)), reason: reason))
+            dropped.append(.init(file: file, key: path, reason: reason))
         }
-        /// The value without what can't come along, or nil when nothing of it can.
-        func kept(_ value: Any, at path: String) -> Any? {
+        /// A path is cut as it grows: a huge key over many values would otherwise be copied once for each.
+        func path(_ parent: String, _ part: String) -> String {
+            let path = cut(parent + part)
+            onWork(path.utf8.count)
+            return path
+        }
+        func isReference(_ text: String) -> Bool {
+            onWork(text.utf8.count)
+            return refersToBuildSetting(text)
+        }
+        /// The value without what can't come along, or nil when nothing of it can. `keys` leads to it, nil for an index.
+        func kept(_ value: Any, at parent: String, _ keys: [String?]) -> Any? {
             switch value {
             case let text as String:
-                guard !refersToBuildSetting(text) else { drop(path, .buildSetting); return nil }
+                guard !isReference(text) else { drop(parent, .buildSetting); return nil }
                 return text
             case let list as [Any]:
-                let items = list.enumerated().compactMap { kept($0.element, at: "\(path)[\($0.offset)]") }
+                let items = list.enumerated().compactMap { kept($0.element, at: path(parent, "[\($0.offset)]"), keys + [nil]) }
                 return items.isEmpty && !list.isEmpty ? nil : items
             case let nested as [String: Any]:
-                let entries = entries(of: nested, under: path + ".")
+                let entries = entries(of: nested, at: parent, keys)
+                if file == .infoPlist, let field = requiredFields(at: keys).first(where: { nested[$0] != nil && entries[$0] == nil }) {
+                    drop(parent, .missingRequired(field))
+                    return nil
+                }
                 return entries.isEmpty && !nested.isEmpty ? nil : entries
             default:
                 return value
             }
         }
-        func entries(of dictionary: [String: Any], under prefix: String) -> [String: Any] {
+        func entries(of dictionary: [String: Any], at parent: String, _ keys: [String?]) -> [String: Any] {
             dictionary.keys.sorted().reduce(into: [:]) { result, key in
-                let path = prefix + key
-                if file == .infoPlist, prefix.isEmpty, protectedKeys.contains(key) { return drop(path, .setByAppwright) }
-                if file == .infoPlist, storyboardKeys.contains(key) { return drop(path, .storyboard) }
-                if refersToBuildSetting(key) { return drop(path, .buildSetting) }
-                if let value = dictionary[key].flatMap({ kept($0, at: path) }) { result[key] = value }
+                let child = path(keys.isEmpty ? "" : parent + ".", cut(key))
+                if file == .infoPlist, keys.isEmpty, protectedKeys.contains(key) { return drop(child, .setByAppwright) }
+                if file == .infoPlist, storyboardKeys.contains(key) { return drop(child, .storyboard) }
+                if isReference(key) { return drop(child, .buildSetting) }
+                if let value = dictionary[key].flatMap({ kept($0, at: child, keys + [key]) }) { result[key] = value }
             }
         }
-        let result = entries(of: root, under: "")
+        let result = entries(of: root, at: "", [])
         guard !result.isEmpty else { return .filtered(nil, dropped: dropped) }
         // Read back: a string XML can't carry (a control character) would otherwise be written as a broken file.
         guard let xml = try? PropertyListSerialization.data(fromPropertyList: result, format: .xml, options: 0),
@@ -72,8 +87,39 @@ enum ImportPlistFilter {
         return .filtered(xml, dropped: dropped)
     }
 
-    /// `$(NAME)` or `${NAME}`, which only Xcode can fill in.
-    private static func refersToBuildSetting(_ text: String) -> Bool { text.contains("$(") || text.contains("${") }
+    /// The fields an entry of a structured Info.plist key is useless without. Apple requires them, except that a URL
+    /// type with no scheme and a document type with no content type are allowed but match nothing.
+    private static func requiredFields(at keys: [String?]) -> [String] {
+        // `Key~ipad` is shaped like `Key`.
+        let top = keys.first.flatMap { $0 }.map { String($0.prefix { $0 != "~" }) }
+        guard keys.count >= 2, keys[keys.count - 1] == nil else { return [] }
+        if keys.count == 4, top == "UIApplicationSceneManifest", keys[1] == "UISceneConfigurations" {
+            return ["UISceneDelegateClassName"]
+        }
+        guard keys.count == 2 else { return [] }
+        return switch top {
+        case "UIApplicationShortcutItems": ["UIApplicationShortcutItemType", "UIApplicationShortcutItemTitle"]
+        case "CFBundleURLTypes": ["CFBundleURLSchemes"]
+        case "CFBundleDocumentTypes": ["CFBundleTypeName", "LSItemContentTypes"]
+        case "UTExportedTypeDeclarations", "UTImportedTypeDeclarations": ["UTTypeIdentifier"]
+        default: []
+        }
+    }
+
+    /// The first `maxKeyPathLength` scalars: a count of characters wouldn't bound a run of combining marks.
+    private static func cut(_ text: String) -> String {
+        String(String.UnicodeScalarView(text.unicodeScalars.prefix(maxKeyPathLength)))
+    }
+
+    /// `$(NAME)` or `${NAME}`, which only Xcode can fill in. One pass over the bytes.
+    private static func refersToBuildSetting(_ text: String) -> Bool {
+        var afterDollar = false
+        for byte in text.utf8 {
+            if afterDollar, byte == UInt8(ascii: "(") || byte == UInt8(ascii: "{") { return true }
+            afterDollar = byte == UInt8(ascii: "$")
+        }
+        return false
+    }
 
     /// How deeply containers nest, counting no further than one past `limit`.
     private static func depth(of value: Any, limit: Int) -> Int {

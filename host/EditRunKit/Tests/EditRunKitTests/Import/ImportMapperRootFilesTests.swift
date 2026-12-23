@@ -38,7 +38,8 @@ import AgentKit
     }
 
     /// An extension target listed first, then the app target whose plist has an unusual name.
-    private func pbxproj(appPlist: String, extensionPlist: String = "Share/Info.plist") -> Data {
+    private func pbxproj(appPlist: String, extensionPlist: String = "Share/Info.plist",
+                         appEntitlements: String = "", extensionEntitlements: String = "") -> Data {
         Data("""
         // !$*UTF8*$!
         {
@@ -51,9 +52,9 @@ import AgentKit
                 EL = {isa = XCConfigurationList; buildConfigurations = (ER, ); defaultConfigurationName = Release; };
                 AL = {isa = XCConfigurationList; buildConfigurations = (AD, AR, ); defaultConfigurationName = Release; };
                 PR = {isa = XCBuildConfiguration; name = Release; buildSettings = {SDKROOT = iphoneos; }; };
-                ER = {isa = XCBuildConfiguration; name = Release; buildSettings = {INFOPLIST_FILE = "\(extensionPlist)"; }; };
+                ER = {isa = XCBuildConfiguration; name = Release; buildSettings = {INFOPLIST_FILE = "\(extensionPlist)"; CODE_SIGN_ENTITLEMENTS = "\(extensionEntitlements)"; }; };
                 AD = {isa = XCBuildConfiguration; name = Debug; buildSettings = {INFOPLIST_FILE = "Debug.plist"; }; };
-                AR = {isa = XCBuildConfiguration; name = Release; buildSettings = {INFOPLIST_FILE = "\(appPlist)"; }; };
+                AR = {isa = XCBuildConfiguration; name = Release; buildSettings = {INFOPLIST_FILE = "\(appPlist)"; CODE_SIGN_ENTITLEMENTS = "\(appEntitlements)"; }; };
             };
             rootObject = P /* Project object */;
         }
@@ -202,6 +203,184 @@ import AgentKit
         #expect(mapping.report.skippedByKind == [.entitlements: 1])
     }
 
+    @Test(arguments: ["MyApp/Signing/Release.entitlements", "$(SRCROOT)/MyApp/Signing/Release.entitlements",
+                      "MyApp/Signing/$(CONFIGURATION).entitlements"])
+    func theApplicationTargetsEntitlementsWin(setting: String) throws {
+        let mapping = try map([
+            "MyApp.xcodeproj/project.pbxproj": pbxproj(appPlist: "MyApp/Info.plist", appEntitlements: setting),
+            "MyApp/Info.plist": named("App"),
+            "Aardvark/Other.entitlements": named("other"),
+            "MyApp/Signing/Release.entitlements": named("release"),
+        ])
+        // A variable that can't be known leaves the fallback: the first file in path order.
+        let expected = setting.contains("CONFIGURATION") ? "other" : "release"
+        #expect(try dictionary(mapping.plan.rootFiles[.entitlements]) == ["CFBundleDisplayName": expected] as NSDictionary)
+    }
+
+    @Test func theAppTargetsEntitlementsAreUsedWhenItHasNoPlistOfItsOwn() throws {
+        let mapping = try map([
+            "MyApp.xcodeproj/project.pbxproj": pbxproj(appPlist: "", appEntitlements: "MyApp/MyApp.entitlements"),
+            "Aardvark/Other.entitlements": named("other"),
+            "MyApp/MyApp.entitlements": named("app"),
+        ])
+        #expect(mapping.report.carried == [.init(file: .entitlements, source: "MyApp/MyApp.entitlements")])
+    }
+
+    @Test(arguments: ["", "../../etc/x.entitlements", "/etc/x.entitlements", "$(DIR)/x.entitlements", "Missing.entitlements"])
+    func theEntitlementsFallbackPassesOverOtherTargetsFolders(setting: String) throws {
+        let mapping = try map([
+            "MyApp.xcodeproj/project.pbxproj": pbxproj(appPlist: "MyApp/Info.plist", appEntitlements: setting,
+                                                       extensionEntitlements: "Aaa/Share.entitlements"),
+            "MyApp/Info.plist": named("App"),
+            "Aaa/Share.entitlements": named("another target's"),
+            // All of these sort before "MyApp/".
+            "MyApp Widget/W.entitlements": named("widget"),
+            "MyApp Watch App/W.entitlements": named("watch"),
+            "MyApp Tests/T.entitlements": named("tests"),
+            "MyApp/MyApp.entitlements": named("app"),
+        ])
+        #expect(mapping.report.carried.first { $0.file == .entitlements }?.source == "MyApp/MyApp.entitlements")
+    }
+
+    // MARK: Entries that need a field
+
+    private func filtered(_ body: String) throws -> (plist: NSDictionary, dropped: [ImportReport.DroppedKey]) {
+        let mapping = try map(["MyApp/Info.plist": plist("<key>Kept</key><true/>" + body)])
+        return (try dictionary(mapping.plan.rootFiles[.infoPlist]), mapping.report.droppedKeys)
+    }
+
+    private func array(_ key: String, _ entries: String...) -> String {
+        "<key>\(key)</key><array>" + entries.map { "<dict>\($0)</dict>" }.joined() + "</array>"
+    }
+
+    private func string(_ key: String, _ value: String) -> String { "<key>\(key)</key><string>\(value)</string>" }
+
+    private func strings(_ key: String, _ values: String...) -> String {
+        "<key>\(key)</key><array>" + values.map { "<string>\($0)</string>" }.joined() + "</array>"
+    }
+
+    @Test(arguments: [
+        ("UIApplicationShortcutItems", "UIApplicationShortcutItemType", "UIApplicationShortcutItemTitle"),
+        ("UIApplicationShortcutItems", "UIApplicationShortcutItemTitle", "UIApplicationShortcutItemType"),
+        ("UIApplicationShortcutItems~ipad", "UIApplicationShortcutItemType", "UIApplicationShortcutItemTitle"),
+        ("CFBundleDocumentTypes", "CFBundleTypeName", "LSHandlerRank"),
+        ("UTExportedTypeDeclarations", "UTTypeIdentifier", "UTTypeDescription"),
+        ("UTImportedTypeDeclarations", "UTTypeIdentifier", "UTTypeDescription"),
+    ])
+    func anEntryThatLosesARequiredFieldIsLeftOutWhole(key: String, required: String, other: String) throws {
+        let result = try filtered(array(key,
+                                        string(required, "$(PRODUCT_BUNDLE_IDENTIFIER).new") + string(other, "x"),
+                                        string(required, "fine") + string(other, "y"),
+                                        // Never had the field: the author's own business.
+                                        string(other, "z")))
+        #expect(result.plist == ["Kept": true, key: [[required: "fine", other: "y"], [other: "z"]]] as NSDictionary)
+        #expect(result.dropped == [
+            .init(file: .infoPlist, key: "\(key)[0].\(required)", reason: .buildSetting),
+            .init(file: .infoPlist, key: "\(key)[0]", reason: .missingRequired(required)),
+        ])
+    }
+
+    @Test func aURLTypeNeedsItsSchemesButNotItsName() throws {
+        let result = try filtered(array("CFBundleURLTypes",
+                                        string("CFBundleURLName", "$(PRODUCT_BUNDLE_IDENTIFIER)") + strings("CFBundleURLSchemes", "a"),
+                                        string("CFBundleURLName", "gone") + strings("CFBundleURLSchemes", "$(SCHEME)", "${OTHER}"),
+                                        strings("CFBundleURLSchemes", "b", "$(SCHEME)")))
+        #expect(result.plist == ["Kept": true, "CFBundleURLTypes": [["CFBundleURLSchemes": ["a"]], ["CFBundleURLSchemes": ["b"]]]])
+        #expect(result.dropped.filter { $0.reason == .missingRequired("CFBundleURLSchemes") }.map(\.key) == ["CFBundleURLTypes[1]"])
+    }
+
+    @Test func aDocumentTypeThatLosesEveryContentTypeIsLeftOut() throws {
+        let result = try filtered(array("CFBundleDocumentTypes",
+                                        string("CFBundleTypeName", "Note") + strings("LSItemContentTypes", "$(PRODUCT_BUNDLE_IDENTIFIER).note")))
+        #expect(result.plist == ["Kept": true])
+        #expect(result.dropped.contains(.init(file: .infoPlist, key: "CFBundleDocumentTypes[0]", reason: .missingRequired("LSItemContentTypes"))))
+    }
+
+    @Test func aSceneConfigurationWithoutItsDelegateGoesAndSoDoTheContainersItEmpties() throws {
+        let scene = string("UISceneConfigurationName", "Default") + string("UISceneDelegateClassName", "$(PRODUCT_MODULE_NAME).SceneDelegate")
+        let result = try filtered("<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/>"
+            + "<key>UISceneConfigurations</key><dict>" + array("UIWindowSceneSessionRoleApplication", scene) + "</dict></dict>")
+        #expect(result.plist == ["Kept": true, "UIApplicationSceneManifest": ["UIApplicationSupportsMultipleScenes": false]])
+        let path = "UIApplicationSceneManifest.UISceneConfigurations.UIWindowSceneSessionRoleApplication[0]"
+        #expect(result.dropped.map(\.key) == ["\(path).UISceneDelegateClassName", path])
+        #expect(result.dropped.last?.reason == .missingRequired("UISceneDelegateClassName"))
+    }
+
+    // MARK: Cost
+
+    /// The work the filter does on a plist, in characters of key paths built and strings scanned.
+    private func work(_ data: Data) -> (steps: Int, outcome: ImportPlistFilter.Outcome) {
+        var steps = 0
+        let outcome = ImportPlistFilter.filter(data, as: .infoPlist) { steps += $0 }
+        return (steps, outcome)
+    }
+
+    @Test(arguments: [String(repeating: "k", count: 100_000), "k" + String(repeating: "\u{301}", count: 50_000)])
+    func aHugeKeyOverManyValuesCostsNoMoreThanTheInput(key: String) throws {
+        let data = plist("<key>\(key)</key><array>\(String(repeating: "<string>$(a)</string>", count: 3_000))</array>")
+        let result = work(data)
+        // Copying the whole key into each value's path would be hundreds of millions.
+        #expect(result.steps < 10 * data.count)
+        guard case .filtered(nil, let dropped) = result.outcome else { Issue.record("\(result.outcome)"); return }
+        #expect(dropped.count == 3_000)
+        #expect(dropped.allSatisfy { $0.key.unicodeScalars.count <= ImportPlistFilter.maxKeyPathLength })
+    }
+
+    @Test func theWorkGrowsInStepWithTheInput() {
+        func steps(_ count: Int) -> Int {
+            work(plist("<key>a</key><array>\(String(repeating: "<dict><key>b</key><string>$$$$$$$$</string></dict>", count: count))</array>")).steps
+        }
+        #expect(steps(2_000) < 3 * steps(1_000))
+    }
+
+    /// A graph built to be walked many times: every target shares one configuration list whose settings are huge.
+    private func hostileProject(scale: Int) -> Data {
+        let many = String(repeating: "T, ", count: 200 * scale)
+        let configurations = String(repeating: "C, ", count: 200 * scale)
+        let settings = (0..<200 * scale).map { "K\($0) = v; " }.joined()
+        let long = String(repeating: "$(TARGET_NAME)", count: 100 * scale)
+        return Data("""
+        {
+            objects = {
+                P = {isa = PBXProject; buildConfigurationList = L; targets = (\(many)); projectDirPath = "\(long)"; };
+                T = {productType = "com.apple.product-type.app-extension"; name = "\(long)"; buildConfigurationList = L; };
+                L = {buildConfigurations = (\(configurations)); defaultConfigurationName = "\(long)"; };
+                C = {name = "\(long)"; buildSettings = {INFOPLIST_FILE = "\(long)"; CODE_SIGN_ENTITLEMENTS = "\(long)"; SDKROOT = "\(long)"; \(settings)}; };
+            };
+            rootObject = P;
+        }
+        """.utf8)
+    }
+
+    @Test func aProjectFileCostsABoundedWalkHoweverLargeItsListsAndStrings() throws {
+        let small = try #require(XcodeTargetSettings(pbxproj: hostileProject(scale: 1), projectName: "A"))
+        let large = try #require(XcodeTargetSettings(pbxproj: hostileProject(scale: 10), projectName: "A"))
+        #expect(large.steps == small.steps)
+        #expect(large.steps < 100_000)
+    }
+
+    @Test func theFilesReadDoNotGrowWithTheNumberOfCandidates() {
+        func reads(_ count: Int) -> Int {
+            let extensionPlist = plist("<key>NSExtension</key><dict/>")
+            var files: [String: Data] = [:]
+            for index in 0..<count {
+                files["P\(index).xcodeproj/project.pbxproj"] = Data("{".utf8)
+                files["D\(index)/Info.plist"] = extensionPlist
+                files["E\(index)/E.entitlements"] = Data()
+                files["S\(index)/AppIcon.appiconset/Contents.json"] = Data("{}".utf8)
+                files["S\(index)/AppIcon.appiconset/icon.png"] = Data()
+            }
+            let counter = ReadCounter()
+            let tree = ImportTree(files: files.map { .init(path: $0.key, size: $0.value.count) }) { path in
+                counter.add()
+                return files[path] ?? Data()
+            }
+            _ = ImportRootFilePlanner(tree: tree, normalizeIcon: { $0 }).plan()
+            return counter.count
+        }
+        #expect(reads(400) == reads(100))
+    }
+
     // MARK: Icon
 
     private func image(_ width: Int, _ height: Int, type: UTType = .png) throws -> Data {
@@ -284,4 +463,10 @@ import AgentKit
         #expect(mapping.plan.rootFiles.isEmpty && mapping.report.carried.isEmpty)
         #expect(mapping.report.skips == [.init(path: "\(set)/icon.png", reason: .invalidContents)])
     }
+}
+
+private final class ReadCounter: @unchecked Sendable {
+    private let lock = NSLock()
+    private(set) var count = 0
+    func add() { lock.withLock { count += 1 } }
 }

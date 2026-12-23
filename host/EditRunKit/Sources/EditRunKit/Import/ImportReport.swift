@@ -70,12 +70,15 @@ public struct ImportReport: Equatable, Sendable {
 
     public enum KeyDropReason: Equatable, Sendable {
         case setByAppwright, buildSetting, storyboard
+        /// An entry of a structured key, left out whole because this field of it couldn't come along.
+        case missingRequired(String)
 
         public var text: String {
             switch self {
             case .setByAppwright: String(localized: "Appwright sets it", bundle: .module, comment: "Why an Info.plist key was left out of an import, after its name")
             case .buildSetting: String(localized: "it refers to an Xcode build setting", bundle: .module, comment: "Why a plist key was left out of an import, after its name")
             case .storyboard: String(localized: "storyboards aren't imported", bundle: .module, comment: "Why an Info.plist key was left out of an import, after its name")
+            case .missingRequired(let field): String(localized: "it can't work without \(field)", bundle: .module, comment: "Why an Info.plist entry was left out of an import, after its name; the value is a plist key")
             }
         }
     }
