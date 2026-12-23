@@ -24,13 +24,16 @@ public enum ProjectRootFile: String, CaseIterable, Sendable {
     public var isText: Bool { self != .appIcon }
 }
 
+extension ProjectRootFile {
+    /// Whether Appwright offers `App.entitlements`: the Info screen has its settings, and the agent may edit it and is told
+    /// about it. False until a signer test on a phone shows that exported entitlements work. Checkpoints cover the file
+    /// either way.
+    public static let offersEntitlements = false
+}
+
 /// How AgentKit sees these files. Every store that reads, checkpoints or restores a project is given them.
 extension ProjectRootFile {
-    /// Whether the agent may edit `App.entitlements` and is told about it. False until a signer test on a phone shows
-    /// that exported entitlements work. Checkpoints cover the file either way.
-    public static let agentEditsEntitlements = false
-
-    public static func agentRootFiles(editsEntitlements: Bool = agentEditsEntitlements) -> [RootFile] {
+    public static func agentRootFiles(editsEntitlements: Bool = offersEntitlements) -> [RootFile] {
         allCases.map { file in
             let editable = switch file {
             case .infoPlist: true

@@ -12,7 +12,7 @@ struct InfoEntitlementsView: View {
     let onOpenFile: (ProjectRootFile, Diagnostic?) -> Void
 
     /// `-show-entitlements` (screenshot scenes) shows the section before it is offered.
-    static let showsEntitlements = EntitlementsDocument.isOfferedInSettings || DebugLaunch.contains("-show-entitlements")
+    static let showsEntitlements = ProjectRootFile.offersEntitlements || DebugLaunch.contains("-show-entitlements")
     static var title: LocalizedStringResource { showsEntitlements ? "Info & Entitlements" : "Info" }
 
     private let sourceRevision: () -> Int
