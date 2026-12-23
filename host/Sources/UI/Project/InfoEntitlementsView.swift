@@ -22,6 +22,8 @@ struct InfoEntitlementsView: View {
     @State private var versionError: String?
     /// The file's version before it was typed over, which an invalid one leaves in place.
     @State private var versionBefore: String?
+    /// The file's version as the field last saved or read it. Any other in the file was written by someone else.
+    @State private var versionSaved: String?
     @State private var message: PermissionMessageDraft?
     @FocusState private var isEditingVersion: Bool
 
@@ -39,6 +41,7 @@ struct InfoEntitlementsView: View {
         _model = State(initialValue: model)
         _versionDraft = State(initialValue: Self.version(in: model) ?? "")
         _versionBefore = State(initialValue: Self.version(in: model))
+        _versionSaved = State(initialValue: Self.version(in: model))
     }
 
     var body: some View {
@@ -215,9 +218,13 @@ struct InfoEntitlementsView: View {
 
     private func reload() {
         model.reload()
-        guard !isEditingVersion else { return }
-        versionBefore = Self.version(in: model)
-        if versionDraft != versionBefore ?? "" { versionDraft = versionBefore ?? ""; versionError = nil }
+        let saved = Self.version(in: model)
+        // Typing saves as it goes, so the field is left alone, unless the version changed under it (Undo): leaving
+        // would write the old one back.
+        guard !isEditingVersion || saved != versionSaved else { return }
+        versionSaved = saved
+        versionBefore = saved
+        if versionDraft != saved ?? "" { versionDraft = saved ?? ""; versionError = nil }
     }
 
     /// Saves as it is typed, so closing the sheet loses nothing.
@@ -225,6 +232,7 @@ struct InfoEntitlementsView: View {
         versionError = nil
         guard draft != Self.version(in: model) ?? "" else { return }
         model.editInfo { $0.typingMarketingVersion(draft, over: versionBefore) }
+        versionSaved = Self.version(in: model)
     }
 
     /// Done typing, or leaving: an empty version loses its key only now, and one that isn't valid says so. The file's own is
@@ -236,6 +244,7 @@ struct InfoEntitlementsView: View {
         let saved = Self.version(in: model)
         guard versionDraft != saved ?? "" else { versionBefore = saved; return false }
         guard model.editInfo({ $0.enteringMarketingVersion(versionDraft, over: versionBefore) }) else { return false }
+        versionSaved = Self.version(in: model)
         do {
             _ = try InfoPlistDocument().settingMarketingVersion(versionDraft)
             versionBefore = Self.version(in: model)
