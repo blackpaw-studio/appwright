@@ -10,6 +10,12 @@
               "Open ${app} in ${applicationName}"
             ]
           }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 ${applicationName} 中打开 ${app}"
+          }
         }
       }
     }
