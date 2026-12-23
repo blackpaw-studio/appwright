@@ -111,8 +111,9 @@ import Foundation
         ("LCPatchRevision", "<string>7</string>", .number),
     ])
     func aProtectedKeyWithTheWrongTypeFailsWithItsLine(key: String, value: String, expected: InfoPlistValueType) {
-        let data = xml("<dict>\n<key>Outer</key><dict><key>\(key)</key><true/></dict>\n<!-- <key>\(key)</key> -->\n<key>\(key)</key>\n\(value)\n</dict>")
-        #expect(failure(data) == .wrongType(key: key, expected: expected, line: 7), "the nested and commented-out keys aren't it")
+        let data = xml("<dict>\n<!-- <key>\(key)</key> -->\n<key>\(key)</key>\n\(value)\n"
+            + "<!-- <key>\(key)</key> -->\n<key>Outer</key><dict><key>\(key)</key><true/></dict>\n</dict>")
+        #expect(failure(data) == .wrongType(key: key, expected: expected, line: 6), "the nested and commented-out keys aren't it")
     }
 
     // MARK: Files that aren't a usable plist
