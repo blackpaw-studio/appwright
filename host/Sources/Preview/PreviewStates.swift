@@ -5,7 +5,7 @@ import SwiftUI
 /// What fills the pane while no preview runs.
 struct PreviewMessage: View {
     let display: PreviewPaneDisplay
-    /// The open file, for the hint on how to add a preview; nil when none is open.
+    /// The open file, for the hint on how to add a preview; nil when it can't have one.
     let fileName: String?
     /// The crash the preview's own files recorded, if any.
     let crashReason: String?

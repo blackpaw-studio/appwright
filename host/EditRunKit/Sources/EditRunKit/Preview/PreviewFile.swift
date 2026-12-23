@@ -14,4 +14,9 @@ public struct PreviewFile: Equatable, Sendable {
         previews = PreviewScanner.scan(source)
         hasUnclosedPreview = MacroTraps.hasUnclosedPreview(source)
     }
+
+    /// The file the editor shows; nil when none is open or it isn't Swift, like the project's Info.plist.
+    public static func inEditor(path: String?, source: String) -> PreviewFile? {
+        path.flatMap { $0.hasSuffix(".swift") ? PreviewFile(path: $0, source: source) : nil }
+    }
 }
