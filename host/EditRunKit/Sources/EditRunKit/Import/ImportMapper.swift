@@ -70,20 +70,15 @@ public enum ImportMapper {
             $0.count > ProjectNotes.maxBytes ? .tooLarge(limit: ProjectNotes.maxBytes) : nil
         }
 
-        let entitlements = carried(base + ProjectRootFile.entitlements.rawValue, in: tree, report: &report) { data in
-            let limit = ProjectRootFile.entitlements.maxBytes
-            if data.count > limit { return .tooLarge(limit: limit) }
-            // A file that isn't valid yet is still the project's: only text the editor couldn't open is refused.
-            return String(data: data, encoding: .utf8) == nil ? .invalidContents : nil
-        }
+        let rootFiles = sharedRootFiles(under: base, in: tree, report: &report)
 
         let testsPrefix = BuildMode.testsFolder + "/"
         let testCandidates = relative.filter { $0.rest.hasPrefix(testsPrefix) }.map { (rest: $0.rest, path: $0.file.path) }
         let tests = testFiles(testCandidates, sources: sources, tree: tree, report: &report)
 
         let handled = Set(flatSwift.map(\.file.path) + candidates.map(\.path) + testCandidates.map(\.path)
-                          + [base + manifestName, base + PackagesResolved.fileName, base + ProjectNotes.fileName,
-                             base + ProjectRootFile.entitlements.rawValue])
+                          + [base + manifestName, base + PackagesResolved.fileName, base + ProjectNotes.fileName]
+                          + ProjectRootFile.allCases.map { base + $0.rawValue })
         var skipped = ImportSkipCounter()
         for file in tree.files where !handled.contains(file.path) { skipped.add(file.path) }
         report.skippedByKind = skipped.counts
@@ -101,11 +96,26 @@ public enum ImportMapper {
             allowedDomains: sanitized(domains: manifest.allowedDomains ?? [], report: &report),
             origin: context.origin ?? manifest.origin,
             sources: sources, assets: assets.files, assetOrder: assetOrder,
-            packagesResolved: resolved, notes: notes, packages: [], tests: tests,
-            rootFiles: entitlements.map { [.entitlements: $0] } ?? [:])
+            packagesResolved: resolved, notes: notes, packages: [], tests: tests, rootFiles: rootFiles)
         report.sourceCount = sources.count
         report.assetCount = assets.files.count
         return ImportMapping(plan: plan, report: report)
+    }
+
+    /// An Appwright project's root files, byte for byte: a half-written plist is still what the author had, and the build
+    /// says what is wrong with it. Only what the editor or the icon loader couldn't open is refused.
+    private static func sharedRootFiles(under base: String, in tree: ImportTree,
+                                        report: inout ImportReport) -> [ProjectRootFile: Data] {
+        ProjectRootFile.allCases.reduce(into: [:]) { files, file in
+            let path = base + file.rawValue
+            guard let size = tree.files.first(where: { $0.path == path })?.size else { return }
+            func skip(_ reason: ImportReport.SkipReason) { report.skips.append(.init(path: path, reason: reason)) }
+            guard size <= file.maxBytes else { return skip(.tooLarge(limit: file.maxBytes)) }
+            guard let data = try? tree.read(path) else { return skip(.unreadable) }
+            let usable = file == .appIcon ? ImportRootFilePlanner.isIconData(data) : String(data: data, encoding: .utf8) != nil
+            guard usable else { return skip(.invalidContents) }
+            files[file] = data
+        }
     }
 
     /// Sources in `order` first, then the rest sorted; invalid or clashing names are sanitized and reported.

@@ -19,7 +19,8 @@ extension ImportMapper {
         var testCandidates: [(rest: String, path: String)] = []
         // A zip's wrapper folder is the project itself: its name ("Contests", "Foo.playground") never excludes it.
         let wrapper = singleTopFolder(tree)
-        for file in tree.files {
+        let rootFiles = ImportRootFilePlanner(tree: tree, normalizeIcon: context.normalizeIcon).plan()
+        for file in tree.files where !rootFiles.handled.contains(file.path) {
             let components = file.path.split(separator: "/").map(String.init)
             let inside = wrapper == nil ? components[...] : components.dropFirst()
             // An Appwright-style flat `Tests/` folder at the project root; SwiftPM test targets stay excluded below.
@@ -52,6 +53,10 @@ extension ImportMapper {
         report.skips += assets.skips
         if assets.outsideResources > 0 { report.warnings.append(.assetsOutsideResources(assets.outsideResources)) }
         report.skippedByKind = skipped.counts
+        report.carried = rootFiles.carried
+        report.droppedKeys = rootFiles.droppedKeys
+        report.skips += rootFiles.skips
+        report.warnings += rootFiles.warnings
         let packages = ImportPackagePlanner.plan(tree)
         report.warnings += packages.warnings
         report.sourceCount = sources.count
@@ -62,12 +67,12 @@ extension ImportMapper {
         let plan = ImportPlan(shape: .bestEffort, name: name, displayName: name, bundleID: nil, icon: nil, template: .blank,
                               build: BuildSettings.default.withSDKVersion(context.defaultSDKVersion), allowedDomains: [], origin: context.origin, sources: sources,
                               assets: assets.files, assetOrder: assets.files.map(\.name), packagesResolved: nil, notes: nil,
-                              packages: packages.requests, tests: tests)
+                              packages: packages.requests, tests: tests, rootFiles: rootFiles.files)
         return ImportMapping(plan: plan, report: report)
     }
 
     /// Hidden files and anything under an excluded or hidden folder.
-    private static func isExcluded(_ components: [String]) -> Bool {
+    static func isExcluded(_ components: [String]) -> Bool {
         components.contains { $0.hasPrefix(".") } || components.dropLast().contains { folder in
             let lower = folder.lowercased()
             // Test targets: `Tests`, `tests` or a name ending in `Tests`; case matters, so `Contests/` is not one.
@@ -84,7 +89,7 @@ extension ImportMapper {
         return repoDocPrefixes.contains { lower.hasPrefix($0) }
     }
 
-    private static func isOpaque(_ folder: String) -> Bool {
+    static func isOpaque(_ folder: String) -> Bool {
         let lower = folder.lowercased()
         return opaqueFolderSuffixes.contains { lower.hasSuffix($0) }
     }

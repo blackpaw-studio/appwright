@@ -136,8 +136,9 @@ public enum SourceArchive {
         where (try? FileManager.default.attributesOfItem(atPath: source.path)) != nil {
             entries.append(.file("\(folder)/\(name)", url: source, executable: false))
         }
-        if let data = try ProjectRootFile.entitlements.read(in: dir) {
-            entries.append(.file("\(folder)/\(ProjectRootFile.entitlements.rawValue)", data: data, executable: false))
+        for file in ProjectRootFile.allCases {
+            guard let data = try file.read(in: dir) else { continue }
+            entries.append(.file("\(folder)/\(file.rawValue)", data: data, executable: false))
         }
         let manifest = JSONEncoder()
         manifest.outputFormatting = [.prettyPrinted, .sortedKeys]

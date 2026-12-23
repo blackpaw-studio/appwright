@@ -1,0 +1,89 @@
+import Foundation
+
+/// What an imported Info.plist or entitlements file keeps. The files come from anyone's repo, so only XML is read,
+/// sizes and nesting are bounded, and whatever can't be understood leaves the whole file out.
+enum ImportPlistFilter {
+    enum Outcome: Equatable {
+        case unusable(ImportReport.SkipReason)
+        /// `data` is the XML to write, or nil when no key is left.
+        case filtered(Data?, dropped: [ImportReport.DroppedKey])
+    }
+
+    /// The Info.plist keys Appwright sets itself (the spec's protected list): never taken from an imported file.
+    static let protectedKeys: Set<String> = [
+        "CFBundleIdentifier", "CFBundleExecutable", "CFBundlePackageType", "CFBundleSupportedPlatforms", "MinimumOSVersion",
+        "CFBundleVersion", "CFBundleIcons", "CFBundleIcons~ipad", "CFBundleIconFiles",
+    ]
+    /// Keys naming a storyboard. Storyboards don't come along, and naming a missing one stops the app at launch.
+    static let storyboardKeys: Set<String> = [
+        "UIMainStoryboardFile", "UIMainStoryboardFile~ipad", "UIMainStoryboardFile~iphone", "NSMainStoryboardFile",
+        "UILaunchStoryboardName", "UILaunchStoryboardName~ipad", "UILaunchStoryboardName~iphone", "UISceneStoryboardFile",
+    ]
+    static let maxDepth = 32
+    /// Reported key paths are cut here, so a hostile key can't fill the report.
+    static let maxKeyPathLength = 200
+
+    /// The root dictionary of an XML plist; nil for anything else. Binary plists are refused before they are parsed.
+    static func dictionary(_ data: Data) -> [String: Any]? {
+        guard !data.starts(with: Data("bplist".utf8)) else { return nil }
+        var format = PropertyListSerialization.PropertyListFormat.xml
+        guard let root = try? PropertyListSerialization.propertyList(from: data, format: &format), format == .xml else { return nil }
+        return root as? [String: Any]
+    }
+
+    static func filter(_ data: Data, as file: ProjectRootFile) -> Outcome {
+        guard data.count <= file.maxBytes else { return .unusable(.tooLarge(limit: file.maxBytes)) }
+        guard let root = dictionary(data), depth(of: root, limit: maxDepth) <= maxDepth else { return .unusable(.invalidContents) }
+        var dropped: [ImportReport.DroppedKey] = []
+        func drop(_ path: String, _ reason: ImportReport.KeyDropReason) {
+            dropped.append(.init(file: file, key: String(path.prefix(maxKeyPathLength)), reason: reason))
+        }
+        /// The value without what can't come along, or nil when nothing of it can.
+        func kept(_ value: Any, at path: String) -> Any? {
+            switch value {
+            case let text as String:
+                guard !refersToBuildSetting(text) else { drop(path, .buildSetting); return nil }
+                return text
+            case let list as [Any]:
+                let items = list.enumerated().compactMap { kept($0.element, at: "\(path)[\($0.offset)]") }
+                return items.isEmpty && !list.isEmpty ? nil : items
+            case let nested as [String: Any]:
+                let entries = entries(of: nested, under: path + ".")
+                return entries.isEmpty && !nested.isEmpty ? nil : entries
+            default:
+                return value
+            }
+        }
+        func entries(of dictionary: [String: Any], under prefix: String) -> [String: Any] {
+            dictionary.keys.sorted().reduce(into: [:]) { result, key in
+                let path = prefix + key
+                if file == .infoPlist, prefix.isEmpty, protectedKeys.contains(key) { return drop(path, .setByAppwright) }
+                if file == .infoPlist, storyboardKeys.contains(key) { return drop(path, .storyboard) }
+                if refersToBuildSetting(key) { return drop(path, .buildSetting) }
+                if let value = dictionary[key].flatMap({ kept($0, at: path) }) { result[key] = value }
+            }
+        }
+        let result = entries(of: root, under: "")
+        guard !result.isEmpty else { return .filtered(nil, dropped: dropped) }
+        // Read back: a string XML can't carry (a control character) would otherwise be written as a broken file.
+        guard let xml = try? PropertyListSerialization.data(fromPropertyList: result, format: .xml, options: 0),
+              dictionary(xml) != nil else { return .unusable(.invalidContents) }
+        guard xml.count <= file.maxBytes else { return .unusable(.tooLarge(limit: file.maxBytes)) }
+        return .filtered(xml, dropped: dropped)
+    }
+
+    /// `$(NAME)` or `${NAME}`, which only Xcode can fill in.
+    private static func refersToBuildSetting(_ text: String) -> Bool { text.contains("$(") || text.contains("${") }
+
+    /// How deeply containers nest, counting no further than one past `limit`.
+    private static func depth(of value: Any, limit: Int) -> Int {
+        let children: [Any]
+        switch value {
+        case let list as [Any]: children = list
+        case let dictionary as [String: Any]: children = Array(dictionary.values)
+        default: return 0
+        }
+        guard limit > 0 else { return 1 }
+        return 1 + (children.lazy.map { depth(of: $0, limit: limit - 1) }.max() ?? 0)
+    }
+}

@@ -60,6 +60,36 @@ public struct ImportReport: Equatable, Sendable {
         public init(path: String, reason: SkipReason) { self.path = path; self.reason = reason }
     }
 
+    /// A repo's file that became one of the project's root files.
+    public struct CarriedFile: Equatable, Sendable {
+        public let file: ProjectRootFile
+        /// The tree path it came from.
+        public let source: String
+        public init(file: ProjectRootFile, source: String) { self.file = file; self.source = source }
+    }
+
+    public enum KeyDropReason: Equatable, Sendable {
+        case setByAppwright, buildSetting, storyboard
+
+        public var text: String {
+            switch self {
+            case .setByAppwright: String(localized: "Appwright sets it", bundle: .module, comment: "Why an Info.plist key was left out of an import, after its name")
+            case .buildSetting: String(localized: "it refers to an Xcode build setting", bundle: .module, comment: "Why a plist key was left out of an import, after its name")
+            case .storyboard: String(localized: "storyboards aren't imported", bundle: .module, comment: "Why an Info.plist key was left out of an import, after its name")
+            }
+        }
+    }
+
+    /// A key, or a value inside one, that a carried plist was written without.
+    public struct DroppedKey: Equatable, Sendable {
+        /// The root file it would have been in.
+        public let file: ProjectRootFile
+        /// The key, with the path to a nested value: `CFBundleURLTypes[0].CFBundleURLName`.
+        public let key: String
+        public let reason: KeyDropReason
+        public init(file: ProjectRootFile, key: String, reason: KeyDropReason) { self.file = file; self.key = key; self.reason = reason }
+    }
+
     /// Files a project can't hold, counted rather than listed.
     public enum SkipKind: String, CaseIterable, Comparable, Sendable {
         case assetCatalog, interfaceBuilder, infoPlist, entitlements, nativeCode, repoDocs, other
@@ -97,6 +127,9 @@ public struct ImportReport: Equatable, Sendable {
         case bundleIDReplaced
         /// A `project.json` field that couldn't be read, so its default was used.
         case manifestFieldIgnored(String)
+        case iconEnlarged
+        /// Root files the archive or repo had, which a replace left as the project's own.
+        case rootFilesNotReplaced([String])
 
         public var text: String {
             switch self {
@@ -112,6 +145,8 @@ public struct ImportReport: Equatable, Sendable {
             case .packageFailed(let url, let reason): String(localized: "Package \(url) couldn't be added: \(reason)", bundle: .module)
             case .bundleIDReplaced: String(localized: "The archive's bundle ID couldn't be used, so the project got a new one.", bundle: .module)
             case .manifestFieldIgnored(let field): String(localized: "project.json's “\(field)” couldn't be read, so the default was used.", bundle: .module)
+            case .iconEnlarged: String(localized: "The app icon was smaller than 1024 px, so it was enlarged.", bundle: .module)
+            case .rootFilesNotReplaced(let files): String(localized: "Replacing keeps the project's own Info.plist, entitlements and icon, so these weren't imported: \(files.joined(separator: ", ")).", bundle: .module, comment: "The value is a list of file names")
             }
         }
     }
@@ -123,8 +158,23 @@ public struct ImportReport: Equatable, Sendable {
     public var skips: [Skip] = []
     public var skippedByKind: [SkipKind: Int] = [:]
     public var warnings: [Warning] = []
+    public var carried: [CarriedFile] = []
+    public var droppedKeys: [DroppedKey] = []
 
     public init() {}
 
-    public var isClean: Bool { renames.isEmpty && skips.isEmpty && skippedByKind.isEmpty && warnings.isEmpty }
+    public var isClean: Bool {
+        renames.isEmpty && skips.isEmpty && skippedByKind.isEmpty && warnings.isEmpty && carried.isEmpty && droppedKeys.isEmpty
+    }
+
+    /// The report once a replace has ignored the staged root files: nothing was carried, and the files in `ignored`
+    /// (those that differ from the project's) are named.
+    func replacing(ignored: [ProjectRootFile]) -> ImportReport {
+        var report = self
+        report.carried = []
+        report.droppedKeys = []
+        report.warnings.removeAll { $0 == .iconEnlarged }
+        if !ignored.isEmpty { report.warnings.append(.rootFilesNotReplaced(ignored.map(\.rawValue))) }
+        return report
+    }
 }

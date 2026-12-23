@@ -197,4 +197,38 @@ import Foundation
         #expect(try fx.store.load(original.id) == original)
         #expect(AgentSnapshotStore(store: fx.store, projectID: original.id).list().map(\.id) == checkpoints)
     }
+
+    /// A replace keeps the project's own root files, so its report can't say the imported ones were brought in.
+    @Test func theReportOfAReplaceNamesTheRootFilesItIgnored() throws {
+        defer { fx.cleanUp() }
+        let kept = Data("<plist><dict/></plist>".utf8)
+        try fx.store.writeRootFile(.entitlements, kept, in: original.id)
+        try fx.store.writeRootFile(.infoPlist, kept, in: original.id)
+        let icon = try TreeFixture.image(64, 64)
+        let tree = ImportTree.memory([
+            "App.swift": Data("@main struct A {}".utf8),
+            "MyApp/Info.plist": Data(#"<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>a</string><key>Mine</key><true/></dict></plist>"#.utf8),
+            "AppIcon.png": icon,
+        ])
+        let mapping = try fx.mapping(tree)
+        let staged = try fx.importer.stage(mapping, from: tree)
+        let result = try fx.importer.commitReplace(staged, into: original.id)
+        #expect(result.report.carried.isEmpty && result.report.droppedKeys.isEmpty)
+        #expect(result.report.warnings.contains(.rootFilesNotReplaced(["Info.plist", "AppIcon.png"])))
+        #expect(try fx.store.readRootFile(.infoPlist, in: original.id) == kept)
+        #expect(try fx.store.readRootFile(.appIcon, in: original.id) == nil)
+    }
+
+    @Test func aReplaceThatBringsTheSameRootFilesHasNothingToSayAboutThem() throws {
+        defer { fx.cleanUp() }
+        let icon = try TreeFixture.image(64, 64)
+        try fx.store.writeRootFile(.appIcon, icon, in: original.id)
+        let tree = ImportTree.memory(["App.swift": Data("@main struct A {}".utf8), "AppIcon.png": icon])
+        let staged = try fx.importer.stage(try fx.mapping(tree), from: tree)
+        #expect(staged.plan.rootFiles == [.appIcon: icon])
+        let result = try fx.importer.commitReplace(staged, into: original.id)
+        #expect(!result.report.warnings.contains { if case .rootFilesNotReplaced = $0 { true } else { false } })
+        #expect(result.report.carried.isEmpty)
+    }
+
 }

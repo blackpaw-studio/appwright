@@ -46,21 +46,32 @@ import AgentKit
         #expect(mapping.report.isClean)
     }
 
-    @Test func entitlementsAreCarriedAsTheyAreUnlessTooLargeOrNotText() throws {
-        func map(_ data: Data) throws -> ImportMapping {
-            try TreeFixture.map(v2Tree(v2Project(), extra: ["Weather/App.entitlements": data]))
-        }
-        let path = "Weather/App.entitlements"
-        // Half-written XML is still what the author had.
-        let carried = try map(Data("<plist><dict>".utf8))
-        #expect(carried.plan.rootFiles == [.entitlements: path])
-        #expect(carried.report.isClean)
+    @Test func theRootFilesAreCarriedAsTheyAre() throws {
+        // Half-written XML, or a key the build will refuse, is still what the author had.
+        let files: [ProjectRootFile: Data] = [
+            .infoPlist: Data("<plist><dict><key>CFBundleIdentifier</key>".utf8),
+            .entitlements: Data("<plist><dict>".utf8),
+            .appIcon: TreeFixture.pngData,
+        ]
+        let extra = Dictionary(uniqueKeysWithValues: files.map { ("Weather/\($0.key.rawValue)", $0.value) })
+        let mapping = try TreeFixture.map(v2Tree(v2Project(), extra: extra))
+        #expect(mapping.plan.rootFiles == files)
+        #expect(mapping.plan.assets.map(\.name).sorted() == ["Sounds/a.json", "b.json"])
+        #expect(mapping.report.isClean)
+    }
 
-        let limit = ProjectRootFile.entitlements.maxBytes
-        let large = try map(Data(repeating: 0x20, count: limit + 1))
+    @Test(arguments: ProjectRootFile.allCases)
+    func aRootFileThatIsTooLargeOrNotWhatItClaimsIsSkipped(file: ProjectRootFile) throws {
+        func map(_ data: Data) throws -> ImportMapping {
+            try TreeFixture.map(v2Tree(v2Project(), extra: ["Weather/\(file.rawValue)": data]))
+        }
+        let path = "Weather/\(file.rawValue)"
+        let large = try map(Data(repeating: 0x20, count: file.maxBytes + 1))
         #expect(large.plan.rootFiles.isEmpty)
-        #expect(large.report.skips == [.init(path: path, reason: .tooLarge(limit: limit))])
-        #expect(try map(Data([0xFF, 0xFE, 0x00])).report.skips == [.init(path: path, reason: .invalidContents)])
+        #expect(large.report.skips == [.init(path: path, reason: .tooLarge(limit: file.maxBytes))])
+        let odd = try map(Data([0xFF, 0xFE, 0x00]))
+        #expect(odd.plan.rootFiles.isEmpty)
+        #expect(odd.report.skips == [.init(path: path, reason: .invalidContents)])
     }
 
     @Test func aManifestAtTheRootIsFoundToo() throws {
