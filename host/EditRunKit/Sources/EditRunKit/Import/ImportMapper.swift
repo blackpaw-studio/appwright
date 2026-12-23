@@ -70,12 +70,20 @@ public enum ImportMapper {
             $0.count > ProjectNotes.maxBytes ? .tooLarge(limit: ProjectNotes.maxBytes) : nil
         }
 
+        let entitlements = carried(base + ProjectRootFile.entitlements.rawValue, in: tree, report: &report) { data in
+            let limit = ProjectRootFile.entitlements.maxBytes
+            if data.count > limit { return .tooLarge(limit: limit) }
+            // A file that isn't valid yet is still the project's: only text the editor couldn't open is refused.
+            return String(data: data, encoding: .utf8) == nil ? .invalidContents : nil
+        }
+
         let testsPrefix = BuildMode.testsFolder + "/"
         let testCandidates = relative.filter { $0.rest.hasPrefix(testsPrefix) }.map { (rest: $0.rest, path: $0.file.path) }
         let tests = testFiles(testCandidates, sources: sources, tree: tree, report: &report)
 
         let handled = Set(flatSwift.map(\.file.path) + candidates.map(\.path) + testCandidates.map(\.path)
-                          + [base + manifestName, base + PackagesResolved.fileName, base + ProjectNotes.fileName])
+                          + [base + manifestName, base + PackagesResolved.fileName, base + ProjectNotes.fileName,
+                             base + ProjectRootFile.entitlements.rawValue])
         var skipped = ImportSkipCounter()
         for file in tree.files where !handled.contains(file.path) { skipped.add(file.path) }
         report.skippedByKind = skipped.counts
@@ -93,7 +101,8 @@ public enum ImportMapper {
             allowedDomains: sanitized(domains: manifest.allowedDomains ?? [], report: &report),
             origin: context.origin ?? manifest.origin,
             sources: sources, assets: assets.files, assetOrder: assetOrder,
-            packagesResolved: resolved, notes: notes, packages: [], tests: tests)
+            packagesResolved: resolved, notes: notes, packages: [], tests: tests,
+            rootFiles: entitlements.map { [.entitlements: $0] } ?? [:])
         report.sourceCount = sources.count
         report.assetCount = assets.files.count
         return ImportMapping(plan: plan, report: report)

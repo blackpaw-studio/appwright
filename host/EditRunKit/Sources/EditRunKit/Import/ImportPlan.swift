@@ -62,6 +62,8 @@ public struct ImportPlan: Equatable, Sendable {
     public var packages: [PackageRequest]
     /// Test files: `name` is `Tests/<name>.swift`. They never enter `sources` or the file order.
     public var tests: [File] = []
+    /// Tree paths of the project's root files, copied as is.
+    public var rootFiles: [ProjectRootFile: String] = [:]
 }
 
 public struct ImportMapping: Equatable, Sendable {

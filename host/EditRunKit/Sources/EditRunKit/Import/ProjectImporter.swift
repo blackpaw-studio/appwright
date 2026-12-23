@@ -85,6 +85,9 @@ public struct ProjectImporter {
         if let path = plan.notes {
             try copy(path, from: tree, to: directory.appendingPathComponent("agent").appendingPathComponent(ProjectNotes.fileName))
         }
+        for (file, path) in plan.rootFiles {
+            try copy(path, from: tree, to: directory.appendingPathComponent(file.rawValue))
+        }
     }
 
     private func copy(_ path: String, from tree: ImportTree, to url: URL) throws {

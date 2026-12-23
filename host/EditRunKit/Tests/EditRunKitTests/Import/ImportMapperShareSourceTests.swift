@@ -46,6 +46,23 @@ import AgentKit
         #expect(mapping.report.isClean)
     }
 
+    @Test func entitlementsAreCarriedAsTheyAreUnlessTooLargeOrNotText() throws {
+        func map(_ data: Data) throws -> ImportMapping {
+            try TreeFixture.map(v2Tree(v2Project(), extra: ["Weather/App.entitlements": data]))
+        }
+        let path = "Weather/App.entitlements"
+        // Half-written XML is still what the author had.
+        let carried = try map(Data("<plist><dict>".utf8))
+        #expect(carried.plan.rootFiles == [.entitlements: path])
+        #expect(carried.report.isClean)
+
+        let limit = ProjectRootFile.entitlements.maxBytes
+        let large = try map(Data(repeating: 0x20, count: limit + 1))
+        #expect(large.plan.rootFiles.isEmpty)
+        #expect(large.report.skips == [.init(path: path, reason: .tooLarge(limit: limit))])
+        #expect(try map(Data([0xFF, 0xFE, 0x00])).report.skips == [.init(path: path, reason: .invalidContents)])
+    }
+
     @Test func aManifestAtTheRootIsFoundToo() throws {
         let json = #"{"name":"Root","icon":{"symbol":"star","tint":"red"},"template":"blank"}"#
         let mapping = try TreeFixture.map(TreeFixture.tree(["project.json": json, "A.swift": "@main struct A {}"]))
