@@ -60,6 +60,9 @@
         }
       }
     },
+    "%@ has too many entitlements to embed in an app" : {
+      "comment" : "The value is a file name"
+    },
     "%@ is a link, not a file" : {
       "comment" : "The value is a file name"
     },
@@ -75,6 +78,9 @@
       }
     },
     "%@ isn't a plain file" : {
+      "comment" : "The value is a file name"
+    },
+    "%@ isn't a valid XML property list" : {
       "comment" : "The value is a file name"
     },
     "%@ isn't a valid string catalog: %@" : {
@@ -99,6 +105,9 @@
           }
         }
       }
+    },
+    "%@ must have a dictionary at its top level" : {
+      "comment" : "The value is a file name"
     },
     "%@ s" : {
 
@@ -336,6 +345,9 @@
 
     },
     "Couldn't save the SDK" : {
+
+    },
+    "Couldn't sign the app with its entitlements." : {
 
     },
     "Custom server" : {
@@ -1011,6 +1023,9 @@
 
     },
     "the app is too large to export" : {
+
+    },
+    "the app's Info.plist has no bundle ID" : {
 
     },
     "the app's Info.plist has no executable" : {

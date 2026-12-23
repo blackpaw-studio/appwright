@@ -39,8 +39,9 @@ import CryptoKit
     }
 
     private func exporter(_ dir: URL, icons: @escaping (Int) throws -> Data = { Data("png\($0)".utf8) },
-                          usage: [String: String] = ["NSCameraUsageDescription": "Camera text"]) -> IPAExporter {
-        IPAExporter(exportsDir: dir.appendingPathComponent("Exports"), icons: icons, usage: usage)
+                          usage: [String: String] = ["NSCameraUsageDescription": "Camera text"],
+                          signing: ExportSigning? = nil) -> IPAExporter {
+        IPAExporter(exportsDir: dir.appendingPathComponent("Exports"), icons: icons, usage: usage, signing: signing)
     }
 
     private func treeHash(_ root: URL) throws -> String {
@@ -112,6 +113,83 @@ import CryptoKit
         #expect(try treeHash(app) == before)
     }
 
+    // MARK: Entitlements
+
+    private struct SignerFailure: Error {}
+    private static let entitlements = Data("<plist>entitlements</plist>".utf8)
+
+    /// What a signer does to a file, as far as the exporter can tell: it grows, and siblings may be left behind.
+    private func appendingSigner(_ calls: @escaping @Sendable (URL, String, Data) -> Void = { _, _, _ in }) -> ExportSigning {
+        ExportSigning(entitlements: Self.entitlements) { copy, bundleID, entitlements in
+            calls(copy, bundleID, entitlements)
+            try (Data(contentsOf: copy) + entitlements).write(to: copy)
+            try Data("junk".utf8).write(to: copy.appendingPathExtension("archo.0"))
+        }
+    }
+
+    @Test func withEntitlementsTheArchiveHoldsTheSignedCopyAndTheBuildIsUntouched() throws {
+        let dir = try scratch()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let app = try makeApp(in: dir)
+        let before = try treeHash(app)
+        let source = app.appendingPathComponent("Timer")
+        let original = try Data(contentsOf: source)
+        let ipa = try exporter(dir, signing: appendingSigner { copy, bundleID, entitlements in
+            #expect(copy.standardizedFileURL != source.standardizedFileURL)
+            #expect((try? Data(contentsOf: copy)) == original)
+            #expect(bundleID == "studio.blackpaw.guest.pabc")
+            #expect(entitlements == Self.entitlements)
+        }).export(app: app, appName: "My Timer", bundleVersion: "41.1")
+
+        #expect(try treeHash(app) == before)
+        #expect(try contentsOrEmpty(dir.appendingPathComponent("Exports")) == ["My Timer.ipa"])
+        let out = dir.appendingPathComponent("unzipped")
+        #expect(try unzip(ipa, to: out) == 0)
+        let payload = out.appendingPathComponent("Payload/My Timer.app")
+        let executable = payload.appendingPathComponent("Timer")
+        #expect(try Data(contentsOf: executable) == original + Self.entitlements)
+        #expect(try FileManager.default.attributesOfItem(atPath: executable.path)[.posixPermissions] as? Int == 0o755)
+        #expect(try contentsOrEmpty(payload).filter { $0.contains("archo") || $0.hasPrefix(".") }.isEmpty)
+    }
+
+    @Test func aFailingSignerLeavesNoIPAAndNoTemporaryFile() throws {
+        let dir = try scratch()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let app = try makeApp(in: dir)
+        let before = try treeHash(app)
+        let signing = ExportSigning(entitlements: Self.entitlements) { copy, _, _ in
+            try Data("half".utf8).write(to: copy.appendingPathExtension("archo.0"))
+            throw SignerFailure()
+        }
+        #expect(throws: ExportError.self) {
+            try exporter(dir, signing: signing).export(app: app, appName: "Timer", bundleVersion: "41.1")
+        }
+        #expect(try contentsOrEmpty(dir.appendingPathComponent("Exports")).isEmpty)
+        #expect(try treeHash(app) == before)
+    }
+
+    @Test func aSignerThatRuinsTheCopyFailsTheExport() throws {
+        let dir = try scratch()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let app = try makeApp(in: dir)
+        let signing = ExportSigning(entitlements: Self.entitlements) { copy, _, _ in try FileManager.default.removeItem(at: copy) }
+        #expect(throws: ExportError.self) {
+            try exporter(dir, signing: signing).export(app: app, appName: "Timer", bundleVersion: "41.1")
+        }
+        #expect(try contentsOrEmpty(dir.appendingPathComponent("Exports")).isEmpty)
+    }
+
+    /// Nothing is signed, so the exported executable is the build's, byte for byte.
+    @Test func withoutEntitlementsTheExecutableIsExportedAsBuilt() throws {
+        let dir = try scratch()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let app = try makeApp(in: dir)
+        let ipa = try exporter(dir).export(app: app, appName: "Timer", bundleVersion: "41.1")
+        let out = dir.appendingPathComponent("unzipped")
+        #expect(try unzip(ipa, to: out) == 0)
+        #expect(try Data(contentsOf: out.appendingPathComponent("Payload/Timer.app/Timer")) == Data(contentsOf: app.appendingPathComponent("Timer")))
+    }
+
     @Test func successLeavesOnlyTheIPAInTheExportsFolder() throws {
         let dir = try scratch()
         let app = try makeApp(in: dir)
@@ -135,6 +213,9 @@ import CryptoKit
         try FileManager.default.createDirectory(at: exports, withIntermediateDirectories: true)
         try Data("old".utf8).write(to: exports.appendingPathComponent("Old.ipa"))
         try Data("dead".utf8).write(to: exports.appendingPathComponent("Old.ipa.\(UUID().uuidString).partial"))
+        let killed = exports.appendingPathComponent(".signing-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: killed, withIntermediateDirectories: true)
+        try Data("dead".utf8).write(to: killed.appendingPathComponent("App"))
         try Data("keep".utf8).write(to: exports.appendingPathComponent("notes.txt"))
         try FileManager.default.createDirectory(at: exports.appendingPathComponent("Sub"), withIntermediateDirectories: true)
         _ = try exporter(dir).export(app: app, appName: "Timer", bundleVersion: "41.1")
