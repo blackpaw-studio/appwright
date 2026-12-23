@@ -247,3 +247,10 @@ From 0.3.0, additive, so 0.4.0:
 - Every `ProjectStore` that takes or restores checkpoints must get `rootFiles`, the importer's especially. One built without them silently omits these files.
 - `list_files` calls a non-editable file "managed by the app", so the Appwright prompt must say that `AppIcon.png` is the app icon.
 - `folderFiles(…)` snapshots don't cover root files. Import-replace must write them itself, inside the `takeNext`/`rollBack` checkpoint.
+
+## MFi accessories (Evan, 2026-12-22; for steps 3, 8 and 10)
+
+- A project must be able to set `UISupportedExternalAccessoryProtocols` itself. Appwright's own Info.plist never lists vendor protocols.
+- ExternalAccessory reads the key in-process from `Bundle.main`, which is the guest's bundle inside Appwright. In the simulator the framework accepts a protocol declared that way. A device test with an OBDLink MX+ is pending.
+- So this key also works in Run, unlike TCC and background keys. The docs and the agent prompt should say so once the device test passes.
+- Step 10: check that the merged guest plist carries the key.
