@@ -5,6 +5,8 @@ import SwiftUI
 /// Horizontal file tabs over the editor. Tap to open; long-press to rename or delete; + adds.
 struct FileListView: View {
     let files: [String]
+    /// The project's plists, after the Swift files. They keep their names and places.
+    var rootFiles: [ProjectRootFile] = []
     let selected: String?
     let issueCounts: [String: Diagnostic.Severity]
     /// Number of non-Swift assets; the Assets chip is hidden at zero.
@@ -39,6 +41,12 @@ struct FileListView: View {
                                     .disabled(files.count <= 1)
                             }
                     }
+                    ForEach(rootFiles, id: \.self) { file in
+                        let name = file.rawValue
+                        FileTab(name: name, symbol: "list.bullet.rectangle", tint: .gray, isSelected: name == selected, issue: issueCounts[name]) { onSelect(name) }
+                            .id(name)
+                            .contextMenu { Button("Delete", systemImage: "trash", role: .destructive) { onDelete(name) } }
+                    }
                     if assetCount > 0 {
                         AssetsChip(count: assetCount, action: onShowAssets)
                     }
@@ -68,6 +76,8 @@ struct FileListView: View {
 
 private struct FileTab: View {
     let name: String
+    var symbol = "swift"
+    var tint = Color.orange
     let isSelected: Bool
     let issue: Diagnostic.Severity?
     let action: () -> Void
@@ -75,9 +85,9 @@ private struct FileTab: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                Image(systemName: "swift")
+                Image(systemName: symbol)
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(tint)
                 Text(verbatim: name)
                     .font(.footnote.weight(isSelected ? .semibold : .regular))
                     .foregroundStyle(isSelected ? .primary : .secondary)

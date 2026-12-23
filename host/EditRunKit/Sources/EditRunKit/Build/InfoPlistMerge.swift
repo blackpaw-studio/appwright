@@ -5,6 +5,8 @@ import Foundation
 public struct ProjectInfoPlist {
     /// The project's keys without the protected ones.
     public let values: [String: Any]
+    /// Every key the file has, protected ones included: what an edit of the file has to keep.
+    let allValues: [String: Any]
     /// One per protected key the file sets, in file order.
     public let warnings: [InfoPlistWarning]
 }
@@ -82,7 +84,7 @@ public enum InfoPlistMerge {
             guard !found.contains(where: { $0.key == item.name }) else { return }
             found.append(InfoPlistWarning(key: item.name, line: item.line))
         }
-        return ProjectInfoPlist(values: values, warnings: warnings)
+        return ProjectInfoPlist(values: values, allValues: dictionary, warnings: warnings)
     }
 
     /// Whether Appwright keeps its own value for `key`, or leaves it out, whatever a project says.

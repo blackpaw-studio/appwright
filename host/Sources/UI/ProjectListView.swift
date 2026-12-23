@@ -54,8 +54,11 @@ protocol ScriptedScenario {
     /// Open the project's Build Settings sheet on launch, with this text typed in the flag field (screenshot scenes only).
     var opensBuildSettings: Bool { get }
     var buildSettingsFlagDraft: String { get }
+    /// Open the project's Info sheet, or the Project Settings sheet, on launch (screenshot scenes only).
+    var opensInfo: Bool { get }
+    var opensProjectSettings: Bool { get }
     var opensCheckpoints: Bool { get }
-    /// The project tool sheets (Notes, Checkpoints) show as they do while an agent request runs (screenshot scenes only).
+    /// The project tool sheets (Notes, Checkpoints, Info) show as they do while an agent request runs (screenshot scenes only).
     var locksProjectTools: Bool { get }
     /// Open the project's Packages sheet in this state on launch (screenshot scenes only).
     var packagesDemo: PackagesDemo? { get }
@@ -111,6 +114,8 @@ extension ScriptedScenario {
     var opensNetworkAccess: Bool { false }
     var opensNotes: Bool { false }
     var opensBuildSettings: Bool { false }
+    var opensInfo: Bool { false }
+    var opensProjectSettings: Bool { false }
     var buildSettingsFlagDraft: String { "" }
     var opensCheckpoints: Bool { false }
     var opensTemplatePicker: Bool { false }
