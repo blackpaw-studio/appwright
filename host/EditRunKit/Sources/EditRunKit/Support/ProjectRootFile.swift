@@ -21,7 +21,7 @@ public enum ProjectRootFile: String, CaseIterable, Sendable {
     }
 }
 
-public enum ProjectRootFileError: Error, Equatable, LocalizedError {
+public enum ProjectRootFileError: Error, Equatable, AudienceDescribing {
     /// A symbolic or hard link: its bytes belong to something else.
     case link(ProjectRootFile)
     /// A folder, pipe or device with the file's name.
@@ -31,13 +31,13 @@ public enum ProjectRootFileError: Error, Equatable, LocalizedError {
     case writeFailed(ProjectRootFile)
 
     /// A phrase without a full stop, like the other reasons the share and export alerts put in a sentence.
-    public var errorDescription: String? {
+    public func description(for audience: TextAudience) -> String {
         switch self {
-        case .link(let file): String(localized: "\(file.rawValue) is a link, not a file", bundle: .module, comment: "The value is a file name")
-        case .notPlainFile(let file): String(localized: "\(file.rawValue) isn't a plain file", bundle: .module, comment: "The value is a file name")
-        case .tooLarge(let file): String(localized: "\(file.rawValue) is larger than \(AssetSize.label(file.maxBytes))", bundle: .module, comment: "The values are a file name and a size limit")
-        case .unreadable(let file): String(localized: "\(file.rawValue) couldn't be read", bundle: .module, comment: "The value is a file name")
-        case .writeFailed(let file): String(localized: "\(file.rawValue) couldn't be written", bundle: .module, comment: "The value is a file name")
+        case .link(let file): LocalizedStringResource("\(file.rawValue) is a link, not a file", bundle: .module, comment: "The value is a file name").string(for: audience)
+        case .notPlainFile(let file): LocalizedStringResource("\(file.rawValue) isn't a plain file", bundle: .module, comment: "The value is a file name").string(for: audience)
+        case .tooLarge(let file): LocalizedStringResource("\(file.rawValue) is larger than \(AssetSize.label(file.maxBytes))", bundle: .module, comment: "The values are a file name and a size limit").string(for: audience)
+        case .unreadable(let file): LocalizedStringResource("\(file.rawValue) couldn't be read", bundle: .module, comment: "The value is a file name").string(for: audience)
+        case .writeFailed(let file): LocalizedStringResource("\(file.rawValue) couldn't be written", bundle: .module, comment: "The value is a file name").string(for: audience)
         }
     }
 }
