@@ -52,7 +52,7 @@ struct ProjectImportPresentation: ViewModifier {
                 Button("Import as Copy") { model.importAsCopy() }
                 Button("Cancel", role: .cancel) { model.cancel() }
             } message: { choice in
-                Text(choice.refusal?.message ?? String(localized: "“\(choice.existing.name)” has the same app ID. Replace keeps its chats, and its “Before import” checkpoint can undo it.")) // l10n: ReplaceRefusal
+                Text(choice.refusal?.message ?? String(localized: "“\(choice.existing.name)” has the same app ID. Replace keeps its chats, and its “\(ProjectImporter.replaceCheckpointName)” checkpoint can undo it.")) // l10n: ReplaceRefusal
             }
             .alert("Couldn't Import", isPresented: isShowing($failure)) {
                 Button("OK", role: .cancel) { model.dismiss() }

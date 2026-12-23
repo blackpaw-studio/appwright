@@ -49,7 +49,7 @@ struct CheckpointsSheet: View {
         .onChange(of: isLocked) { _, locked in if !locked { reload() } }
     }
 
-    private var restoreTitle: String { pendingRestore.map { String(localized: "Restore “\($0.title)”?") } ?? String(localized: "Restore?") }
+    private var restoreTitle: String { pendingRestore.map { String(localized: "Restore “\(ProjectImporter.checkpointTitle($0))”?") } ?? String(localized: "Restore?") }
 
     private func reload() {
         checkpoints = session.checkpoints()
@@ -92,7 +92,7 @@ struct CheckpointsSheet: View {
                     .frame(width: 24)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(checkpoint.title).foregroundStyle(.primary) // l10n: Checkpoint.title
+                    Text(ProjectImporter.checkpointTitle(checkpoint)).foregroundStyle(.primary) // l10n: ProjectImporter.checkpointTitle
                     Text(detail(checkpoint)).font(.footnote).foregroundStyle(.secondary) // l10n: detail(_:)
                 }
                 Spacer(minLength: 0)

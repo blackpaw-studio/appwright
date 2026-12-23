@@ -1,6 +1,6 @@
 import Testing
 import Foundation
-import AgentKit
+@testable import AgentKit
 @testable import EditRunKit
 
 @Suite struct ProjectImportReplaceTests {
@@ -134,6 +134,29 @@ import AgentKit
             let beforeImport = AgentSnapshotStore(store: fx.store, projectID: original.id).list().first { $0.meta.label == "Before import" }
             #expect(beforeImport?.id == checkpointID)
             #expect(error.localizedDescription.contains("Before import"))
+        }
+    }
+
+    /// AgentKit gives a stored label back to the model after a restore, so it stays English on a translated device.
+    @Test func theCheckpointLabelIsStoredInEnglishOnATranslatedDevice() throws {
+        defer { fx.cleanUp() }
+        try TextAudience.$userTransform.withValue({ "⟦\($0)⟧" }) {
+            let result = try fx.importer.commitReplace(try stageIncoming(), into: original.id)
+            let checkpoints = AgentSnapshotStore(store: fx.store, projectID: original.id).list()
+            #expect(checkpoints.first { $0.id == result.checkpointID }?.meta.label == "Before import")
+        }
+    }
+
+    /// The list and the restore that follows it show the name in the person's language; other labels stay as stored.
+    @Test func checkpointTitlesTranslateTheReplaceLabels() throws {
+        defer { fx.cleanUp() }
+        let result = try fx.importer.commitReplace(try stageIncoming(), into: original.id)
+        let snapshots = AgentSnapshotStore(store: fx.store, projectID: original.id)
+        _ = try snapshots.restore(id: result.checkpointID)
+        try snapshots.takeNext(kind: .manual, label: "My save")
+        TextAudience.$userTransform.withValue({ "⟦\($0)⟧" }) {
+            let titles = Set(snapshots.list().map(ProjectImporter.checkpointTitle))
+            #expect(titles == ["⟦Before import⟧", "⟦Before restoring '⟦Before import⟧'⟧", "My save"])
         }
     }
 
