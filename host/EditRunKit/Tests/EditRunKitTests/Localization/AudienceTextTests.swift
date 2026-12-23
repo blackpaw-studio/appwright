@@ -33,6 +33,10 @@ import Testing
                     english: "A.xcstrings: \"hint\" uses a device variation, which isn't supported. Use a plain string or a plural variation instead.")
     }
 
+    @Test func rootFileErrors() {
+        expectSplit(ProjectRootFileError.link(.infoPlist), english: "Info.plist is a link, not a file")
+    }
+
     @Test func bundleAssemblyErrors() {
         expectSplit(GuestBundleAssembler.Failure.duplicateResourceBundle("P_T.bundle"),
                     english: "Two packages would both produce P_T.bundle.")

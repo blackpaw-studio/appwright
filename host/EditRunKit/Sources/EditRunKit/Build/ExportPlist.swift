@@ -22,16 +22,18 @@ public enum ExportIcon {
 /// Pure transforms for the exported copy's Info.plist.
 public enum ExportPlist {
     /// Returns a patched copy; `plist` is untouched. The bundle ID and every other key stay as they were.
+    /// `project` is the project's own Info.plist: its display name and version replace the defaults here, and a usage string
+    /// it has replaces the host's.
     public static func patched(_ plist: [String: Any], displayName: String, bundleVersion: String,
-                               usageDescriptions: [String: String]) -> [String: Any] {
+                               usageDescriptions: [String: String], project: ProjectInfoPlist? = nil) -> [String: Any] {
         var out = plist
         out["CFBundleDisplayName"] = displayName
         out["CFBundleShortVersionString"] = "1.0"
         out["CFBundleVersion"] = bundleVersion
         out["CFBundleIcons"] = ["CFBundlePrimaryIcon": ["CFBundleIconFiles": ExportIcon.phoneBaseNames]]
         out["CFBundleIcons~ipad"] = ["CFBundlePrimaryIcon": ["CFBundleIconFiles": ExportIcon.padBaseNames]]
-        for (key, value) in usageDescriptions { out[key] = value }
-        return out
+        let merged = InfoPlistMerge.merge(generated: out, project: project)
+        return merged.merging(usageDescriptions) { own, _ in own }
     }
 
     /// The `NS*UsageDescription` strings with non-empty text. The host passes its own Info.plist, so an exported app

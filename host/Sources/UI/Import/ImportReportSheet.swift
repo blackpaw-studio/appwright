@@ -27,6 +27,13 @@ struct ImportReportSheet: View {
                     LabeledContent("Swift Files", value: "\(report.sourceCount)")
                     LabeledContent("Assets", value: "\(report.assetCount)")
                     LabeledContent("Packages", value: "\(report.packageCount)")
+                    ForEach(report.carried, id: \.file) { carried in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: carried.file.rawValue)
+                            Text("From \(carried.source)").font(.footnote).foregroundStyle(.secondary)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
                 }
                 if !report.warnings.isEmpty {
                     Section("Warnings") {
@@ -38,6 +45,9 @@ struct ImportReportSheet: View {
                             }
                         }
                     }
+                }
+                ForEach(ProjectRootFile.allCases, id: \.self) { file in
+                    droppedKeys(of: file)
                 }
                 if !report.renames.isEmpty {
                     Section("Renamed") {
@@ -58,8 +68,7 @@ struct ImportReportSheet: View {
                         ForEach(report.skips, id: \.path) { skip in
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(verbatim: skip.path)
-                                Text(skip.reason.text.prefix(1).uppercased() + skip.reason.text.dropFirst()) // l10n: ImportReport
-                                    .font(.footnote).foregroundStyle(.secondary)
+                                reason(skip.reason.text)
                             }
                             .accessibilityElement(children: .combine)
                         }
@@ -70,6 +79,7 @@ struct ImportReportSheet: View {
                     }
                 }
             }
+            .importDemoScroll()
             .navigationTitle(Text(verbatim: finished.project.name))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -84,8 +94,46 @@ struct ImportReportSheet: View {
         .sensoryFeedback(.success, trigger: didCopy)
     }
 
+    @ViewBuilder private func droppedKeys(of file: ProjectRootFile) -> some View {
+        let keys = report.droppedKeys.filter { $0.file == file }
+        if !keys.isEmpty {
+            Section("Left Out of \(file.rawValue)") {
+                // Offsets: two dropped paths can read the same.
+                ForEach(Array(keys.enumerated()), id: \.offset) { _, dropped in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: dropped.key)
+                        reason(dropped.reason.text)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
+    }
+
+    /// A reason, capitalized to stand on its own line.
+    private func reason(_ text: String) -> some View {
+        Text(text.prefix(1).uppercased() + text.dropFirst()) // l10n: ImportReport
+            .font(.footnote).foregroundStyle(.secondary)
+    }
+
     private func copy() {
         UIPasteboard.general.string = report.plainText
         didCopy = true
+    }
+}
+
+private extension View {
+    /// Screenshots (DEBUG, `-import-report-page N`) open the report N screens down.
+    @ViewBuilder func importDemoScroll() -> some View {
+        #if DEBUG
+        let page = UserDefaults.standard.integer(forKey: "import-report-page")
+        if page > 0 {
+            background(DemoScrollToEnd(pages: page).frame(width: 0, height: 0))
+        } else {
+            self
+        }
+        #else
+        self
+        #endif
     }
 }

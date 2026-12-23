@@ -48,7 +48,7 @@ public enum GuestBundleAssembler {
     /// relative path under `app`; string catalogs are compiled to `.lproj` tables instead (see `GuestBundleLocalization`).
     /// Each of `resourceBundles` goes to `app/<Package>_<Target>.bundle`, with an identifier under the app's own.
     /// The plist is serialized last, once the languages in the bundle are known: it gains `CFBundleDevelopmentRegion`
-    /// (unless the caller set one) and, when any `.lproj` exists, `CFBundleLocalizations`.
+    /// and, when any `.lproj` exists, `CFBundleLocalizations`, each unless the caller set it.
     @discardableResult
     public static func assemble(executable: URL, executableName: String, infoPlist: [String: Any],
                                 assets: [(path: String, url: URL)], resourceBundles: [ResourceBundleSpec] = [],
@@ -93,7 +93,7 @@ public enum GuestBundleAssembler {
         var info = infoPlist
         if info["CFBundleDevelopmentRegion"] == nil { info["CFBundleDevelopmentRegion"] = localization.developmentRegion }
         let languages = GuestBundleLocalization.languages(in: app)
-        if !languages.isEmpty { info["CFBundleLocalizations"] = languages }
+        if !languages.isEmpty, info["CFBundleLocalizations"] == nil { info["CFBundleLocalizations"] = languages }
         let plist = try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
         try plist.write(to: app.appendingPathComponent("Info.plist"))
         return PackagedAssets(names: assets.map(\.path).sorted(), totalBytes: total)

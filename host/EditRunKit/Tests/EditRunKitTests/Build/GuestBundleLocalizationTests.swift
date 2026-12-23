@@ -95,6 +95,12 @@ import Foundation
         #expect(info["CFBundleLocalizations"] as? [String] == ["de", "en", "fr", "ja", "pt-BR"], "sorted, deduplicated, Base is not a language")
     }
 
+    @Test func languagesTheProjectListsItselfAreKept() throws {
+        let (_, info) = try assemble(["Localizable.xcstrings": catalog(languages: ["fr"])],
+                                     plist: ["CFBundleIdentifier": "x.y", "CFBundleExecutable": "Guest", "CFBundleLocalizations": ["en", "nl"]])
+        #expect(info["CFBundleLocalizations"] as? [String] == ["en", "nl"])
+    }
+
     @Test func noLprojLeavesTheLocalizationsKeyOut() throws {
         let (_, info) = try assemble(["data.json": Data("{}".utf8)])
         #expect(info["CFBundleLocalizations"] == nil)

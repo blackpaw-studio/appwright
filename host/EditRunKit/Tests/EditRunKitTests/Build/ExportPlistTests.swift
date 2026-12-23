@@ -57,6 +57,30 @@ import AgentKit
         #expect(plist["NSContactsUsageDescription"] as? String == "Contacts")
     }
 
+    // MARK: With a project Info.plist
+
+    private func project(_ values: [String: String]) throws -> ProjectInfoPlist {
+        try InfoPlistMerge.parse(PropertyListSerialization.data(fromPropertyList: values, format: .xml, options: 0))
+    }
+
+    @Test func theProjectsUsageStringWinsAndHostStringsFillTheGaps() throws {
+        let plist = ExportPlist.patched(original, displayName: "Timer App", bundleVersion: "42.3",
+                                        usageDescriptions: ["NSCameraUsageDescription": "Host camera", "NSContactsUsageDescription": "Host contacts"],
+                                        project: try project(["NSCameraUsageDescription": "To scan eggs"]))
+        #expect(plist["NSCameraUsageDescription"] as? String == "To scan eggs")
+        #expect(plist["NSContactsUsageDescription"] as? String == "Host contacts")
+    }
+
+    @Test func theProjectsNameAndVersionSurviveButProtectedKeysDoNot() throws {
+        let plist = ExportPlist.patched(original, displayName: "Timer App", bundleVersion: "42.3", usageDescriptions: [:],
+                                        project: try project(["CFBundleDisplayName": "Egg Timer", "CFBundleShortVersionString": "2.3",
+                                                              "CFBundleVersion": "1", "CFBundleIdentifier": "com.example.other"]))
+        #expect(plist["CFBundleDisplayName"] as? String == "Egg Timer")
+        #expect(plist["CFBundleShortVersionString"] as? String == "2.3")
+        #expect(plist["CFBundleVersion"] as? String == "42.3")
+        #expect(plist["CFBundleIdentifier"] as? String == "com.example.guest.abc")
+    }
+
     @Test func doesNotMutateItsInput() {
         _ = patched()
         #expect(original["CFBundleVersion"] as? String == "41")

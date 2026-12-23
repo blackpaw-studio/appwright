@@ -107,8 +107,9 @@ public struct IPAExporter: Sendable {
     private static let machO64Magic: UInt32 = 0xfeedfacf
 
     /// Throws `ExportError` for everything a person can act on, and `CancellationError` when the task was cancelled.
-    public func export(app: URL, appName: String, bundleVersion: String) throws -> URL {
-        do { return try run(app: app, appName: appName, bundleVersion: bundleVersion) }
+    /// `projectInfoPlist` is the project's file as the build read it (`SnapshotStamp`).
+    public func export(app: URL, appName: String, bundleVersion: String, projectInfoPlist: Data? = nil) throws -> URL {
+        do { return try run(app: app, appName: appName, bundleVersion: bundleVersion, projectInfoPlist: projectInfoPlist) }
         catch let error as ExportError { throw error }
         catch let error as CancellationError { throw error }
         catch BundleZipError.notFound { throw ExportError.needsBuild }
@@ -117,7 +118,7 @@ public struct IPAExporter: Sendable {
         catch { throw ExportError.failed(error.localizedDescription) }
     }
 
-    private func run(app: URL, appName: String, bundleVersion: String) throws -> URL {
+    private func run(app: URL, appName: String, bundleVersion: String, projectInfoPlist: Data?) throws -> URL {
         // 1. Validate the whole source before reading any of it (a symlinked root is refused here, by lstat).
         let provisional = "Payload/App.app"
         let walked = try BundleZipEntries.entries(of: app, under: provisional, limits: limits)
@@ -138,7 +139,8 @@ public struct IPAExporter: Sendable {
         let prefix = "Payload/\(bundleName).app"
 
         // 3. The archive's entries: the walked bundle, its plist replaced, the icons added.
-        let patched = ExportPlist.patched(original, displayName: appName, bundleVersion: bundleVersion, usageDescriptions: usage)
+        let patched = ExportPlist.patched(original, displayName: appName, bundleVersion: bundleVersion, usageDescriptions: usage,
+                                          project: try projectInfoPlist.map(InfoPlistMerge.parse))
         let patchedData = try PropertyListSerialization.data(fromPropertyList: patched, format: .xml, options: 0)
         var iconEntries: [ZipWriter.Entry] = []
         for icon in ExportIcon.files {

@@ -11,6 +11,9 @@ public struct ImportContext: Sendable {
     public var limits: ImportMapper.Limits
     /// The SDK a project without a usable one gets: the global default.
     public var defaultSDKVersion: String
+    /// Turns a repo's icon image into what `AppIcon.png` stores.
+    // ponytail: copies the bytes until AppIconImage (#7 step 4) lands; then `{ try AppIconImage.normalize($0).png }`.
+    public var normalizeIcon: @Sendable (Data) throws -> Data = { $0 }
 
     public init(name: String? = nil, fallbackName: String, origin: ProjectOrigin? = nil, limits: ImportMapper.Limits = .standard,
                 defaultSDKVersion: String = BuildSettings.legacySDKVersion) {
@@ -62,8 +65,9 @@ public struct ImportPlan: Equatable, Sendable {
     public var packages: [PackageRequest]
     /// Test files: `name` is `Tests/<name>.swift`. They never enter `sources` or the file order.
     public var tests: [File] = []
-    /// Tree paths of the project's root files, copied as is.
-    public var rootFiles: [ProjectRootFile: String] = [:]
+    /// The project's root files as they will be written: a Share Source archive's own bytes, or what a best-effort
+    /// import made of a repo's.
+    public var rootFiles: [ProjectRootFile: Data] = [:]
 }
 
 public struct ImportMapping: Equatable, Sendable {

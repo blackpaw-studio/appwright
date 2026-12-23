@@ -5,6 +5,8 @@ public struct ImportReplaceResult: Equatable, Sendable {
     public let project: Project
     /// The "Before import" checkpoint; restoring it undoes the replace.
     public let checkpointID: Int
+    /// The staged report, corrected for what a replace leaves alone.
+    public let report: ImportReport
 }
 
 public enum ImportReplaceError: Error, Equatable, LocalizedError {
@@ -47,8 +49,8 @@ extension ProjectImporter {
     }
 
     /// Swaps the staged content into an existing project: sources, assets, `Packages.resolved`, notes, `build`,
-    /// `allowedDomains`, `origin` and the asset order. The project keeps its id, bundle ID, name, display name, icon, chats and
-    /// checkpoints. A checkpoint covering all of it is taken first; any later failure restores it and rethrows.
+    /// `allowedDomains`, `origin` and the asset order. The project keeps its id, bundle ID, name, display name, icon, root
+    /// files, chats and checkpoints. A checkpoint covering all of it is taken first; any later failure restores it and rethrows.
     /// The staging folder is removed either way.
     public func commitReplace(_ staged: StagedImport, into id: UUID) throws -> ImportReplaceResult {
         defer { discard(staged) }
@@ -63,7 +65,12 @@ extension ProjectImporter {
             throw ImportReplaceError.replaceFailed(underlying: error.localizedDescription, rollbackFailed: rollbackFailed,
                                                    checkpointID: checkpoint)
         }
-        return ImportReplaceResult(project: try store.load(id), checkpointID: checkpoint)
+        let ignored = ProjectRootFile.allCases.filter { file in
+            guard let data = staged.plan.rootFiles[file] else { return false }
+            return (try? store.readRootFile(file, in: id)) != data
+        }
+        return ImportReplaceResult(project: try store.load(id), checkpointID: checkpoint,
+                                   report: staged.report.replacing(ignored: ignored))
     }
 
     /// The staged sources as text, read before anything changes; a file that isn't UTF-8 fails the replace.

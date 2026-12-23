@@ -11,6 +11,8 @@ public struct EntitlementsPlan: Equatable, Sendable {
         case unsupportedValue
         /// Text the on-device signer would write differently into its two copies of the entitlements.
         case unsupportedCharacters
+        /// A key, here or nested, that the on-device signer can't write a correct length for.
+        case keyTooLong
     }
 
     public struct Dropped: Equatable, Sendable {
@@ -50,6 +52,9 @@ public enum EntitlementsPolicy {
     static let maxEmbeddedBytes = 7 * 1_024
     /// Real entitlements are at most a list in a dictionary. ZSign recurses once per level.
     static let maxDepth = 8
+    /// ZSign counts one byte for the length of every key when it writes the length of a dictionary entry, and DER needs a
+    /// second one from 128 bytes.
+    static let maxKeyBytes = 127
 
     private static let signerKeys: Set<String> = ["get-task-allow"]
     private static let appleKeys: Set<String> = ["platform-application"]
@@ -74,7 +79,7 @@ public enum EntitlementsPolicy {
     private static func dropReason(key: String, value: Any) -> EntitlementsPlan.DropReason? {
         if signerKeys.contains(key) { return .signerDecides }
         if appleKeys.contains(key) || key.hasPrefix(applePrefix) { return .appleOnly }
-        return isPlainKey(key) ? problem(in: value, depth: 1) : .unsupportedCharacters
+        return problem(inKey: key) ?? problem(in: value, depth: 1)
     }
 
     private static func problem(in value: Any, depth: Int) -> EntitlementsPlan.DropReason? {
@@ -85,7 +90,7 @@ public enum EntitlementsPolicy {
         case let list as [Any]:
             return list.lazy.compactMap { problem(in: $0, depth: depth + 1) }.first
         case let dictionary as [String: Any]:
-            guard dictionary.keys.allSatisfy(isPlainKey) else { return .unsupportedCharacters }
+            if let keyProblem = dictionary.keys.lazy.compactMap(problem(inKey:)).first { return keyProblem }
             return dictionary.values.lazy.compactMap { problem(in: $0, depth: depth + 1) }.first
         default:
             // A number bridges to Bool as well, so ask what the plist held.
@@ -93,7 +98,10 @@ public enum EntitlementsPolicy {
         }
     }
 
-    private static func isPlainKey(_ key: String) -> Bool { !key.isEmpty && isPlain(key) }
+    private static func problem(inKey key: String) -> EntitlementsPlan.DropReason? {
+        guard !key.isEmpty, isPlain(key) else { return .unsupportedCharacters }
+        return key.utf8.count > maxKeyBytes ? .keyTooLong : nil
+    }
 
     /// ZSign copies text into the DER form without decoding XML escapes and without line breaks or tabs, so the two
     /// copies would disagree. No real entitlement has any of these.

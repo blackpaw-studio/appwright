@@ -59,7 +59,7 @@ Hand-written keys the screen doesn't model are preserved untouched. Raw-file par
 
 These files are no longer skipped (`ImportSkipCounter`):
 - **The app target's Info.plist** becomes `Info.plist`, without protected keys and without values containing `$(…)` build-setting references.
-- **The first `*.entitlements`** becomes `App.entitlements`. Values with `$(…)` are dropped.
+- **The app target's entitlements** (its `CODE_SIGN_ENTITLEMENTS`, from the same target as its `INFOPLIST_FILE`) become `App.entitlements`. Without one, the first `*.entitlements` in path order outside extension, watch and test folders. Values with `$(…)` are dropped.
 - **The largest image in `AppIcon.appiconset`** becomes `AppIcon.png`, normalized as above.
 
 The import report lists what was brought in and what was dropped, and why.

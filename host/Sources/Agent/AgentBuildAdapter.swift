@@ -46,7 +46,7 @@ final class AgentBuildAdapter: AgentBuilding, AgentLaunchBuilding, AgentAppLaunc
             return AgentBuildReport(result: AgentBuildMapping.result(kind: .refused, diagnostics: [], message: model.modelNotice))
         }
         requestBuild = outcome.succeeded ? outcome : nil
-        return AgentBuildReport(result: AgentBuildMapping.result(kind: Self.kind(of: outcome.status), diagnostics: outcome.diagnostics,
+        return AgentBuildReport(result: AgentBuildMapping.result(kind: Self.kind(of: outcome.status), diagnostics: outcome.diagnosticsForModel,
                                                                  message: outcome.modelMessage),
                                 compiled: outcome.compiledPackages ?? [])
     }

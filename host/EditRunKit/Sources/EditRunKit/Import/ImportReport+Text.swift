@@ -17,6 +17,10 @@ extension ImportReport {
     /// The whole report as plain text, for the Copy button.
     public var plainText: String {
         var sections = [String(localized: "Imported \(countsLine).", bundle: .module)]
+        let brought = carried.map { String(localized: "\($0.file.rawValue) from \($0.source)", bundle: .module, comment: "A project file and the imported file it was made from") }
+        if !brought.isEmpty { sections.append(Self.section(String(localized: "Brought in:", bundle: .module), brought)) }
+        let keys = droppedKeys.map { "\($0.file.rawValue) \($0.key): \($0.reason.text)" }
+        if !keys.isEmpty { sections.append(Self.section(String(localized: "Keys left out:", bundle: .module), keys)) }
         if !renames.isEmpty { sections.append(Self.section(String(localized: "Renamed:", bundle: .module), renames.map { "\($0.from) → \($0.to)" })) }
         let skipped = skippedKinds.map { "\($0.label): \($0.count)" } + skips.map { "\($0.path): \($0.reason.text)" }
         if !skipped.isEmpty { sections.append(Self.section(String(localized: "Skipped:", bundle: .module), skipped)) }

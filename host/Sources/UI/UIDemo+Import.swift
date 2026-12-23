@@ -1,6 +1,7 @@
 import AgentKit
 import EditRunKit
 import Foundation
+import UIKit
 
 extension UIDemo {
     /// The import scenes' scripted fetches. `import-collision` serves a Share Source export of Weather Card itself (same
@@ -32,13 +33,37 @@ extension UIDemo {
                 "Sources/Weather/Models/Forecast.swift": Data("struct Forecast {}\n".utf8),
                 "Sources/Weather/Resources/cities.json": Data("[]".utf8),
                 "Weather/Base.lproj/Main.storyboard": Data("<document/>".utf8),
-                "Weather/Info.plist": Data("<plist/>".utf8),
+                "Weather/Info.plist": plist("""
+                <key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+                <key>CFBundleName</key><string>$(PRODUCT_NAME)</string>
+                <key>NSLocationWhenInUseUsageDescription</key><string>Shows the forecast where you are.</string>
+                <key>UIMainStoryboardFile</key><string>Main</string>
+                """),
+                "Weather/Weather.entitlements": plist("""
+                <key>com.apple.developer.game-center</key><true/>
+                <key>keychain-access-groups</key><array><string>$(AppIdentifierPrefix)weather</string></array>
+                """),
                 "Weather/Assets.xcassets/AppIcon.appiconset/Contents.json": Data("{}".utf8),
+                "Weather/Assets.xcassets/AppIcon.appiconset/Icon-1024.png": demoIcon,
                 "docs/screenshot.png": png,
                 "README.md": Data("# Weather\n".utf8),
                 "LICENSE": Data("MIT\n".utf8),
             ]))
         default: return nil
+        }
+    }
+
+    private static func plist(_ body: String) -> Data {
+        Data("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict>\(body)</dict></plist>\n".utf8)
+    }
+
+    /// A real PNG: the import reads an icon's size before taking it.
+    @MainActor private static var demoIcon: Data {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: CGSize(width: 1024, height: 1024), format: format).pngData { context in
+            UIColor.systemBlue.setFill()
+            context.fill(context.format.bounds)
         }
     }
 }
