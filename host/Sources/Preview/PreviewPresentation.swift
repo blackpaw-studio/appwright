@@ -158,7 +158,7 @@ struct PreviewPresentation: ViewModifier {
     }
 
     private func currentFile() -> PreviewFile? {
-        model.selectedFile.map { PreviewFile(path: $0, source: model.selectedText) }
+        PreviewFile.inEditor(path: model.selectedFile, source: model.selectedText)
     }
 
     private var editorState: PreviewEditorState {

@@ -2,10 +2,6 @@ import Foundation
 
 /// The project's `App.entitlements` as the settings screen edits it.
 public struct EntitlementsDocument: ProjectRootDocument {
-    /// Whether the settings screen offers entitlements. Off until an export signed by a sideloading store is shown to keep
-    /// them on a device (#7, step 1 of the plan). The screen is about Info.plist alone while this is false.
-    public static let isOfferedInSettings = false
-
     public static let file = ProjectRootFile.entitlements
     public let values: [String: Any]
 

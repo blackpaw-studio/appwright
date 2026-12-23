@@ -4,7 +4,7 @@ import AgentKit
 /// English: the model reads it.
 public enum AppwrightPrompt {
     public static func system(webSearch: Bool, build: AgentPrompt.BuildContext = .unspecified,
-                              editsEntitlements: Bool = ProjectRootFile.agentEditsEntitlements) -> String {
+                              editsEntitlements: Bool = ProjectRootFile.offersEntitlements) -> String {
         AgentPrompt.system(webSearch: webSearch, build: build) + "\n\n" + projectFiles(editsEntitlements: editsEntitlements)
     }
 
@@ -14,7 +14,7 @@ public enum AppwrightPrompt {
 
     /// For the eval: AgentKit's `EvalRunner` always uses its default prompt, so the paragraph is added on the way out.
     public static func evalBackend(_ base: any AgentBackend) -> any AgentBackend {
-        AppendingBackend(base: base, addition: "\n\n" + projectFiles(editsEntitlements: ProjectRootFile.agentEditsEntitlements))
+        AppendingBackend(base: base, addition: "\n\n" + projectFiles(editsEntitlements: ProjectRootFile.offersEntitlements))
     }
 
     private static func projectFiles(editsEntitlements: Bool) -> String {
