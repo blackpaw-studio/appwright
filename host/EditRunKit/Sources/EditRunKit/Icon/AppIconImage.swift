@@ -1,26 +1,28 @@
+import AgentKit
 import CoreGraphics
 import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
-public enum AppIconImageError: Error, Equatable, LocalizedError {
+public enum AppIconImageError: Error, Equatable, AudienceDescribing {
     /// Not an image, damaged, or a kind that isn't accepted.
     case unreadable
-    /// More pixels than it is safe to decode.
+    /// More pixels, or more bytes, than it is safe to decode.
     case tooLarge
     case notSquare(width: Int, height: Int)
 
-    /// A whole sentence: the Edit Icon sheet shows it in an alert.
-    public var errorDescription: String? {
-        switch self {
+    /// Whole sentences: the Edit Icon sheet shows them in an alert, the build log after a colon.
+    public func description(for audience: TextAudience) -> String {
+        let text = switch self {
         case .unreadable:
-            String(localized: "The file is damaged or isn't an image Appwright can read. Try a PNG or JPEG.", bundle: .module)
+            LocalizedStringResource("The file is damaged or isn't an image Appwright can read. Try a PNG or JPEG.", bundle: .module)
         case .tooLarge:
-            String(localized: "The image has too many pixels. Try a smaller copy.", bundle: .module)
+            LocalizedStringResource("The image is too large. Try a smaller copy.", bundle: .module)
         case .notSquare(let width, let height):
-            String(localized: "The image is \(String(width)) × \(String(height)) pixels. An app icon has to be square.", bundle: .module,
-                   comment: "The values are a width and a height")
+            LocalizedStringResource("The image is \(String(width)) × \(String(height)) pixels. An app icon has to be square.",
+                                    bundle: .module, comment: "The values are a width and a height")
         }
+        return text.string(for: audience)
     }
 }
 
@@ -32,6 +34,8 @@ public enum AppIconImage {
     public static let side = 1_024
     /// Enough for a 48-megapixel phone photo; decoded, this many pixels take 256 MB.
     static let maxPixels = 64_000_000
+    /// The largest file worth reading into memory. Callers with a file check this before they load it.
+    public static let maxSourceBytes = 100 * 1_024 * 1_024
     /// Wider than any camera panorama that still makes sense as an icon.
     static let maxDimension = 30_000
 
@@ -107,6 +111,7 @@ public enum AppIconImage {
 
         init(_ data: Data, types: Set<UTType>) throws(AppIconImageError) {
             let options = [kCGImageSourceShouldCache: false] as CFDictionary
+            guard data.count <= maxSourceBytes else { throw .tooLarge }
             guard !data.isEmpty, let image = CGImageSourceCreateWithData(data as CFData, options),
                   let type = (CGImageSourceGetType(image) as String?).flatMap({ UTType($0) }), types.contains(type),
                   CGImageSourceGetCount(image) > 0 else { throw .unreadable }
