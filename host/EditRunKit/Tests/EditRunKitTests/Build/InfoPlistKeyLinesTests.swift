@@ -48,7 +48,7 @@ import Foundation
     @Test func anOverlongKeyIsSkipped() {
         let long = "a" + String(repeating: "\u{301}\u{323}", count: 50_000)
         #expect(lines("<plist><dict>\n<key>\(long)</key><true/>\n<key>B</key><true/></dict></plist>") == ["B": 3])
-        let longest = String(repeating: "語", count: UntrustedPlist.maxKeyLength)
+        let longest = String(repeating: "語", count: UntrustedText.maxLength)
         #expect(lines("<plist><dict><key>\(longest)</key><true/></dict></plist>") == [longest: 1])
     }
 

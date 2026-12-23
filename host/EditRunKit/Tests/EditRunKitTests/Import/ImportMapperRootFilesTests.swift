@@ -324,8 +324,8 @@ import AgentKit
         return (steps, outcome)
     }
 
-    @Test(arguments: [String(repeating: "k", count: UntrustedPlist.maxKeyLength),
-                      String(repeating: "é", count: UntrustedPlist.maxKeyLength)])
+    @Test(arguments: [String(repeating: "k", count: UntrustedText.maxLength),
+                      String(repeating: "é", count: UntrustedText.maxLength)])
     func aLongKeyOverManyValuesCostsNoMoreThanTheInput(key: String) throws {
         let data = plist("<key>\(key)</key><array>\(String(repeating: "<string>$(a)</string>", count: 3_000))</array>")
         let result = work(data)
@@ -484,7 +484,8 @@ import AgentKit
         let side = AppIconImage.Limit.stored.maxDimension + 1
         let mapping = try mapByDefault(icon: IconFixtures.blackPNG(width: side, height: side))
         #expect(mapping.plan.rootFiles.isEmpty && mapping.report.carried.isEmpty)
-        #expect(mapping.report.skips == [.init(path: "\(set)/icon.png", reason: .invalidContents)])
+        #expect(mapping.report.skips == [.init(path: "\(set)/icon.png", reason: .imageTooLarge(side: side - 1))])
+        #expect(mapping.report.skips.first?.reason.text == "larger than 4096 × 4096 pixels")
     }
 
     @Test func anIconTheNormalizerRefusesIsReported() throws {

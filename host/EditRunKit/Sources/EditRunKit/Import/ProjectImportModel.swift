@@ -84,8 +84,9 @@ public final class ProjectImportModel {
                     PickedCopy.discard(url)
                 }
                 let root = work.appendingPathComponent("zip")
-                try ProjectZipExtractor.extract(zip: url, to: root, limits: limits)
-                return (root, ImportContext(fallbackName: url.deletingPathExtension().lastPathComponent, defaultSDKVersion: defaultSDKVersion))
+                var context = ImportContext(fallbackName: url.deletingPathExtension().lastPathComponent, defaultSDKVersion: defaultSDKVersion)
+                context.unusablePaths = try ProjectZipExtractor.extract(zip: url, to: root, limits: limits)
+                return (root, context)
             }
         }
     }

@@ -132,11 +132,39 @@ import Foundation
         try expectRefused(zip, .unsafePath(deep))
     }
 
-    @Test func aTooLongPathIsRefused() throws {
+    /// Left out rather than refused: one odd name shouldn't cost the project. What is left out is only named, cut, in the result.
+    @Test func entriesWhoseNamesBreakTheTextRuleAreLeftOut() throws {
+        defer { cleanUp() }
+        let marks = String(repeating: "\u{301}", count: UntrustedText.maxMarks)
+        let long = String(repeating: "a", count: UntrustedText.maxPathBytes + 1)
         var zip = HostileZip()
-        let long = String(repeating: "a", count: ProjectZipExtractor.maxPathBytes + 1)
-        zip.file(long)
-        try expectRefused(zip, .unsafePath(long))
+        for name in ["App/ok.swift", "App/a\(marks).swift", "App/b\(marks)\u{301}.swift", long, "App/c\(marks)\u{301}/", "__MACOSX/\(long)"] {
+            zip.file(name, name.hasSuffix("/") ? "" : "x")
+        }
+        let left = try ProjectZipExtractor.extract(zip: try zip.write(in: dir), to: destination, limits: small)
+        #expect(left == ["App/b\(marks)\u{301}.swift", String(repeating: "a", count: UntrustedText.maxReported) + "…"])
+        #expect(try FileManager.default.contentsOfDirectory(atPath: destination.path) == ["App"])
+        #expect(try FileManager.default.contentsOfDirectory(atPath: destination.appendingPathComponent("App").path).count == 2)
+    }
+
+    /// Against the rule spelled out with whole paths: a file's path, or a folder of it, may not be another file's, nor a file's
+    /// a folder's.
+    @Test func pathsAreClaimedAsWholePathsWouldBe() {
+        let parts = ["a", "A", "b", "é", "e\u{301}", "ß", "ss", "\u{338}x"]
+        var seed: UInt64 = 5
+        func random(_ below: Int) -> Int { seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407; return Int(seed >> 33) % below }
+        for _ in 0..<200 {
+            var claimed = ClaimedPaths(), files = Set<String>(), folders = Set<String>()
+            for _ in 0..<12 {
+                let path = (0...random(3)).map { _ in parts[random(parts.count)] }, isDirectory = random(3) == 0
+                let keys = path.indices.map { ImportNames.collisionKey(path[...$0].joined(separator: "/")) }
+                let isFree = !keys.dropLast().contains(where: files.contains) && !files.contains(keys.last!) && (isDirectory || !folders.contains(keys.last!))
+                #expect(claimed.claim(path, isDirectory: isDirectory) == isFree)
+                guard isFree else { break }  // the archive is refused
+                if !isDirectory { files.insert(keys.last!) }
+                folders.formUnion(isDirectory ? keys : keys.dropLast())
+            }
+        }
     }
 
     @Test func namesThatFoldToTheSameFileAreDuplicates() throws {

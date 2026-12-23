@@ -13,7 +13,7 @@ struct InfoPlistKeyLines {
     private(set) var reads = 0
 
     /// A longer key can't be one `UntrustedPlist` let through (a UTF-16 unit is at most 3 bytes), and is slow to hash.
-    private static let maxKeyBytes = 3 * UntrustedPlist.maxKeyLength
+    private static let maxKeyBytes = 3 * UntrustedText.maxLength
 
     private let bytes: [UInt8]
     private var index = 0

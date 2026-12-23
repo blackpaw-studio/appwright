@@ -11,6 +11,8 @@ public struct ImportContext: Sendable {
     public var limits: ImportMapper.Limits
     /// The SDK a project without a usable one gets: the global default.
     public var defaultSDKVersion: String
+    /// Entries of the archive that weren't unpacked because of their names (`ProjectZipExtractor.extract`), for the report.
+    public var unusablePaths: [String] = []
     /// Turns a repo's icon image into what `AppIcon.png` stores. The image is a stranger's, so it gets the lower limit.
     public var normalizeIcon: @Sendable (Data) throws -> Data = { try AppIconImage.normalize($0, limit: .stored).png }
 

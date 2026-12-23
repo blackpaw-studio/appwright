@@ -10,10 +10,13 @@ public struct ImportTree: Sendable {
     }
 
     public let files: [File]
+    /// Files left out because their paths break the rule in `UntrustedText`, cut for the report.
+    public let unusablePaths: [String]
     private let reader: @Sendable (String) throws -> Data
 
     public init(files: [File], read: @escaping @Sendable (String) throws -> Data) {
-        self.files = files.sorted { $0.path < $1.path }
+        self.files = files.filter { UntrustedText.isUsablePath($0.path) }.sorted { $0.path < $1.path }
+        unusablePaths = files.map(\.path).filter { !UntrustedText.isUsablePath($0) }.map(UntrustedText.forReport)
         self.reader = read
     }
 
@@ -47,7 +50,7 @@ public struct ImportTree: Sendable {
             default: throw .unreadable(relative)
             }
         }
-        let known = Set(files.map(\.path))
+        let known = Set(files.map(\.path).filter(UntrustedText.isUsablePath))
         return ImportTree(files: files) { path in
             guard known.contains(path) else { throw CocoaError(.fileNoSuchFile) }
             return try Data(contentsOf: root.appendingPathComponent(path))
