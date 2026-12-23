@@ -14,7 +14,7 @@ struct ProjectPackages: Sendable {
     var moduleNames: Set<String> { Set(inputs.flatMap { $0.manifest.targets.map(\.moduleName) }) }
 }
 
-struct ProjectPackagesError: Error { let message: String }
+struct ProjectPackagesError: Error { let message: BuildMessage }
 
 /// Collects the stage records of package compiles, which run from the runner's `@Sendable` closure.
 final class StageCollector: @unchecked Sendable {
@@ -49,7 +49,7 @@ extension BuildPipeline {
     func loadPackages(projectDirectory: URL) throws -> ProjectPackages {
         let resolved: PackagesResolved
         do { resolved = try PackagesResolved.load(from: projectDirectory) }
-        catch let error as PackagesResolvedError { throw ProjectPackagesError(message: error.message) }
+        catch let error as PackagesResolvedError { throw ProjectPackagesError(message: BuildMessage(error: error)) }
         guard !resolved.pins.isEmpty else { return .none }
         let store = PackageSourceStore(root: packageSourcesRoot)
         var inputs: [PackageBuildInput] = []
@@ -59,11 +59,11 @@ extension BuildPipeline {
             }
             let tag = PackageTag(name: pin.tag, version: version, commit: pin.commit)
             guard let entry = store.existingEntry(for: identity, tag: tag) else {
-                throw ProjectPackagesError(message: "\(identity.repo) \(pin.tag) isn't downloaded on this device. Open Project Settings → Packages to download it again.")
+                throw ProjectPackagesError(message: BuildMessage("\(identity.repo) \(pin.tag) isn't downloaded on this device. Open Project Settings → Packages to download it again."))
             }
             let manifest: PackageManifest
             do { manifest = try store.manifest(in: entry.directory) }
-            catch let error as PackageManifestError { throw ProjectPackagesError(message: error.message) }
+            catch let error as PackageManifestError { throw ProjectPackagesError(message: BuildMessage(error: error)) }
             inputs.append(PackageBuildInput(identity: identity, tag: tag, directory: entry.directory, manifest: manifest,
                                             products: pin.products,
                                             dependencies: pin.dependencies.compactMap { try? PackageURL.normalize($0) }))
@@ -71,7 +71,7 @@ extension BuildPipeline {
         return ProjectPackages(inputs: inputs, pins: resolved.pins)
     }
 
-    private static let damaged = "Packages.resolved is damaged. Remove the packages and add them again."
+    private static var damaged: BuildMessage { BuildMessage("Packages.resolved is damaged. Remove the packages and add them again.") }
 
     /// Builds the plan's modules (cached ones are reused). Each compile is one frontend call with its own log, so a
     /// failure's diagnostics are exactly that package's.

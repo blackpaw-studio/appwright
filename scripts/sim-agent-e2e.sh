@@ -21,7 +21,7 @@ e2e="$data/Documents/agent-e2e"
 xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
 rm -rf "$e2e"
 mkdir -p "$SHOTS"
-xcrun simctl launch "$UDID" "$BUNDLE" -agent-e2e -agent-e2e-hold "$HOLD_SECONDS" >/dev/null
+xcrun simctl launch "$UDID" "$BUNDLE" -agent-e2e -agent-e2e-hold "$HOLD_SECONDS" ${EXTRA_LAUNCH_ARGS:-} >/dev/null
 
 wait_for() {  # wait_for <marker>
   for _ in $(seq $MAX_POLLS); do

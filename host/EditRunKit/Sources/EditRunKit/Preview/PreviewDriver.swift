@@ -10,8 +10,8 @@ public enum PreviewTiming {
 }
 
 public enum PreviewDriverText {
-    public static let saveFailed = "Your changes couldn't be saved, so the preview wasn't built."
-    public static let markerFailed = "The preview build couldn't start."
+    public static let saveFailed = String(localized: "Your changes couldn't be saved, so the preview wasn't built.", bundle: .module)
+    public static let markerFailed = String(localized: "The preview build couldn't start.", bundle: .module)
 }
 
 /// Runs the preview pane of one open project: turns what the editor, the pane and the agent do into `PreviewSession`

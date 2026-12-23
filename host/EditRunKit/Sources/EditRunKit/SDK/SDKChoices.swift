@@ -22,6 +22,6 @@ public enum SDKChoices {
     /// "Used by 3 projects: A, B, C"; nil when nothing uses the SDK.
     public static func usedByText(_ projects: [String]) -> String? {
         guard !projects.isEmpty else { return nil }
-        return "Used by \(projects.count) project\(projects.count == 1 ? "" : "s"): \(projects.joined(separator: ", "))"
+        return String(localized: "Used by \(projects.count) projects: \(projects.joined(separator: ", "))", bundle: .module)
     }
 }

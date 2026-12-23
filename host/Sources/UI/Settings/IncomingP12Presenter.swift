@@ -75,8 +75,8 @@ final class IncomingP12Presenter {
             }
         } else if let message = router.notice {
             present { top in
-                let alert = UIAlertController(title: "Couldn't open certificate", message: message, preferredStyle: .alert)
-                alert.addAction(UIAlertAction(title: "OK", style: .cancel) { [weak self, router] _ in
+                let alert = UIAlertController(title: String(localized: "Couldn't open certificate"), message: message, preferredStyle: .alert)
+                alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .cancel) { [weak self, router] _ in
                     self?.shown = nil
                     router.dismissNotice()
                     self?.sync()

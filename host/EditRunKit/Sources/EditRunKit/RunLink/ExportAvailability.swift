@@ -20,9 +20,9 @@ public enum ExportAvailability: Equatable, Sendable {
     public var disabledReason: String? {
         switch self {
         case .available: nil
-        case .needsBuild: "Run the app once to export."
-        case .agentRunning: "Wait for the agent to finish to export."
-        case .appRunning: "Stop the app to export."
+        case .needsBuild: String(localized: "Run the app once to export.", bundle: .module)
+        case .agentRunning: String(localized: "Wait for the agent to finish to export.", bundle: .module)
+        case .appRunning: String(localized: "Stop the app to export.", bundle: .module)
         }
     }
 

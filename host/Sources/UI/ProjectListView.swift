@@ -261,7 +261,7 @@ struct ProjectListView: View {
                     }
                 } footer: {
                     if skippedCount > 0 {
-                        Text("\(BuildReport.count(skippedCount, "folder")) couldn't be read and \(skippedCount == 1 ? "is" : "are") hidden.")
+                        Text("\(skippedCount) folders couldn't be read and are hidden.")
                     }
                 }
             }
@@ -310,7 +310,7 @@ struct ProjectListView: View {
         .alert("Something Went Wrong", isPresented: isShowingError) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text(errorMessage ?? "")
+            Text(errorMessage ?? "")  // l10n: errorMessage
         }
     }
 
@@ -448,7 +448,7 @@ struct ProjectListView: View {
     private func delete(_ row: ProjectResult) async {
         // A running request would write agent/thread.json back into the deleted folder.
         guard !env.agentChats.isRunning(projectID: row.id) else {
-            errorMessage = "The agent is still working on “\(row.name)”. Cancel its request in the project's Agent sheet, then delete it."
+            errorMessage = String(localized: "The agent is still working on “\(row.name)”. Cancel its request in the project's Agent sheet, then delete it.")
             return
         }
         do {
@@ -501,7 +501,7 @@ private struct ProjectRow: View {
         layout {
             icon
             VStack(alignment: .leading, spacing: 3) {
-                Text(result.name).font(.body.weight(.medium)).lineLimit(isLarge ? nil : 1)
+                Text(verbatim: result.name).font(.body.weight(.medium)).lineLimit(isLarge ? nil : 1)
                 subtitle.font(.subheadline).foregroundStyle(.secondary).lineLimit(isLarge ? nil : 1)
             }
             if !isLarge { Spacer(minLength: 8) }

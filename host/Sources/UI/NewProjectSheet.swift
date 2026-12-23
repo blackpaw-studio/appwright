@@ -40,7 +40,7 @@ struct NewProjectSheet: View {
             .alert("Couldn't Create Project", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text(errorMessage ?? "")
+                Text(errorMessage ?? "")  // l10n: create()
             }
         }
         .presentationDetents([.large])
@@ -65,8 +65,8 @@ private struct TemplateRow: View {
         Button(action: select) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(template.name).font(.body).foregroundStyle(.primary)
-                    Text(template.summary).font(.subheadline).foregroundStyle(.secondary)
+                    Text(template.name).font(.body).foregroundStyle(.primary)  // l10n: ProjectTemplate (AgentKit)
+                    Text(template.summary).font(.subheadline).foregroundStyle(.secondary)  // l10n: ProjectTemplate (AgentKit)
                 }
                 Spacer(minLength: 8)
                 if isSelected {

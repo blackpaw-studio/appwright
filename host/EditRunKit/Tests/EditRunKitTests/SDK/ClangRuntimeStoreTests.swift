@@ -89,14 +89,14 @@ import Testing
 
 /// A build-environment failure only tells the user to get the SDK when the SDK is what's missing.
 @Suite struct BuildSetupMessageTests {
-    private let sdkAdvice = "Get the iOS SDK."
+    private let sdkAdvice: LocalizedStringResource = "Get the iOS SDK."
 
     @Test func aMissingSDKGetsTheSDKAdvice() {
-        #expect(BuildSetupMessage.text(for: SDKLocatorError.notInstalled("iphoneos"), sdkMissing: sdkAdvice) == sdkAdvice)
+        #expect(BuildSetupMessage.message(for: SDKLocatorError.notInstalled("iphoneos"), sdkMissing: sdkAdvice).user == "Get the iOS SDK.")
     }
 
     @Test func aRuntimeFailureKeepsItsOwnMessage() {
-        let text = BuildSetupMessage.text(for: ClangRuntimeStore.Failure.corrupt("libclang_rt.ios.a"), sdkMissing: sdkAdvice)
+        let text = BuildSetupMessage.message(for: ClangRuntimeStore.Failure.corrupt("libclang_rt.ios.a"), sdkMissing: sdkAdvice).user
         #expect(text.contains("libclang_rt.ios.a"))
         #expect(!text.contains("SDK"))
     }
@@ -111,7 +111,7 @@ import Testing
         try Data().write(to: blocker)   // a file where the cache folder should be: every write under it fails
         let store = ClangRuntimeStore(bundled: bundled, cache: blocker)
         #expect(throws: ClangRuntimeStore.Failure.unwritable("libclang_rt.ios.a")) { try store.path(for: "libclang_rt.ios.a") }
-        let text = BuildSetupMessage.text(for: ClangRuntimeStore.Failure.unwritable("libclang_rt.ios.a"), sdkMissing: sdkAdvice)
+        let text = BuildSetupMessage.message(for: ClangRuntimeStore.Failure.unwritable("libclang_rt.ios.a"), sdkMissing: sdkAdvice).user
         #expect(text.lowercased().contains("free up"))
     }
 }

@@ -47,13 +47,16 @@ scripts/build-device-ipa.sh 1.0.0 --dev      # work/dist/Appwright-1.0.0-<build>
 ## Test
 
 ```sh
-cd host/EditRunKit && swift test                             # app logic
+(cd host/EditRunKit && swift test)                           # app logic
 python3 -I -m unittest discover -s scripts/sideload/tests    # source.json generator
 for t in scripts/tests/test_*.sh; do bash "$t"; done         # build and release scripts
 for t in scripts/tests/test_*.py; do python3 "$t"; done      # SDK slice scripts
+python3 -I scripts/l10n/lint.py                              # no user-facing text that can't be translated
 ```
 
 Most logic lives in `host/EditRunKit`, so most changes can be tested without a simulator.
+
+If you add or change text people see, or want to add a language, read [docs/translating.md](docs/translating.md).
 
 ## Send a pull request
 

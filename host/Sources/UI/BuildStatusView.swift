@@ -44,11 +44,11 @@ struct BuildStatusView: View {
             // Stacked at accessibility sizes, where three tiles side by side would break words.
             let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
             layout {
-                StatTile(title: "Builds", value: "\(session.buildCount)", caption: "this process")
-                StatTile(title: "Last", value: session.latest.map { Self.ms($0.report.timings.total) } ?? "—",
-                         caption: session.latest.map { $0.report.succeeded ? "succeeded" : "failed" } ?? "no builds")
-                StatTile(title: "Footprint", value: Self.delta(session.latest?.report.footprintDelta),
-                         caption: session.latest.map { Self.footprintRange($0.report) } ?? "last build",
+                StatTile(title: String(localized: "Builds"), value: "\(session.buildCount)", caption: String(localized: "this process", comment: "Caption under the build count: builds since Appwright was opened"))
+                StatTile(title: String(localized: "Last", comment: "Stat tile title: how long the last build took"), value: session.latest.map { Self.ms($0.report.timings.total) } ?? "—",
+                         caption: session.latest.map { $0.report.succeeded ? String(localized: "succeeded") : String(localized: "failed") } ?? String(localized: "no builds"))
+                StatTile(title: String(localized: "Footprint", comment: "Stat tile title: memory footprint"), value: Self.delta(session.latest?.report.footprintDelta),
+                         caption: session.latest.map { Self.footprintRange($0.report) } ?? String(localized: "last build", comment: "Caption under the memory change: measured across the last build"),
                          isWarning: (session.latest?.report.footprintDelta ?? 0) > Self.growthWarningBytes)
             }
             .listRowInsets(EdgeInsets())
@@ -63,7 +63,7 @@ struct BuildStatusView: View {
                 PhaseTimingRow(phase: phase, ms: record.report.timings[phase], total: record.report.timings.total)
             }
             LabeledContent("Total") {
-                Text(Self.ms(record.report.timings.total)).monospacedDigit().fontWeight(.semibold)
+                Text(Self.ms(record.report.timings.total)).monospacedDigit().fontWeight(.semibold) // l10n: BuildStatusView.ms
             }
         } header: {
             Text("Last Build")
@@ -77,7 +77,7 @@ struct BuildStatusView: View {
                     HStack(spacing: 12) {
                         ResultIcon(succeeded: result.lastBuild?.succeeded)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(result.name)
+                            Text(verbatim: result.name)
                             if let last = result.lastBuild {
                                 Text("\(last.summary) · \(last.finishedAt, format: .relative(presentation: .named))")
                                     .font(.caption).foregroundStyle(.secondary)
@@ -106,12 +106,12 @@ struct BuildStatusView: View {
 
     /// "142 → 147 MB" for the footprint tile.
     static func footprintRange(_ report: BuildReport) -> String {
-        guard let before = report.footprintBefore, let after = report.footprintAfter else { return "not measured" }
+        guard let before = report.footprintBefore, let after = report.footprintAfter else { return String(localized: "not measured") }
         let mb = { (b: UInt64) in String(b >> 20) }
-        return "\(mb(before)) → \(mb(after)) MB"
+        return String(localized: "\(mb(before)) → \(mb(after)) MB")
     }
 
-    static func ms(_ value: Int?) -> String { value.map { "\($0) ms" } ?? "—" }
+    static func ms(_ value: Int?) -> String { value.map { String(localized: "\(String($0)) ms") } ?? "—" }
 
     static func bytes(_ value: UInt64?) -> String {
         value.map { ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .memory) } ?? "—"
@@ -141,8 +141,8 @@ private struct ResultHeader: View {
         HStack(spacing: 12) {
             ResultIcon(succeeded: record.report.succeeded).font(.title2)
             VStack(alignment: .leading, spacing: 2) {
-                Text(record.projectName).font(.headline)
-                Text("Build #\(record.id) · \(record.report.summary) · \(record.finishedAt, format: .dateTime.hour().minute().second())")
+                Text(verbatim: record.projectName).font(.headline)
+                Text("Build #\(String(record.id)) · \(record.report.summary) · \(record.finishedAt, format: .dateTime.hour().minute().second())")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
@@ -169,7 +169,7 @@ private struct PhaseTimingRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Text(phase.shortTitle).frame(width: 72, alignment: .leading)
+            Text(phase.shortTitle).frame(width: 72, alignment: .leading) // l10n: BuildPhase.shortTitle
             GeometryReader { geo in
                 Capsule().fill(.fill.tertiary)
                     .overlay(alignment: .leading) {
@@ -178,7 +178,7 @@ private struct PhaseTimingRow: View {
                     }
             }
             .frame(height: 6)
-            Text(BuildStatusView.ms(ms))
+            Text(BuildStatusView.ms(ms)) // l10n: BuildStatusView.ms
                 .monospacedDigit()
                 .foregroundStyle(ms == nil ? .tertiary : .secondary)
                 .frame(width: 64, alignment: .trailing)
@@ -198,14 +198,14 @@ private struct LogLine: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 6) {
-                Text("#\(record.id)").foregroundStyle(.secondary)
-                Text(record.report.succeeded ? "✓" : "✗")
+                Text(verbatim: "#\(record.id)").foregroundStyle(.secondary)
+                Text(verbatim: record.report.succeeded ? "✓" : "✗")
                     .foregroundStyle(record.report.succeeded ? .green : .red)
-                Text(record.projectName).lineLimit(1)
+                Text(verbatim: record.projectName).lineLimit(1)
                 Spacer()
                 Text(record.finishedAt, format: .dateTime.hour().minute().second()).foregroundStyle(.secondary)
             }
-            Text(phases).foregroundStyle(.secondary)
+            Text(verbatim: phases).foregroundStyle(.secondary)
         }
         .font(.caption.monospaced())
     }
@@ -227,10 +227,10 @@ private struct StatTile: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.caption.weight(.medium)).foregroundStyle(.secondary)
-            Text(value).font(.title3.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+            Text(title).font(.caption.weight(.medium)).foregroundStyle(.secondary) // l10n: String(localized:)
+            Text(verbatim: value).font(.title3.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
                 .foregroundStyle(isWarning ? .orange : .primary)
-            Text(caption).font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+            Text(caption).font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8) // l10n: String(localized:)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)

@@ -6,20 +6,36 @@ import SwiftUI
 /// sizes through `StackingLabeledContentStyle`.
 struct SettingsRow: View {
     let icon: SettingsIcon
-    let title: String
-    var status: RowStatus?
+    private let title: Text
+    private let status: RowStatus?
     /// A plain value instead of a status (the Model row, the version).
-    var value: String?
+    private let value: String?
+
+    init(icon: SettingsIcon, title: LocalizedStringResource, status: RowStatus? = nil, value: String? = nil) {
+        self.init(icon: icon, text: Text(title), status: status, value: value) // l10n: LocalizedStringResource
+    }
+
+    /// A title that is data (a provider's or server's name), shown as given.
+    init(icon: SettingsIcon, verbatimTitle: String, status: RowStatus? = nil, value: String? = nil) {
+        self.init(icon: icon, text: Text(verbatim: verbatimTitle), status: status, value: value)
+    }
+
+    private init(icon: SettingsIcon, text: Text, status: RowStatus?, value: String?) {
+        self.icon = icon
+        title = text
+        self.status = status
+        self.value = value
+    }
 
     var body: some View {
         LabeledContent {
             if let status {
                 RowStatusView(status: status)
             } else if let value {
-                Text(value)
+                Text(value) // l10n: the caller's model or summary
             }
         } label: {
-            Label { Text(title) } icon: { SettingsIconTile(icon: icon) }
+            Label { title } icon: { SettingsIconTile(icon: icon) }
         }
     }
 }
@@ -32,7 +48,7 @@ struct RowStatusView: View {
         HStack(spacing: 6) {
             if status.isBusy { ProgressView() }
             if let symbol = status.symbol { Image(systemName: symbol).accessibilityHidden(true) }
-            Text(status.text)
+            Text(status.text) // l10n: RowStatus
         }
         .foregroundStyle(tint)
         .accessibilityElement(children: .combine)
@@ -91,7 +107,7 @@ struct StackingLabelStyle: LabelStyle {
                     configuration.title
                 }
             } else {
-                Label(configuration).labelStyle(.automatic)
+                Label(configuration).labelStyle(.automatic) // l10n: LabelStyleConfiguration
             }
         }
     }

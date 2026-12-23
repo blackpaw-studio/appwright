@@ -57,7 +57,7 @@ private struct SDKVersionRow: View {
 
     /// The title already says the version, so an installed row shows its size instead of repeating it.
     private var status: RowStatus {
-        if case let .installed(_, bytes) = entry.model.phase { return RowStatus(text: bytes > 0 ? SDKSizes.text(bytes) : "Installed") }
+        if case let .installed(_, bytes) = entry.model.phase { return RowStatus(text: bytes > 0 ? SDKSizes.text(bytes) : String(localized: "Installed")) }
         return entry.model.rowStatus
     }
 
@@ -76,7 +76,7 @@ private struct SDKVersionRow: View {
             .font(.subheadline)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityValue(isDefault ? "Default" : "")
+        .accessibilityValue(isDefault ? Text("Default") : Text(verbatim: ""))
     }
 }
 
@@ -97,7 +97,7 @@ struct SDKPrompts: ViewModifier {
             .alert("Couldn't Import", isPresented: Binding(get: { library.importProblem != nil }, set: { if !$0 { library.dismissImportProblem() } })) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text(library.importProblem.map { "\($0.title). \($0.message)" } ?? "")
+                Text(library.importProblem.map { String(localized: "\($0.title). \($0.message)") } ?? "") // l10n: SDKProblem
             }
     }
 }

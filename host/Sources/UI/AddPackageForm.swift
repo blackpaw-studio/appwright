@@ -29,8 +29,10 @@ struct AddPackageForm: View {
                 } header: {
                     Text("Package")
                 } footer: {
-                    Text("Only GitHub packages work. Leave the version empty for the newest release, or enter 1.2.3 for exactly that "
-                         + "one, or from: 1.2.0 for that release or any newer one below the next major.")
+                    Text("""
+                        Only GitHub packages work. Leave the version empty for the newest release, or enter 1.2.3 for exactly that \
+                        one, or from: 1.2.0 for that release or any newer one below the next major.
+                        """)
                 }
                 .disabled(isAdding)
 
@@ -38,7 +40,7 @@ struct AddPackageForm: View {
                     Section {
                         HStack(alignment: .firstTextBaseline, spacing: 12) {
                             ProgressView()
-                            Text(line).font(.body)
+                            Text(line).font(.body) // l10n: PackagesModel.progressLine
                         }
                         .accessibilityElement(children: .combine)
                     }

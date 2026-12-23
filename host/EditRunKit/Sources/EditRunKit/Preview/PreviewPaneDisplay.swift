@@ -70,15 +70,15 @@ extension PreviewPaneDisplay.Status {
     /// The header's line under the preview's name.
     public var text: String {
         switch self {
-        case .noPreviews: "No previews"
-        case .building: "Building…"
-        case .starting: "Starting…"
-        case .live: "Live"
-        case .buildFailed(let summary, _): "Build failed — \(summary)"
+        case .noPreviews: String(localized: "No previews", bundle: .module)
+        case .building: String(localized: "Building…", bundle: .module)
+        case .starting: String(localized: "Starting…", bundle: .module)
+        case .live: String(localized: "Live", bundle: .module, comment: "Adjective: the preview is running and interactive")
+        case .buildFailed(let summary, _): String(localized: "Build failed — \(summary)", bundle: .module)
         case .paused(let isOutOfDate): isOutOfDate ? PreviewNotice.pausedOutOfDate : PreviewNotice.paused
         case .agentWorking: PreviewNotice.agentWorking
         case .pausedAfterCrash: PreviewNotice.paused
-        case .stopped: "Stopped"
+        case .stopped: String(localized: "Stopped", bundle: .module)
         }
     }
 }

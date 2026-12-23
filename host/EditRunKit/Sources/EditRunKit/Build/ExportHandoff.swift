@@ -2,7 +2,7 @@ import Foundation
 
 /// The one-line message under the export sheet's "Open in…" / "Save to Files" buttons.
 public struct ExportHandoff: Equatable, Sendable {
-    public static let noAppMessage = "No app can open this file. Use Save to Files instead."
+    public static let noAppMessage = String(localized: "No app can open this file. Use Save to Files instead.", bundle: .module)
 
     public private(set) var message: String?
     private let store: SigningStore?

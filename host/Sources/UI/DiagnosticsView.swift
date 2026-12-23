@@ -67,15 +67,22 @@ private struct SeverityCount: View {
     let severity: Diagnostic.Severity
     let count: Int
 
+    private var spokenCount: LocalizedStringKey {
+        switch severity {
+        case .error: "\(count) errors"
+        case .warning: "\(count) warnings"
+        }
+    }
+
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: severity.symbol)
                 .foregroundStyle(count == 0 ? AnyShapeStyle(.tertiary) : AnyShapeStyle(severity.color))
-            Text("\(count)")
+            Text(verbatim: "\(count)")
                 .foregroundStyle(count == 0 ? .tertiary : .secondary)
         }
         .font(.subheadline.monospacedDigit())
-            .accessibilityLabel(BuildReport.count(count, severity.rawValue))
+            .accessibilityLabel(spokenCount) // l10n: LocalizedStringKey
     }
 }
 
@@ -99,12 +106,12 @@ struct DiagnosticRow: View {
                     .font(.body)
                     .frame(width: iconWidth)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(diagnostic.message)
+                    Text(verbatim: diagnostic.message)
                         .font(.subheadline)
                         .foregroundStyle(.primary)
                         .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 3)
                         .multilineTextAlignment(.leading)
-                    Text(location)
+                    Text(location) // l10n: String
                         .font(.caption.monospaced())
                         .foregroundStyle(.secondary)
                 }
@@ -116,14 +123,22 @@ struct DiagnosticRow: View {
         }
         .buttonStyle(.plain)
         .disabled(diagnostic.file == nil)
-        .accessibilityLabel("\(diagnostic.severity == .error ? "Error" : "Warning"): \(diagnostic.message)\(spokenLocation)")
+        .accessibilityLabel(spokenLabel) // l10n: String
         .accessibilityHint(diagnostic.file == nil ? "" : "Shows the line in the editor")
     }
 
-    private var spokenLocation: String { diagnostic.file.map { ", \($0), line \(diagnostic.line)" } ?? "" }
+    private var spokenLabel: String {
+        let message = diagnostic.message
+        guard let file = diagnostic.file else {
+            return diagnostic.severity == .error ? String(localized: "Error: \(message)") : String(localized: "Warning: \(message)")
+        }
+        let line = String(diagnostic.line)
+        return diagnostic.severity == .error ? String(localized: "Error: \(message), \(file), line \(line)")
+            : String(localized: "Warning: \(message), \(file), line \(line)")
+    }
 
     private var location: String {
-        guard let file = diagnostic.file else { return "line \(diagnostic.line)" }
+        guard let file = diagnostic.file else { return String(localized: "line \(String(diagnostic.line))") }
         return "\(file):\(diagnostic.line):\(diagnostic.column)"
     }
 }
@@ -134,7 +149,7 @@ private struct FailureRow: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Image(systemName: Diagnostic.Severity.error.symbol).foregroundStyle(.red).frame(width: 20)
-            Text(message).font(.subheadline)
+            Text(verbatim: message).font(.subheadline)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 16)

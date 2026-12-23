@@ -4,7 +4,7 @@ import AgentKit
 public struct GitHubImportInputError: Error, Equatable, LocalizedError {
     public let text: String
     public var errorDescription: String? {
-        "“\(text)” isn't a GitHub repo. Enter owner/repo or a github.com link, optionally to a branch and folder."
+        String(localized: "“\(text)” isn't a GitHub repo. Enter owner/repo or a github.com link, optionally to a branch and folder.", bundle: .module)
     }
 }
 

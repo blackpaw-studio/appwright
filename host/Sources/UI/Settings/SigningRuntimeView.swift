@@ -99,7 +99,7 @@ struct SigningRuntimeView: View {
     private var signingSection: some View {
         Section {
             LabeledContent("Team ID") {
-                Text(teamText).foregroundStyle(snapshot.hasCertificate ? Color.primary : .secondary)
+                Text(teamText).foregroundStyle(snapshot.hasCertificate ? Color.primary : .secondary) // l10n: String
             }
             if let store = snapshot.installingStore {
                 LabeledContent("Installed with", value: store.displayName)
@@ -107,7 +107,7 @@ struct SigningRuntimeView: View {
             ForEach(snapshot.importOptions, id: \.self) { option in
                 Button { start(option) } label: {
                     HStack {
-                        Text(StoreCopy.importLabel(option))
+                        Text(StoreCopy.importLabel(option)) // l10n: StoreCopy
                         if snapshot.isImporting {
                             Spacer()
                             ProgressView()
@@ -117,13 +117,15 @@ struct SigningRuntimeView: View {
                 .disabled(snapshot.isImporting)
             }
             if let message = fileError ?? snapshot.importMessage {
-                Text(message).font(.footnote).foregroundStyle(.secondary)
+                Text(message).font(.footnote).foregroundStyle(.secondary) // l10n: String
             }
         } header: {
-            Text("Signing")
+            Text("Signing", comment: "Noun: code signing")
         } footer: {
-            Text("Run signs your app with the certificate you import. It stays in this device's Keychain and is never shared. "
-                 + "AltStore PAL can't install Appwright: install AltStore Classic from PAL, then Appwright from Classic.")
+            Text("""
+                Run signs your app with the certificate you import. It stays in this device's Keychain and is never shared. \
+                AltStore PAL can't install Appwright: install AltStore Classic from PAL, then Appwright from Classic.
+                """)
         }
     }
 
@@ -144,7 +146,7 @@ struct SigningRuntimeView: View {
             } header: {
                 Text("Runtime")
             } footer: {
-                Text(StoreCopy.runtimeMissingHint)
+                Text(StoreCopy.runtimeMissingHint) // l10n: StoreCopy
             }
         }
     }
@@ -162,15 +164,15 @@ struct SigningRuntimeView: View {
             }
             .id(Self.sdkRowID)
         } header: {
-            Text("Building")
+            Text("Building", comment: "Section header for building apps; also the spoken label while a build runs")
         } footer: {
             Text("Appwright builds your apps with Apple's iOS SDKs, which you get from Apple with your Apple ID.")
         }
     }
 
     private var teamText: String {
-        guard snapshot.hasCertificate else { return "Not imported" }
-        return snapshot.teamId ?? "Imported"
+        guard snapshot.hasCertificate else { return String(localized: "Not imported") }
+        return snapshot.teamId ?? String(localized: "Imported")
     }
 
     private func start(_ option: CertificateImportOption) {
@@ -188,7 +190,7 @@ struct SigningRuntimeView: View {
         case .failure(let error):
             guard (error as? CocoaError)?.code != .userCancelled else { return }
             Self.log.error("file picker failed: \(String(describing: error), privacy: .public)")
-            fileError = "Couldn't open the file picker: \(error.localizedDescription)"
+            fileError = String(localized: "Couldn't open the file picker: \(error.localizedDescription)")
         case .success(let url):
             Task { await incomingP12.receive(url) }
         }

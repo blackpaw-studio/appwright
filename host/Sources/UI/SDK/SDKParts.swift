@@ -3,8 +3,8 @@ import SwiftUI
 
 /// The large icon, title and explanation at the top of the setup screen.
 struct SDKHeader: View {
-    let title: String
-    let message: String
+    let title: LocalizedStringResource
+    let message: LocalizedStringResource
     @ScaledMetric(relativeTo: .largeTitle) private var iconSide = 56
     @Environment(\.dynamicTypeSize) private var typeSize
     /// Centred text is hard to read at accessibility sizes, so it lines up on the leading edge there.
@@ -18,8 +18,8 @@ struct SDKHeader: View {
                 .frame(width: min(iconSide, 96), height: min(iconSide, 96))
                 .background(SettingsIcon.iosSDK.color.gradient, in: RoundedRectangle(cornerRadius: min(iconSide, 96) * 0.225, style: .continuous))
                 .accessibilityHidden(true)
-            Text(title).font(.title2.bold()).multilineTextAlignment(alignment)
-            Text(message).multilineTextAlignment(alignment).foregroundStyle(.secondary)
+            Text(title).font(.title2.bold()).multilineTextAlignment(alignment) // l10n: LocalizedStringResource
+            Text(message).multilineTextAlignment(alignment).foregroundStyle(.secondary) // l10n: LocalizedStringResource
         }
         .frame(maxWidth: .infinity, alignment: typeSize.isAccessibilitySize ? .leading : .center)
         .padding(.vertical, 8)
@@ -29,13 +29,13 @@ struct SDKHeader: View {
 
 /// A labelled progress bar with "12 MB of 309 MB" under it.
 struct SDKProgressRow: View {
-    let title: String
+    let title: LocalizedStringResource
     let completed: Int
     let total: Int
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.headline)
+            Text(title).font(.headline) // l10n: LocalizedStringResource
             ProgressView(value: Double(min(completed, max(total, 1))), total: Double(max(total, 1)))
             Text("\(SDKSizes.text(completed)) of \(SDKSizes.text(total))")
                 .font(.subheadline)

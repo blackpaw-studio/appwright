@@ -31,7 +31,7 @@ public struct BraveKeyBacking: KeyScreenBacking {
     public init(_ settings: AgentSettingsModel) { self.settings = settings }
 
     public var hasKey: Bool { settings.hasSearchKey }
-    public var status: RowStatus? { hasKey ? RowStatus(text: "Saved") : nil }
+    public var status: RowStatus? { hasKey ? RowStatus(text: String(localized: "Saved", bundle: .module, comment: "Status: the key or token is stored on this device")) : nil }
     public var detail: String? { nil }
     public var errorMessage: String? { settings.searchErrorMessage }
 

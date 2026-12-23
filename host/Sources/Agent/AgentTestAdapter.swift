@@ -19,16 +19,16 @@ final class AgentTestAdapter: TestBuilding, TestLaunching {
 
     func buildTests(projectID: UUID) async -> TestBuildOutcome<BuildOutcome> {
         guard let outcome = await model.buildTests(projectID: projectID, initiator: .agent) else {
-            return .unavailable(model.notice ?? "Another build is running.")
+            return .unavailable(model.modelNotice ?? "Another build is running.")
         }
         switch outcome.status {
         case .succeeded:
             return .built(outcome)
         case .compileFailed, .linkFailed, .packageFailed, .dependencyFailed:
             let errors = outcome.diagnostics.filter { $0.severity == .error }
-            return errors.isEmpty ? .unavailable(outcome.message ?? "The tests build failed.") : .failed(outcome.diagnostics)
+            return errors.isEmpty ? .unavailable(outcome.modelMessage ?? "The tests build failed.") : .failed(outcome.diagnostics)
         case .needsRestart, .busy, .setupFailed, .sdkMissing:
-            return .unavailable(outcome.message ?? outcome.status.rawValue)
+            return .unavailable(outcome.modelMessage ?? outcome.status.rawValue)
         }
     }
 

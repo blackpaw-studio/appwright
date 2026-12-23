@@ -23,7 +23,7 @@ shot() {  # shot <name> <appearance> <content size> [extra launch args]
   xcrun simctl ui "$UDID" appearance "$2" >/dev/null
   xcrun simctl ui "$UDID" content_size "$3" >/dev/null
   xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
-  xcrun simctl launch "$UDID" "$BUNDLE" -ui-demo add-to-home ${4:-} >/dev/null
+  xcrun simctl launch "$UDID" "$BUNDLE" -ui-demo add-to-home ${4:-} ${EXTRA_LAUNCH_ARGS:-} >/dev/null
   sleep "$SETTLE"
   xcrun simctl io "$UDID" screenshot "$SHOTS/hs-sheet-$1.png" >/dev/null 2>&1
   echo "hs-sheet-$1.png"

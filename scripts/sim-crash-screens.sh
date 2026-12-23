@@ -21,7 +21,7 @@ for mode in light dark; do
   xcrun simctl ui "$UDID" appearance "$mode" >/dev/null
   for scene in notice log; do
     xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
-    xcrun simctl launch "$UDID" "$BUNDLE" -ui-demo "crash-$scene" >/dev/null
+    xcrun simctl launch "$UDID" "$BUNDLE" -ui-demo "crash-$scene" ${EXTRA_LAUNCH_ARGS:-} >/dev/null
     sleep "$SETTLE"
     xcrun simctl io "$UDID" screenshot "$SHOTS/crash-$scene-$mode.png" >/dev/null 2>&1
     echo "crash-$scene-$mode.png"

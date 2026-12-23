@@ -1,3 +1,4 @@
+import AgentKit
 import Foundation
 
 /// Pure reducer for the single running guest: launch, Back/Show, Stop, replace and exit.
@@ -69,6 +70,27 @@ public enum GuestSession {
     }
 
     public static let testsDidNotStart = "The tests didn't start."
+    static let exitedBeforeStart = "The app exited before it started."
+    static let showedNoScene = "The app didn't show a scene."
+    /// The launcher's own sentences, recorded in English like the ones above.
+    public static let beingDeleted = "This app is being deleted."
+    public static let notInstalled = "This app isn't installed. Build it from Projects."
+    public static let previousDidNotExit = "The previous app did not exit. Try again in a moment."
+
+    /// What the person reads for a launch's recorded detail. The record keeps English, because the agent reads it;
+    /// a detail that isn't one of the sentences above comes back unchanged.
+    public static func displayDetail(_ detail: String) -> String {
+        let own: LocalizedStringResource? = switch detail {
+        case testsDidNotStart: LocalizedStringResource("The tests didn't start.", bundle: .module)
+        case exitedBeforeStart: LocalizedStringResource("The app exited before it started.", bundle: .module)
+        case showedNoScene: LocalizedStringResource("The app didn't show a scene.", bundle: .module)
+        case beingDeleted: LocalizedStringResource("This app is being deleted.", bundle: .module)
+        case notInstalled: LocalizedStringResource("This app isn't installed. Build it from Projects.", bundle: .module)
+        case previousDidNotExit: LocalizedStringResource("The previous app did not exit. Try again in a moment.", bundle: .module)
+        default: nil
+        }
+        return own?.string(for: .user) ?? detail
+    }
 
     public enum Effect: Equatable, Sendable {
         case terminateCurrent
@@ -177,7 +199,7 @@ public enum GuestSession {
     private static func exited(_ state: State, _ build: Int) -> (State, [Effect]) {
         switch state {
         case .preparing(build):
-            return finish(build, .launchFailed("The app exited before it started."), wasShown: false)
+            return finish(build, .launchFailed(exitedBeforeStart), wasShown: false)
         case .running(let guest) where guest.build == build:
             let reason = guest.requested ?? .crashed(lastError: guest.lastFailure)
             return finish(build, reason, wasShown: guest.shown, recorded: guest.recorded)
@@ -197,7 +219,7 @@ public enum GuestSession {
     private static func sceneTimedOut(_ state: State, _ build: Int) -> (State, [Effect]) {
         guard case .running(var guest) = state, guest.build == build, !guest.hasShownScene,
               guest.requested == nil else { return (state, []) }
-        let reason = ExitReason.launchFailed("The app didn't show a scene.")
+        let reason = ExitReason.launchFailed(showedNoScene)
         let effects: [Effect] = [.terminateCurrent, .recordExit(build: build, reason)] + (guest.shown ? [.dismiss] : [])
         // Never started: nothing will confirm an exit, so end it here; a late start is a stray.
         if !guest.hasStarted { return (.exited(build: build, reason), effects) }

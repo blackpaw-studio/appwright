@@ -12,25 +12,25 @@ enum LiveBackends {
             return try AgentBackendFactory.make(model: model, keys: { $0 == model.provider ? key : nil },
                                                 custom: custom.load(), transport: transport)
         } catch {
-            return FailingBackend(error: error.agentError)
+            return FailingBackend(error: error.turnError)
         }
     }
 }
 
 /// A backend that fails every turn the same way: a model the factory couldn't serve still gets the usual error path.
 struct FailingBackend: AgentBackend {
-    let error: AgentError
+    let error: any Error
     func turn(system: String, messages: [AgentMessage], tools: [ToolSpec],
               onDelta: @Sendable (AgentDelta) -> Void) async throws -> AgentTurn { throw error }
 }
 
 private extension AgentBackendFactory.Failure {
     /// A missing key reads as missing, not as one the provider rejected.
-    var agentError: AgentError {
+    var turnError: any Error {
         switch self {
-        case .missingKey: .missingKey
-        case .noCustomEndpoint: .invalidResponse("No custom endpoint is set up. Add one in Settings → Providers.")
-        case .invalidEndpoint: .invalidResponse("The custom endpoint's URL isn't allowed. Fix it in Settings → Providers.")
+        case .missingKey: AgentError.missingKey
+        case .noCustomEndpoint: CustomEndpointFailure.notSetUp
+        case .invalidEndpoint: CustomEndpointFailure.notAllowed
         }
     }
 }

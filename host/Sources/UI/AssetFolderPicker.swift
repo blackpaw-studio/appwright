@@ -15,7 +15,7 @@ struct AssetFolderPicker: View {
         NavigationStack {
             List {
                 Section("Move to") {
-                    if canMoveToRoot { row("Assets", subtitle: "Top level", path: nil) }
+                    if canMoveToRoot { row(String(localized: "Assets"), subtitle: String(localized: "Top level"), path: nil) }
                     ForEach(destinations, id: \.self) { path in
                         row(AssetTree.lastComponent(path), subtitle: nil, path: path)
                     }
@@ -41,8 +41,8 @@ struct AssetFolderPicker: View {
         } label: {
             Label {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).foregroundStyle(.primary)
-                    if let subtitle { Text(subtitle).font(.footnote).foregroundStyle(.secondary) }
+                    Text(title).foregroundStyle(.primary) // l10n: String(localized:) or a folder name
+                    if let subtitle { Text(subtitle).font(.footnote).foregroundStyle(.secondary) } // l10n: String(localized:)
                 }
             } icon: {
                 Image(systemName: "folder.fill").foregroundStyle(.tint)
@@ -50,7 +50,7 @@ struct AssetFolderPicker: View {
             .padding(.leading, CGFloat(depth(of: path)) * 20)
         }
         .foregroundStyle(.primary)
-        .accessibilityLabel(path ?? "Top level")
+        .accessibilityLabel(path.map { Text(verbatim: $0) } ?? Text("Top level")) // l10n: folder path or literal
     }
 
     private func depth(of path: String?) -> Int { path.map { $0.split(separator: "/").count - 1 } ?? 0 }

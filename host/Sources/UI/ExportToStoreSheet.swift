@@ -52,7 +52,7 @@ struct ExportToStoreSheet: View {
                     .frame(maxWidth: .infinity)
                     .background(.bar)
             }
-            .navigationTitle(StoreCopy.exportTitle)
+            .navigationTitle(StoreCopy.exportTitle)  // l10n: StoreCopy
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.fontWeight(.semibold) }
@@ -76,10 +76,10 @@ struct ExportToStoreSheet: View {
         VStack(spacing: 10) {
             AppIconView(icon: app.icon, size: 112)
                 .shadow(color: .black.opacity(0.15), radius: 8, y: 3)
-            Text(app.name)
+            Text(verbatim: app.name)
                 .font(.title3.weight(.semibold))
                 .multilineTextAlignment(.center)
-            Text(StoreCopy.exportSummary)
+            Text(StoreCopy.exportSummary)  // l10n: StoreCopy
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -112,7 +112,7 @@ struct ExportToStoreSheet: View {
                 .foregroundStyle(Color.accentColor)
                 .frame(width: badgeSize)
                 .accessibilityHidden(true)
-            Text(text)
+            Text(text)  // l10n: StoreCopy
                 .font(.subheadline)
                 .foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -132,18 +132,18 @@ struct ExportToStoreSheet: View {
         let flow = model.flow
         if flow.hasSnapshot {
             VStack(spacing: 4) {
-                Text(StoreCopy.exportBuildLine(number: flow.build?.number, relativeDate: relativeDate(flow.build?.date)))
+                Text(StoreCopy.exportBuildLine(number: flow.build?.number, relativeDate: relativeDate(flow.build?.date)))  // l10n: StoreCopy
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(.secondary)
                 if flow.hasChangesSinceBuild {
                     Label {
-                        Text(StoreCopy.exportChangedNotice).foregroundStyle(.primary)
+                        Text(StoreCopy.exportChangedNotice).foregroundStyle(.primary)  // l10n: StoreCopy
                     } icon: {
                         Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.orange)
                     }
                     .font(.footnote)
                 } else if flow.freshness == .unknown {
-                    Text(StoreCopy.exportUnknownNotice)
+                    Text(StoreCopy.exportUnknownNotice)  // l10n: StoreCopy
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -169,7 +169,7 @@ struct ExportToStoreSheet: View {
                 Button {} label: {
                     HStack(spacing: 8) {
                         ProgressView()
-                        Text(busy)
+                        Text(busy)  // l10n: BuildPhase.title, busyText
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -181,7 +181,7 @@ struct ExportToStoreSheet: View {
                 if !isSecondaryInline, let secondary = flow.secondary { actionButton(secondary, isProminent: false) }
             }
             if let message = failureMessage {
-                Text(message)
+                Text(message)  // l10n: ExportFlow, ExportHandoff
                     .font(.footnote)
                     .foregroundStyle(.red)
                     .multilineTextAlignment(.center)
@@ -198,7 +198,7 @@ struct ExportToStoreSheet: View {
     private var busyText: String? {
         switch model.flow.activity {
         case .rebuilding(let phase): phase
-        case .exporting: "Exporting…"
+        case .exporting: String(localized: "Exporting…")
         default: nil
         }
     }
@@ -213,7 +213,7 @@ struct ExportToStoreSheet: View {
     @ViewBuilder
     private func actionButton(_ control: ExportFlow.Control, isProminent: Bool) -> some View {
         let button = Button { model.perform(control.action) } label: {
-            Label(title(for: control.action, isPrimary: isProminent), systemImage: symbol(for: control.action))
+            Label(title(for: control.action, isPrimary: isProminent), systemImage: symbol(for: control.action))  // l10n: title(for:)
                 .frame(maxWidth: .infinity)
         }
         .controlSize(.large)
@@ -226,7 +226,7 @@ struct ExportToStoreSheet: View {
         switch action {
         case .rebuildAndExport: StoreCopy.exportRebuildLabel
         case .export: model.flow.claimsUpToDate || model.flow.freshness == .checking
-            ? "Export" : StoreCopy.exportBuildButton(number: model.flow.build?.number)
+            ? String(localized: "Export") : StoreCopy.exportBuildButton(number: model.flow.build?.number)
         }
     }
 
@@ -239,7 +239,7 @@ struct ExportToStoreSheet: View {
         Button {
             handoff.openMenuPresented(presenter.present(url: file, name: app.name, from: anchor))
         } label: {
-            Label(StoreCopy.openInLabel(store), systemImage: "arrow.up.forward.app").frame(maxWidth: .infinity)
+            Label(StoreCopy.openInLabel(store), systemImage: "arrow.up.forward.app").frame(maxWidth: .infinity)  // l10n: StoreCopy
         }
         .buttonStyle(.borderedProminent)
         .controlSize(.large)
@@ -250,7 +250,7 @@ struct ExportToStoreSheet: View {
         .buttonStyle(.bordered)
         .controlSize(.large)
         if let message = handoff.message {
-            Text(message)
+            Text(message)  // l10n: ExportFlow, ExportHandoff
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

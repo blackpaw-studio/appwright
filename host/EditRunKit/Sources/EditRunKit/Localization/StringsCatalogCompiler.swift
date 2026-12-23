@@ -1,20 +1,11 @@
 import Foundation
 
 /// Why a string catalog can't be compiled. Both cases name the file, so the build shows them like a compile error.
-public enum CatalogError: Error, Equatable, LocalizedError {
+public enum CatalogError: Error, Equatable {
     case malformed(file: String, reason: String)
     case unsupported(key: String, file: String)
     /// The catalog, or what it compiles to, is bigger than the budget allows. `reason` completes "<file> …".
     case overBudget(file: String, reason: String)
-
-    public var errorDescription: String? {
-        switch self {
-        case .malformed(let file, let reason): "\(file) isn't a valid string catalog: \(reason)"
-        case .unsupported(let key, let file):
-            "\(file): \"\(key)\" uses a device variation, which isn't supported. Use a plain string or a plural variation instead."
-        case .overBudget(let file, let reason): "\(file) \(reason)"
-        }
-    }
 
     /// The file the error is about, as the catalog's path in `Assets/`.
     public var file: String {

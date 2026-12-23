@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
 enum CopyingFileImporterError: LocalizedError {
     case noPresenter
 
-    var errorDescription: String? { "There was no screen to show the file picker on." }
+    var errorDescription: String? { String(localized: "There was no screen to show the file picker on.") }
 }
 
 extension View {

@@ -103,7 +103,7 @@ struct AppsHomeView: View {
             .alert("Something Went Wrong", isPresented: isShowingError) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text(model.errorMessage ?? "")
+                Text(model.errorMessage ?? "") // l10n: Error.localizedDescription
             }
         }
     }
@@ -137,7 +137,7 @@ struct AppsHomeView: View {
                 AppIconView(icon: app.project.icon, size: 68)
                     .overlay(alignment: .topTrailing) { if isRunning { RunningDot() } }
                     .opacity(model.launchingProjectID == app.id ? 0.55 : 1)
-                Text(app.project.name)
+                Text(verbatim: app.project.name)
                     .font(.caption)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
@@ -152,7 +152,7 @@ struct AppsHomeView: View {
             Button("Open Project", systemImage: "folder") { onOpenProject(app.id) }
             Button("Edit Icon", systemImage: "paintpalette") { iconTarget = app }
             Button("Add to Home Screen", systemImage: "plus.app") { homeScreenTarget = app }
-            Button(StoreCopy.exportLabel, systemImage: "square.and.arrow.up") { exportTarget = app }
+            Button(StoreCopy.exportLabel, systemImage: "square.and.arrow.up") { exportTarget = app } // l10n: StoreCopy
                 .disabled(!ExportAvailability.state(isInstalled: true,
                                                     isAgentRunning: env.agentChats.isRunning(projectID: app.id),
                                                     isAppRunning: isRunning).isEnabled)
@@ -160,7 +160,7 @@ struct AppsHomeView: View {
             Button("Delete App", systemImage: "trash", role: .destructive) { deleteTarget = app }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(isRunning ? "\(app.project.name), running" : app.project.name)
+        .accessibilityLabel(isRunning ? Text("\(app.project.name), running") : Text(verbatim: app.project.name))
         .accessibilityHint(isRunning ? "Shows the app" : "Launches the app")
         .accessibilityAddTraits(.isButton)
     }

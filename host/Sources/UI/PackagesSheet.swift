@@ -63,7 +63,7 @@ struct PackagesSheet: View {
         Section {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 ProgressView()
-                Text(line).font(.body)
+                Text(line).font(.body)  // l10n: PackagesModel.progressLine
             }
             .accessibilityElement(children: .combine)
         }
@@ -107,9 +107,9 @@ private struct PackageRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(package.name).font(.body).lineLimit(2)
-            Text(versionLine).font(.footnote).foregroundStyle(.secondary)
-            if package.isRoot { Text(usageLine).font(.footnote).foregroundStyle(.secondary) }
+            Text(verbatim: package.name).font(.body).lineLimit(2)
+            Text(verbatim: versionLine).font(.footnote).foregroundStyle(.secondary)
+            if package.isRoot { Text(usageLine).font(.footnote).foregroundStyle(.secondary) }  // l10n: usageLine
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
@@ -119,8 +119,8 @@ private struct PackageRow: View {
 
     private var usageLine: String {
         package.usedProducts.isEmpty
-            ? "Not imported yet · products: \(package.products.joined(separator: ", "))"
-            : "Used: \(package.usedProducts.joined(separator: ", "))"
+            ? String(localized: "Not imported yet · products: \(package.products.joined(separator: ", "))")
+            : String(localized: "Used: \(package.usedProducts.joined(separator: ", "))")
     }
 }
 
@@ -130,7 +130,7 @@ struct PackageProblem: View {
 
     var body: some View {
         Label {
-            Text(text).font(.body)
+            Text(text).font(.body)  // l10n: PackagesModel.error, AddPackageForm
         } icon: {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red)
         }

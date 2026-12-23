@@ -16,7 +16,7 @@ for mode in light dark; do
   for pair in agent-chats:list agent-chats-rename:rename agent-chats-delete:delete agent-newchat-confirm:newchat; do
     scene=${pair%%:*}; name=${pair##*:}
     xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
-    xcrun simctl launch "$UDID" "$BUNDLE" -ui-demo "$scene" >/dev/null
+    xcrun simctl launch "$UDID" "$BUNDLE" -ui-demo "$scene" ${EXTRA_LAUNCH_ARGS:-} >/dev/null
     sleep 6
     xcrun simctl io "$UDID" screenshot "$SHOTS/agent-chats-$name-$mode.png" >/dev/null 2>&1
     echo "agent-chats-$name-$mode.png"
