@@ -62,7 +62,7 @@ struct EditIconImageSection: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Icon preview for \(appName)")
-        .accessibilityValue(draft.isLoading ? Text("Loading") : hasImage ? Text("Image") : Text(verbatim: ""))
+        .accessibilityValue(draft.isLoading ? Text("Loading", comment: "Spoken value of the icon preview while the chosen image loads") : hasImage ? Text("Image") : Text(verbatim: ""))
     }
 
     // MARK: Notes
@@ -79,7 +79,7 @@ struct EditIconImageSection: View {
         }
         let small = draft.picked?.upscaledFrom.map { side in
             Note(id: "small", view: AnyView(
-                Label("This image is only \(String(side)) pixels across, so the icon may look blurry. \(String(AppIconImage.side)) pixels or more works best.",
+                Label("This image is only \(side) pixels across, so the icon may look blurry. \(String(AppIconImage.side)) pixels or more works best.",
                       systemImage: "exclamationmark.triangle.fill")
                     .labelStyle(WarningLabelStyle())))
         }

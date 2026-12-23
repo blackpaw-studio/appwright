@@ -30,7 +30,7 @@ struct ImportReportSheet: View {
                     ForEach(report.carried, id: \.file) { carried in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(verbatim: carried.file.rawValue)
-                            Text("From \(carried.source)").font(.footnote).foregroundStyle(.secondary)
+                            Text("From \(carried.source)", comment: "The imported file that a project file was made from").font(.footnote).foregroundStyle(.secondary)
                         }
                         .accessibilityElement(children: .combine)
                     }
@@ -97,7 +97,7 @@ struct ImportReportSheet: View {
     @ViewBuilder private func droppedKeys(of file: ProjectRootFile) -> some View {
         let keys = report.droppedKeys.filter { $0.file == file }
         if !keys.isEmpty {
-            Section("Left Out of \(file.rawValue)") {
+            Section(String(localized: "Left Out of \(file.rawValue)", comment: "Section header: keys an import did not copy into this file")) {
                 // Offsets: two dropped paths can read the same.
                 ForEach(Array(keys.enumerated()), id: \.offset) { _, dropped in
                     VStack(alignment: .leading, spacing: 2) {
