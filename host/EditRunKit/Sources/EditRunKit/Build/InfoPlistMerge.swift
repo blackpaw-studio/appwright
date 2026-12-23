@@ -66,7 +66,7 @@ public enum InfoPlistMerge {
         guard let dictionary = root as? [String: Any] else { throw .notADictionary }
         guard isShallow(dictionary, levels: maxDepth) else { throw .tooLarge }
 
-        let lines = InfoPlistKeyLines.scan(text)
+        let lines = InfoPlistKeyLines.scan(data).lines
         let protected = dictionary.keys
             .compactMap { key in protectedName(of: key).map { (key: key, name: $0, line: lines[key]) } }
             .sorted { ($0.line ?? 0, $0.key) < ($1.line ?? 0, $1.key) }
@@ -86,6 +86,9 @@ public enum InfoPlistMerge {
         return ProjectInfoPlist(values: values, warnings: warnings)
     }
 
+    /// Whether Appwright keeps its own value for `key`, or leaves it out, whatever a project says.
+    static func isProtected(_ key: String) -> Bool { protectedName(of: key) != nil }
+
     /// The protected key that `key` sets, if any. iOS reads `Key~iphone` and `Key-iphoneos` in place of `Key`.
     private static func protectedName(of key: String) -> String? {
         if protectedKeys[key] != nil { return key }
@@ -99,47 +102,6 @@ public enum InfoPlistMerge {
         case let list as [Any]: list.allSatisfy { isShallow($0, levels: levels - 1) }
         case let dictionary as [String: Any]: dictionary.values.allSatisfy { isShallow($0, levels: levels - 1) }
         default: true
-        }
-    }
-}
-
-/// Where each key of the top-level dictionary is. `PropertyListSerialization` doesn't say, and a nested dictionary or a
-/// comment can hold the same `<key>`.
-enum InfoPlistKeyLines {
-    private static let token = try! NSRegularExpression(
-        pattern: #"<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<key[^>]*>([^<]*)</key\s*>|<(/?)(?:dict|array)\b[^>]*?(/?)>"#)
-
-    /// For text that has already parsed. A key given twice has its last line, the one whose value counts. A key spelled with
-    /// character escapes isn't found.
-    static func scan(_ text: String) -> [String: Int] {
-        let source = text as NSString
-        var lines: [String: Int] = [:]
-        var depth = 0
-        var line = 1
-        var counted = 0
-        token.enumerateMatches(in: text, range: NSRange(location: 0, length: source.length)) { match, _, stop in
-            guard let match else { return }
-            let key = match.range(at: 1), slash = match.range(at: 2), selfClosing = match.range(at: 3)
-            if key.location != NSNotFound {
-                guard depth == 1 else { return }
-                line += newlines(in: source, from: counted, to: match.range.location)
-                counted = match.range.location
-                lines[source.substring(with: key)] = line
-            } else if slash.location != NSNotFound {
-                if slash.length > 0 { depth -= 1 } else if selfClosing.length == 0 { depth += 1 }
-                // The parser ignores whatever follows the root value, so it can be anything.
-                if depth <= 0 { stop.pointee = true }
-            }
-        }
-        return lines
-    }
-
-    /// Counted like the parser: CR, LF and CRLF each end one line.
-    private static func newlines(in source: NSString, from start: Int, to end: Int) -> Int {
-        let cr = UInt16(13), lf = UInt16(10)
-        return (start..<end).count { index in
-            let unit = source.character(at: index)
-            return unit == lf ? index == 0 || source.character(at: index - 1) != cr : unit == cr
         }
     }
 }

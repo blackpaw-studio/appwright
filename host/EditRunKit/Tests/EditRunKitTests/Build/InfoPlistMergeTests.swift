@@ -116,6 +116,17 @@ import Foundation
         #expect(failure(data) == .wrongType(key: key, expected: expected, line: 6), "the nested and commented-out keys aren't it")
     }
 
+    /// Import filters with the same rule.
+    @Test func isProtectedCoversVariantsAndTheRuntimesKeys() {
+        for key in ["CFBundleIdentifier", "CFBundleIcons~ipad", "CFBundleExecutable~iphone", "CFBundleVersion-iphoneos~ipad",
+                    "LCBundleIdentifier", "LCBundleExecutable", "LCPatchRevision"] {
+            #expect(InfoPlistMerge.isProtected(key), "\(key)")
+        }
+        for key in ["CFBundleDisplayName", "CFBundleVersionNote", "UISupportedInterfaceOrientations~ipad", "LCAnything", "~ipad", ""] {
+            #expect(!InfoPlistMerge.isProtected(key), "\(key)")
+        }
+    }
+
     // MARK: Files that aren't a usable plist
 
     @Test func malformedXMLFailsWithTheParsersLine() throws {
@@ -130,6 +141,12 @@ import Foundation
     @Test func aLongParserErrorIsCutShort() throws {
         let error = try #require(failure(xml("<dict><key>A</key><\(String(repeating: "x", count: 50_000))/></dict>")))
         #expect(error.diagnostic(for: .model).message.count < 500)
+    }
+
+    @Test func aParserErrorMadeOfOneEndlessCharacterIsCutShortToo() throws {
+        let marks = "e" + String(repeating: "\u{301}", count: 50_000)
+        let error = try #require(failure(xml("<dict><key>A</key><\(marks)/></dict>")))
+        #expect(error.diagnostic(for: .model).message.utf8.count < 1_000)
     }
 
     @Test func aNonDictionaryRootFails() {

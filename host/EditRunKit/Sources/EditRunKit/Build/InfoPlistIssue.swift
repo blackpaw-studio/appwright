@@ -74,8 +74,9 @@ public enum InfoPlistError: Error, Equatable, AudienceDescribing, InfoPlistIssue
     static func malformed(by error: any Error) -> InfoPlistError {
         let text = (error as NSError).userInfo[NSDebugDescriptionErrorKey] as? String ?? ""
         let line = text.matches(of: #/(?:at|on) line (\d{1,9})/#).last.flatMap { Int($0.1) }
-        let isCut = text.count > maxReasonLength
-        return .malformed(line: line, reason: isCut ? text.prefix(maxReasonLength) + "…" : text)
+        // Counted in scalars: one character can carry any number of combining marks.
+        let start = String(text.unicodeScalars.prefix(maxReasonLength))
+        return .malformed(line: line, reason: start == text ? text : start + "…")
     }
 }
 
