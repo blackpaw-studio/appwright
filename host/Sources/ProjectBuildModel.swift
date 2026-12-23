@@ -27,7 +27,10 @@ final class ProjectBuildModel {
     /// Builds that ran the compiler in this process (excludes `.busy` / refused calls).
     private(set) var buildCount = 0
     /// One-line message for non-compile problems ("Restart the app to build again.", …); nil otherwise.
-    private(set) var notice: String?
+    var notice: String? { buildNotice?.user }
+    /// `notice` in English, for the agent.
+    var modelNotice: String? { buildNotice?.model }
+    private var buildNotice: BuildMessage?
     /// Compact build + launch log, newest last.
     private(set) var log = ""
     /// True for good once lld can't run again in this process.
@@ -106,7 +109,7 @@ final class ProjectBuildModel {
                onPhase: (@MainActor (BuildPhase) -> Void)? = nil) async -> BuildOutcome? {
         launchEligibility.attemptStarted() // before any early return: a refused or busy attempt orphans the old build
         guard canBuild else {
-            if needsRestart { notice = BuildPipeline.relinkMessage }
+            if needsRestart { buildNotice = BuildPipeline.relink }
             return nil
         }
         // A Run takes the screen once it has built: the preview pane gives way now, or a preview waiting behind this
@@ -115,7 +118,7 @@ final class ProjectBuildModel {
         let startedAt = ContinuousClock.now
         state = .building(.frontend)
         activeProjectID = projectID
-        phaseTimings = []; diagnostics = []; notice = nil; packageProgress = nil
+        phaseTimings = []; diagnostics = []; buildNotice = nil; packageProgress = nil
 
         await flushPendingEdits?()
         let buildNumber = nextBuildNumber()
@@ -137,7 +140,7 @@ final class ProjectBuildModel {
     /// Nil when refused up front (a build is running, or a restart is required).
     func buildTests(projectID: UUID, initiator: LaunchInitiator = .user, onPhase: (@MainActor (BuildPhase) -> Void)? = nil) async -> BuildOutcome? {
         guard canBuild else {
-            if needsRestart { notice = BuildPipeline.relinkMessage }
+            if needsRestart { buildNotice = BuildPipeline.relink }
             return nil
         }
         // The tests guest takes the one guest, like Run's app does.
@@ -231,13 +234,13 @@ final class ProjectBuildModel {
     private func finish(_ outcome: BuildOutcome) {
         state = .idle
         packageProgress = nil
-        guard outcome.status != .busy else { notice = outcome.message; return }
+        guard outcome.status != .busy else { buildNotice = outcome.buildMessage; return }
         lastOutcome = outcome
         phaseTimings = outcome.phases
         diagnostics = outcome.diagnostics
         if outcome.runIndexInProcess > 0 { buildCount += 1 }
         if outcome.status == .needsRestart { needsRestart = true }
-        notice = outcome.message
+        buildNotice = outcome.buildMessage
     }
 
     /// Launches `outcome` and returns it with the `launch` phase (launch to first scene) when the guest showed one,

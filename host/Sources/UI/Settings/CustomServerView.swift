@@ -73,13 +73,13 @@ struct CustomServerView: View {
     private var serverSection: some View {
         Section("Server") {
             LabeledContent("Name") {
-                TextField("Name", text: binding(\.name, .name), prompt: Text("Custom")).multilineTextAlignment(trailing)
+                TextField("Name", text: binding(\.name, .name), prompt: Text("Custom", comment: "Placeholder name for a server the user adds")).multilineTextAlignment(trailing)
             }
             formatPicker
             VStack(alignment: .leading, spacing: 6) {
                 Text("Server address")
                 // Wraps rather than truncating, so a long URL stays readable at large text sizes.
-                TextField("Server address", text: binding(\.url, .url), prompt: Text("http://192.168.1.20:11434/v1"), axis: .vertical)
+                TextField("Server address", text: binding(\.url, .url), prompt: Text(verbatim: "http://192.168.1.20:11434/v1"), axis: .vertical)
                     .keyboardType(.URL)
                     .textContentType(.URL)
                     .textInputAutocapitalization(.never)
@@ -98,23 +98,27 @@ struct CustomServerView: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                 fieldError(.key)
-                Text(keyNote).font(.caption).foregroundStyle(.secondary)
+                Text(keyNote).font(.caption).foregroundStyle(.secondary) // l10n: String
             }
         }
     }
 
     private var keyNote: String {
-        let base = "Kept in the Keychain and sent only to this server."
-        guard let saved = providers.custom else { return base }
-        if providers.keepsSavedKey(for: form.draft) { return base + " Leave blank to keep the saved key." }
+        guard let saved = providers.custom else { return String(localized: "Kept in the Keychain and sent only to this server.") }
+        if providers.keepsSavedKey(for: form.draft) {
+            return String(localized: "Kept in the Keychain and sent only to this server. Leave blank to keep the saved key.")
+        }
         // The URL now points elsewhere: the saved key stays with its own server.
-        return "The saved key is only sent to \(saved.baseURL.host ?? "the saved server"). Enter this server's key, or leave blank to send none. Saving removes the old key."
+        guard let host = saved.baseURL.host else {
+            return String(localized: "The saved key is only sent to the saved server. Enter this server's key, or leave blank to send none. Saving removes the old key.")
+        }
+        return String(localized: "The saved key is only sent to \(host). Enter this server's key, or leave blank to send none. Saving removes the old key.")
     }
 
     /// A menu beside its label; at accessibility sizes the choices are listed as rows, since the menu's value would clip.
     @ViewBuilder private var formatPicker: some View {
         let picker = Picker("Format", selection: binding(\.format)) {
-            ForEach(WireFormat.allCases, id: \.self) { Text($0.shortName).tag($0) }
+            ForEach(WireFormat.allCases, id: \.self) { Text(verbatim: $0.shortName).tag($0) }
         }
         if typeSize.isAccessibilitySize {
             picker.pickerStyle(.inline)
@@ -130,10 +134,10 @@ struct CustomServerView: View {
             if let listedModels, !listedModels.isEmpty {
                 Picker("Model", selection: binding(\.modelID, .modelID)) {
                     if !listedModels.contains(form.draft.modelID) { Text("Choose…").tag(form.draft.modelID) }
-                    ForEach(listedModels, id: \.self) { Text($0).tag($0) }
+                    ForEach(listedModels, id: \.self) { Text(verbatim: $0).tag($0) }
                 }
             } else {
-                TextField("Model ID", text: binding(\.modelID, .modelID), prompt: Text("llama3.1:8b"))
+                TextField("Model ID", text: binding(\.modelID, .modelID), prompt: Text(verbatim: "llama3.1:8b"))
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
             }
@@ -157,9 +161,9 @@ struct CustomServerView: View {
 
     private var advancedSection: some View {
         Section {
-            numberRow("Context window", \.contextWindow, .contextWindow, prompt: "128000", keyboard: .numberPad)
-            numberRow("Input price", \.inputPrice, .inputPrice, prompt: "$ / 1M tokens", keyboard: .decimalPad)
-            numberRow("Output price", \.outputPrice, .outputPrice, prompt: "$ / 1M tokens", keyboard: .decimalPad)
+            numberRow("Context window", \.contextWindow, .contextWindow, prompt: Text(verbatim: "128000"), keyboard: .numberPad)
+            numberRow("Input price", \.inputPrice, .inputPrice, prompt: Text("$ / 1M tokens"), keyboard: .decimalPad)
+            numberRow("Output price", \.outputPrice, .outputPrice, prompt: Text("$ / 1M tokens"), keyboard: .decimalPad)
             Toggle("Accepts images", isOn: binding(\.supportsImages))
         } header: {
             Text("Advanced")
@@ -168,10 +172,10 @@ struct CustomServerView: View {
         }
     }
 
-    @ViewBuilder private func numberRow(_ title: String, _ keyPath: WritableKeyPath<CustomEndpointDraft, String>,
-                                        _ field: CustomEndpointDraft.Field, prompt: String, keyboard: UIKeyboardType) -> some View {
-        LabeledContent(title) {
-            TextField(title, text: binding(keyPath, field), prompt: Text(prompt))
+    @ViewBuilder private func numberRow(_ title: LocalizedStringKey, _ keyPath: WritableKeyPath<CustomEndpointDraft, String>,
+                                        _ field: CustomEndpointDraft.Field, prompt: Text, keyboard: UIKeyboardType) -> some View {
+        LabeledContent(title) { // l10n: LocalizedStringKey
+            TextField(title, text: binding(keyPath, field), prompt: prompt) // l10n: LocalizedStringKey
                 .keyboardType(keyboard)
                 .multilineTextAlignment(trailing)
         }
@@ -180,7 +184,7 @@ struct CustomServerView: View {
 
     @ViewBuilder private func fieldError(_ field: CustomEndpointDraft.Field) -> some View {
         if let message = form.visibleErrors[field] {
-            Label { Text(message) } icon: { Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.red) }
+            Label { Text(message) } icon: { Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.red) } // l10n: CustomServerFormState
                 .font(.footnote)
                 .fixedSize(horizontal: false, vertical: true)  // wraps in full instead of truncating
         }

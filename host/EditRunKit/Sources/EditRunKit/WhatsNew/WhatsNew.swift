@@ -37,19 +37,19 @@ public enum WhatsNew {
 
     /// Hand-written entries, newest first, 1–4 features each. A build with no entry shows nothing.
     public static let entries: [Entry] = [
-        Entry(build: 56, title: "Version 1.0 (56)", features: [
-            Feature(symbol: "eye", title: "Live Previews",
-                    detail: "See your #Preview blocks update as you type. Errors list in the preview; tap one to jump to the line. Previews pause while the agent works and refresh when it's done."),
+        Entry(build: 56, title: String(localized: "Version 1.0 (56)", bundle: .module), features: [
+            Feature(symbol: "eye", title: String(localized: "Live Previews", bundle: .module),
+                    detail: String(localized: "See your #Preview blocks update as you type. Errors list in the preview; tap one to jump to the line. Previews pause while the agent works and refresh when it's done.", bundle: .module)),
         ]),
-        Entry(build: 53, title: "Version 1.0 (53)", features: [
-            Feature(symbol: "square.stack.3d.up", title: "Several iOS SDKs",
-                    detail: "Install more than one iOS SDK and choose which one new projects use."),
-            Feature(symbol: "slider.horizontal.3", title: "An SDK per project",
-                    detail: "Each project keeps its SDK. Change it in the project's Build Settings."),
-            Feature(symbol: "sparkles", title: "iOS 27.3",
-                    detail: "The iOS 27.3 SDK is ready to download."),
-            Feature(symbol: "checkmark.diamond", title: "Tests",
-                    detail: "Write Swift Testing tests in a Tests folder and run them on your iPhone. The agent can run them too."),
+        Entry(build: 53, title: String(localized: "Version 1.0 (53)", bundle: .module), features: [
+            Feature(symbol: "square.stack.3d.up", title: String(localized: "Several iOS SDKs", bundle: .module),
+                    detail: String(localized: "Install more than one iOS SDK and choose which one new projects use.", bundle: .module)),
+            Feature(symbol: "slider.horizontal.3", title: String(localized: "An SDK per project", bundle: .module),
+                    detail: String(localized: "Each project keeps its SDK. Change it in the project's Build Settings.", bundle: .module)),
+            Feature(symbol: "sparkles", title: String(localized: "iOS 27.3", bundle: .module),
+                    detail: String(localized: "The iOS 27.3 SDK is ready to download.", bundle: .module)),
+            Feature(symbol: "checkmark.diamond", title: String(localized: "Tests", bundle: .module),
+                    detail: String(localized: "Write Swift Testing tests in a Tests folder and run them on your iPhone. The agent can run them too.", bundle: .module)),
         ]),
     ]
 }

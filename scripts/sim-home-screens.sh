@@ -24,7 +24,7 @@ for mode in light dark; do
   xcrun simctl ui "$UDID" appearance "$mode" >/dev/null
   for scene in apps-grid apps-empty edit-icon; do
     xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
-    xcrun simctl launch "$UDID" "$BUNDLE" -ui-demo "$scene" >/dev/null
+    xcrun simctl launch "$UDID" "$BUNDLE" -ui-demo "$scene" ${EXTRA_LAUNCH_ARGS:-} >/dev/null
     sleep "$SETTLE"
     xcrun simctl io "$UDID" screenshot "$SHOTS/home-$scene-$mode.png" >/dev/null 2>&1
     echo "home-$scene-$mode.png"

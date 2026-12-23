@@ -27,8 +27,8 @@ public struct MissingSDKPrompt: Equatable, Sendable {
             if installed.contains(defaultVersion) { actions.append(.useDefault(defaultVersion)) }
             else if !isCataloged, catalog.pin(sdkName: sdkName, version: defaultVersion) != nil { actions.append(.downloadAndUse(defaultVersion)) }
         }
-        return MissingSDKPrompt(title: "This project uses the iOS \(projectVersion) SDK",
-                                message: isCataloged ? nil : "This version of Appwright can't download that SDK.",
+        return MissingSDKPrompt(title: String(localized: "This project uses the iOS \(projectVersion) SDK", bundle: .module),
+                                message: isCataloged ? nil : String(localized: "This version of Appwright can't download that SDK.", bundle: .module),
                                 actions: actions)
     }
 

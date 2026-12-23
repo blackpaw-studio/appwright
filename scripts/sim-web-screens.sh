@@ -24,8 +24,8 @@ shoot() {  # shoot <mode> <content size> <scene> <file>   (a settings scene is "
   xcrun simctl ui "$UDID" content_size "$2" >/dev/null
   xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
   case "$3" in
-    settings:*) xcrun simctl launch "$UDID" "$BUNDLE" -settings-demo "${3#settings:}" >/dev/null ;;
-    *) xcrun simctl launch "$UDID" "$BUNDLE" -ui-demo "$3" >/dev/null ;;
+    settings:*) xcrun simctl launch "$UDID" "$BUNDLE" -settings-demo "${3#settings:}" ${EXTRA_LAUNCH_ARGS:-} >/dev/null ;;
+    *) xcrun simctl launch "$UDID" "$BUNDLE" -ui-demo "$3" ${EXTRA_LAUNCH_ARGS:-} >/dev/null ;;
   esac
   sleep "$SETTLE"
   xcrun simctl io "$UDID" screenshot "$SHOTS/$4" >/dev/null 2>&1

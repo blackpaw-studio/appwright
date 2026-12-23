@@ -32,7 +32,7 @@ struct ImportReportSheet: View {
                     Section("Warnings") {
                         ForEach(Array(report.warnings.enumerated()), id: \.offset) { _, warning in
                             Label {
-                                Text(warning.text)
+                                Text(warning.text) // l10n: ImportReport
                             } icon: {
                                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                             }
@@ -43,8 +43,8 @@ struct ImportReportSheet: View {
                     Section("Renamed") {
                         ForEach(report.renames, id: \.from) { rename in
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(rename.to)
-                                Text(rename.from).font(.footnote).foregroundStyle(.secondary)
+                                Text(verbatim: rename.to)
+                                Text(verbatim: rename.from).font(.footnote).foregroundStyle(.secondary)
                             }
                             .accessibilityElement(children: .combine)
                         }
@@ -53,12 +53,12 @@ struct ImportReportSheet: View {
                 if !report.skips.isEmpty || !report.skippedKinds.isEmpty {
                     Section {
                         ForEach(report.skippedKinds, id: \.label) { kind in
-                            LabeledContent(kind.label, value: "\(kind.count)")
+                            LabeledContent(kind.label, value: "\(kind.count)") // l10n: ImportReport
                         }
                         ForEach(report.skips, id: \.path) { skip in
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(skip.path)
-                                Text(skip.reason.text.prefix(1).uppercased() + skip.reason.text.dropFirst())
+                                Text(verbatim: skip.path)
+                                Text(skip.reason.text.prefix(1).uppercased() + skip.reason.text.dropFirst()) // l10n: ImportReport
                                     .font(.footnote).foregroundStyle(.secondary)
                             }
                             .accessibilityElement(children: .combine)
@@ -70,7 +70,7 @@ struct ImportReportSheet: View {
                     }
                 }
             }
-            .navigationTitle(finished.project.name)
+            .navigationTitle(Text(verbatim: finished.project.name))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {

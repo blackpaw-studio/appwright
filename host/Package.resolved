@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/blackpaw-studio/agentkit-swift.git",
       "state" : {
-        "revision" : "cbb59ae293f0ca016ed0522afff36a0cfd4f38d9",
-        "version" : "0.2.0"
+        "revision" : "38ce050ee1e9755113d7d4afc3a4644261b9712c",
+        "version" : "0.3.0"
       }
     },
     {

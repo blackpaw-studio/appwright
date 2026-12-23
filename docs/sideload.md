@@ -7,10 +7,9 @@ then Appwright through Classic.
 
 ## Versions
 
-Tag `sN` (or `sN<suffix>`, e.g. `s11test`) builds as version `0.N`, build `N`, on the app and every appex
-(`scripts/build-device-ipa.sh`). Builds must strictly increase: the generator rejects a
-build lower than the newest published one, and re-publishing the same build replaces it.
-Non-`sN` tags build as `0.0` / `1` and are not publishable.
+`scripts/build-device-ipa.sh <X.Y.Z> --dev|--public` sets the SemVer version and the next build number on the app and
+every appex (details under Public release). Builds must strictly increase: the generator rejects a build lower than the
+newest published one, and re-publishing the same build replaces it.
 
 The display name is the single setting `APP_DISPLAY_NAME` in `host/project.yml`. It feeds
 `CFBundleDisplayName` and the IPA file name (`<Name>-<version>-<build>.ipa`).
@@ -18,10 +17,10 @@ The display name is the single setting `APP_DISPLAY_NAME` in `host/project.yml`.
 ## Publish
 
 ```sh
-scripts/build-device-ipa.sh s11            # run under heavy / in the background
+scripts/build-device-ipa.sh 1.1.0 --dev    # run in the background (it self-queues under heavy); prints the tag, e.g. v1.1.0-dev.61
 export AWS_ACCESS_KEY_ID=… AWS_SECRET_ACCESS_KEY=… R2_ENDPOINT=… SIDELOAD_BUCKET=… SIDELOAD_PUBLIC_BASE=…
-scripts/sideload/publish.sh s11 "What changed in this build"
-git add sideload/versions.json && git commit -m "chore: publish s11 to the sideload source"
+scripts/sideload/publish.sh v1.1.0-dev.61 "What changed in this build"
+git add sideload/versions.json && git commit -m "chore: Dev source publishes 1.1.0 (61)"
 ```
 
 `publish.sh` reads these environment variables (documented in its header); supply them however you like.
@@ -29,7 +28,7 @@ With 1Password, copy `scripts/sideload/.env.op.local.example` to the gitignored 
 fill in your own `op://<vault>/<item>/<field>` references, and run:
 
 ```sh
-op run --env-file=scripts/sideload/.env.op.local -- scripts/sideload/publish.sh s11 "What changed in this build"
+op run --env-file=scripts/sideload/.env.op.local -- scripts/sideload/publish.sh v1.1.0-dev.61 "What changed in this build"
 ```
 
 `publish.sh` uploads the IPA to `<prefix>/ipa/`, the icon to `<prefix>/icon.png`, the site pages under `site/`
@@ -54,17 +53,23 @@ On the private dev channel (any base with a path prefix) the generated `source.j
 
 ### Public release (1.0)
 
-Tags are `sN` (version `0.N`, build `N`) or `vMAJOR.MINOR[.PATCH]+BUILD` (`v1.0+45` is version 1.0, build 45); anything
-else is an error. The IPA file name uses the tag with `+` replaced by `-` (`work/dist/<Name>-v1.0-45.ipa`); the object key
-`ipa/<Name>-<version>-<build>.ipa` never contains the tag.
+Versions are SemVer `MAJOR.MINOR.PATCH` (`CFBundleShortVersionString`, e.g. `1.1.0`) plus a monotonic integer build
+(`CFBundleVersion`, e.g. `61`); the app's Settings shows `1.1.0 (61)`. SideStore/AltStore compare both, so a build number
+is never reused or lowered. `build-device-ipa.sh` picks the next one: one more than the highest build in the local and
+origin tags (`v1.0+N` legacy, `vX.Y.Z-dev.N`) and in `sideload/versions.json` / `versions-public.json` (public tags
+`vX.Y.Z` carry no build, so the history files are what record public builds). `--build N` overrides it. Tags: public
+`vX.Y.Z` (the GitHub release), dev `vX.Y.Z-dev.N`. Old `v1.0+N` tags stay as they are. The IPA is
+`work/dist/<Name>-<version>-<build>.ipa`; the object key `ipa/<Name>-<version>-<build>.ipa` matches. For a public tag
+`publish.sh` uses the one IPA of that version in `work/dist`; if there are several it refuses and lists them, and you pick the tested one with `--build N` (`--github-release-only` takes the build from `versions-public.json`). `--build N` on the build script below the next free number is refused unless you add `--force-build`, which exists only for deliberate rebuilds of an unpublished number. Dev tags are only names: nothing creates them.
+A dev tag on the public base, or a public tag on a dev base, is refused. Legacy `sN` tags (version `0.N`, build `N`) still work.
 
 The public source keeps its own history so the private channel's `sideload/versions.json` is untouched:
 `SIDELOAD_HISTORY` (default `sideload/versions.json`) and `SIDELOAD_MAX_VERSIONS` (default 5) select it.
 
 ```sh
-scripts/build-device-ipa.sh v1.0+45        # run under heavy / in the background
-op run --env-file=scripts/sideload/.env.op.public.local -- scripts/sideload/publish.sh v1.0+45 "Release notes"
-git add sideload/versions-public.json && git commit -m "chore: publish v1.0+45 to the public source"
+scripts/build-device-ipa.sh 1.1.0 --public   # run in the background
+op run --env-file=scripts/sideload/.env.op.public.local -- scripts/sideload/publish.sh v1.1.0 "Release notes" --build 61   # --build only needed when several 1.1.0 IPAs exist
+git add sideload/versions-public.json && git commit -m "chore: public source publishes 1.1.0 (61)"
 ```
 
 `op run` lets values in the env file win over variables set on the command line (verified), so
@@ -76,7 +81,7 @@ references as `.env.op.local` plus `SIDELOAD_PUBLIC_BASE=https://apps.blackpaw.s
 Dry run (no uploads, prints `source.json`; a base with or without a path works):
 
 ```sh
-SIDELOAD_PUBLIC_BASE=https://pub-example.r2.dev/prefix scripts/sideload/publish.sh s11 "notes" --dry-run
+SIDELOAD_PUBLIC_BASE=https://pub-example.r2.dev/prefix scripts/sideload/publish.sh v1.1.0-dev.61 "notes" --dry-run
 ```
 
 `appPermissions` (entitlements, privacy strings) is derived from the built IPA by

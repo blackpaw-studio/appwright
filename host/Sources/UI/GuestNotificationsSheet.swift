@@ -64,9 +64,9 @@ private struct GuestNotificationRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(row.title).font(.body)
+            Text(verbatim: row.title).font(.body)
             if let detail = row.detail {
-                Text(detail).font(.subheadline).foregroundStyle(.secondary).lineLimit(3)
+                Text(verbatim: detail).font(.subheadline).foregroundStyle(.secondary).lineLimit(3)
             }
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 6) { schedule }
@@ -88,7 +88,7 @@ private struct GuestNotificationRow: View {
             Label("Waiting to be delivered", systemImage: "clock")
         }
         if let repeatLabel = row.repeatLabel {
-            Label(repeatLabel, systemImage: "repeat")
+            Label(repeatLabel, systemImage: "repeat")  // l10n: GuestNotificationList
         }
     }
 }

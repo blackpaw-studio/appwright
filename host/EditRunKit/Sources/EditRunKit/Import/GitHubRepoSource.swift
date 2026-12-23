@@ -18,19 +18,19 @@ public enum GitHubImportError: Error, Equatable, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .notFound(let repo, false): "Couldn't find \(repo). It doesn't exist, or it's private — add a GitHub token in Settings."
-        case .notFound(let repo, true): "Couldn't find \(repo), or the token can't see it."
-        case .invalidToken: "GitHub refused the token. Replace it in Settings."
-        case .rateLimited: "GitHub's rate limit was hit. Wait a while, or add a GitHub token in Settings."
-        case .refNotFound(let ref): "No branch, tag or commit named “\(ref)” in this repo."
-        case .subdirNotFound(let dir): "The folder “\(dir)” isn't in the repo."
-        case .tooLarge: "The repo is too large to import (25 MB compressed at most)."
-        case .timedOut: "GitHub took too long to answer."
-        case .cancelled: "Cancelled."
-        case .badResponse: "GitHub's answer wasn't what was expected."
-        case .network(let detail): "Couldn't reach GitHub: \(detail)"
-        case .archive(let detail): "The repo's archive couldn't be unpacked: \(detail)"
-        case .invalidInput(let text): "“\(text)” isn't a valid GitHub repo path."
+        case .notFound(let repo, false): String(localized: "Couldn't find \(repo). It doesn't exist, or it's private — add a GitHub token in Settings.", bundle: .module)
+        case .notFound(let repo, true): String(localized: "Couldn't find \(repo), or the token can't see it.", bundle: .module)
+        case .invalidToken: String(localized: "GitHub refused the token. Replace it in Settings.", bundle: .module)
+        case .rateLimited: String(localized: "GitHub's rate limit was hit. Wait a while, or add a GitHub token in Settings.", bundle: .module)
+        case .refNotFound(let ref): String(localized: "No branch, tag or commit named “\(ref)” in this repo.", bundle: .module)
+        case .subdirNotFound(let dir): String(localized: "The folder “\(dir)” isn't in the repo.", bundle: .module)
+        case .tooLarge: String(localized: "The repo is too large to import (25 MB compressed at most).", bundle: .module)
+        case .timedOut: String(localized: "GitHub took too long to answer.", bundle: .module)
+        case .cancelled: String(localized: "Cancelled.", bundle: .module)
+        case .badResponse: String(localized: "GitHub's answer wasn't what was expected.", bundle: .module)
+        case .network(let detail): String(localized: "Couldn't reach GitHub: \(detail)", bundle: .module)
+        case .archive(let detail): String(localized: "The repo's archive couldn't be unpacked: \(detail)", bundle: .module)
+        case .invalidInput(let text): String(localized: "“\(text)” isn't a valid GitHub repo path.", bundle: .module)
         }
     }
 }
@@ -183,7 +183,7 @@ public struct GitHubRepoSource: Sendable {
         case .status(404): return .notFound(repo: input.repoID, hasToken: token != nil)
         case .status(401): return .invalidToken
         case .status(403), .status(429): return .rateLimited
-        case .status(let code): return .network("GitHub answered HTTP \(code)")
+        case .status(let code): return .network(String(localized: "GitHub answered HTTP \(String(code))", bundle: .module))
         case .tooLarge: return .tooLarge
         case .timedOut: return .timedOut
         case .cancelled: return .cancelled

@@ -24,8 +24,10 @@ enum BuildStatus: String, Codable, Sendable {
 
 struct BuildOutcome: Codable, Sendable {
     let status: BuildStatus
-    /// Human-readable one-liner for non-compile failures (nil on success and compile errors).
+    /// Human-readable one-liner for non-compile failures (nil on success and compile errors), in the person's language.
     let message: String?
+    /// `message` in English, which is all the agent reads; nil in outcomes saved before the app was localizable.
+    let modelMessage: String?
     let projectID: UUID
     let moduleName: String
     let buildNumber: Int
@@ -47,6 +49,11 @@ struct BuildOutcome: Codable, Sendable {
     var compiledPackages: [CompiledPackage]?
     /// For `.sdkMissing`: the SDK version the project asks for.
     var missingSDKVersion: String?
+
+    /// Both renderings of `message`.
+    var buildMessage: BuildMessage? {
+        message.map { BuildMessage(user: $0, model: modelMessage ?? $0) }
+    }
 
     var succeeded: Bool { status == .succeeded }
     var footprintDeltaBytes: Int64 { Int64(footprintAfterBytes) - Int64(footprintBeforeBytes) }
@@ -137,9 +144,9 @@ actor BuildService {
         case .ran(let outcome):
             return outcome
         case .busy:
-            return BuildPipeline.early(.busy, "A build is already running.", projectID: projectID, buildNumber: buildNumber)
+            return BuildPipeline.early(.busy, BuildMessage("A build is already running."), projectID: projectID, buildNumber: buildNumber)
         case .cancelled:
-            return BuildPipeline.early(.busy, "The build was cancelled before it started.", projectID: projectID,
+            return BuildPipeline.early(.busy, BuildMessage("The build was cancelled before it started."), projectID: projectID,
                                        buildNumber: buildNumber)
         }
     }
@@ -157,7 +164,7 @@ actor BuildService {
                 let outcome = ToolchainLock.withLock {
                     pipeline.run(projectID: projectID, buildNumber: buildNumber, mode: mode, progress: progress,
                                      packageProgress: packageProgress, log: log)
-                } ?? BuildPipeline.early(.busy, "The compiler is busy (a Lab run is in progress).",
+                } ?? BuildPipeline.early(.busy, BuildMessage("The compiler is busy (a Lab run is in progress)."),
                                          projectID: projectID, buildNumber: buildNumber)
                 continuation.resume(returning: outcome)
             }
@@ -175,11 +182,10 @@ struct BuildPipeline: Sendable {
     /// The phone's iOS (the runtime's on the simulator), resolved with the SDK into the deployment target for each build.
     let deviceOS: OperatingSystemVersion
 
-    static let relinkMessage = "Restart the app to build again."
-    static let sdkMissingMessage = "Get the iOS SDK to build. Go to Settings > Signing & Runtime > iOS SDK."
-    static func projectSDKMissingMessage(_ version: String) -> String {
-        "This project uses the iOS \(version) SDK, which isn't installed. Ask the user to download it or switch the project's SDK in Build Settings."
-    }
+    static var relink: BuildMessage { BuildMessage("Restart the app to build again.") }
+    /// `relink` for the screen.
+    static var relinkMessage: String { relink.user }
+    static let sdkMissing: LocalizedStringResource = "Get the iOS SDK to build. Go to Settings > Signing & Runtime > iOS SDK."
     /// Frameworks whose names a project module must never take (kept even if the SDK slice omits them).
     private static let alwaysReserved: Set<String> = ["Swift", "SwiftUI", "Foundation", "UIKit", "Combine", "Darwin",
                                                        "Dispatch", "Observation", "CoreGraphics", "Builtin", "main"]
@@ -198,9 +204,9 @@ struct BuildPipeline: Sendable {
         }
     }
 
-    static func early(_ status: BuildStatus, _ message: String?, projectID: UUID, buildNumber: Int,
+    static func early(_ status: BuildStatus, _ message: BuildMessage?, projectID: UUID, buildNumber: Int,
                       module: String = "", footprint: UInt64 = 0, diagnostics: [Diagnostic] = []) -> BuildOutcome {
-        BuildOutcome(status: status, message: message, projectID: projectID, moduleName: module,
+        BuildOutcome(status: status, message: message?.user, modelMessage: message?.model, projectID: projectID, moduleName: module,
                      buildNumber: buildNumber, phases: [], diagnostics: diagnostics, guest: nil,
                      footprintBeforeBytes: footprint, footprintAfterBytes: footprint, runIndexInProcess: 0, runDirectory: nil)
     }
@@ -211,19 +217,19 @@ struct BuildPipeline: Sendable {
         let fm = FileManager.default
         let store = ProjectStore(root: paths.projectsRoot)
         let footprintBefore = Memory.snapshot()?.physFootprint ?? 0
-        func fail(_ status: BuildStatus, _ message: String, module: String = "") -> BuildOutcome {
-            log(message)
+        func fail(_ status: BuildStatus, _ message: BuildMessage, module: String = "") -> BuildOutcome {
+            log(message.model)
             return Self.early(status, message, projectID: projectID, buildNumber: buildNumber, module: module,
                               footprint: footprintBefore)
         }
-        guard otc_link_can_run_again() != 0 else { return fail(.needsRestart, Self.relinkMessage) }
+        guard otc_link_can_run_again() != 0 else { return fail(.needsRestart, Self.relink) }
         let project: Project
-        do { project = try store.load(projectID) } catch { return fail(.setupFailed, "Can't load project: \(error.localizedDescription)") }
+        do { project = try store.load(projectID) } catch { return fail(.setupFailed, BuildMessage(cause: error) { "Can't load project: \($0)" }) }
 
         let projectSDK = project.build.sdkVersion
         if !paths.isSDKInstalled(version: projectSDK) {
-            let message = Self.projectSDKMissingMessage(projectSDK)
-            log(message)
+            let message = BuildSetupMessage.projectSDKMissing(projectSDK)
+            log(message.model)
             var outcome = Self.early(.sdkMissing, message, projectID: projectID, buildNumber: buildNumber, footprint: footprintBefore)
             outcome.missingSDKVersion = projectSDK
             return outcome
@@ -233,7 +239,7 @@ struct BuildPipeline: Sendable {
         let packages: ProjectPackages
         do { packages = try loadPackages(projectDirectory: projectDir) }
         catch let error as ProjectPackagesError { return fail(.setupFailed, error.message) }
-        catch { return fail(.setupFailed, "Can't read the project's packages: \(error.localizedDescription)") }
+        catch { return fail(.setupFailed, BuildMessage(cause: error) { "Can't read the project's packages: \($0)" }) }
 
         let runIndex = ProcessRunCounter.next()
         let module = ModuleName.derive(projectName: project.name, reserved: reservedModuleNames(sdkVersion: projectSDK).union(packages.moduleNames))
@@ -279,23 +285,22 @@ struct BuildPipeline: Sendable {
             return Self.early(.compileFailed, nil, projectID: projectID, buildNumber: buildNumber, module: module,
                               footprint: footprintBefore, diagnostics: errors)
         } catch {
-            return fail(.setupFailed, "Snapshot failed: \(error.localizedDescription)", module: module)
+            return fail(.setupFailed, BuildMessage(cause: error) { "Snapshot failed: \($0)" }, module: module)
         }
         let env: BuildEnvironment
-        do { env = try buildEnvironment(projectSDK: projectSDK, moduleCache: { ModuleCachePath.url(caches: paths.caches, target: target.rawValue, sdkVersion: $0) }) } catch { return fail(.setupFailed, BuildSetupMessage.text(for: error, sdkMissing: Self.sdkMissingMessage), module: module) }
+        do { env = try buildEnvironment(projectSDK: projectSDK, moduleCache: { ModuleCachePath.url(caches: paths.caches, target: target.rawValue, sdkVersion: $0) }) } catch { return fail(.setupFailed, BuildSetupMessage.message(for: error, sdkMissing: Self.sdkMissing), module: module) }
         let plan: PackageBuildPlan
         do {
             plan = try PackageBuildPlan.make(
                 imports: ImportScanner.modules(in: sources.compactMap { try? String(contentsOf: $0, encoding: .utf8) }),
                 packages: packages.inputs, env: env.packageBuild, cacheRoot: packageBuildsRoot)
-        } catch let error as PackageBuildPlanError { return fail(.setupFailed, error.message, module: module) }
-        catch { return fail(.setupFailed, error.localizedDescription, module: module) }
+        } catch { return fail(.setupFailed, BuildMessage(error: error), module: module) }
         let frontendArgs: [String]
         do {
             frontendArgs = try BuildArgs.frontend(sources: sources, moduleName: module, env: env, output: object,
                                                   importPaths: plan.appImportPaths, extraFlags: plan.appClangFlags,
                                                   settings: project.build, mode: mode)
-        } catch { return fail(.setupFailed, error.localizedDescription, module: module) }
+        } catch { return fail(.setupFailed, BuildMessage(error: error), module: module) }
         let linkArgs = BuildArgs.link(objects: [object] + plan.objectPaths, output: output, env: env, mode: mode)
 
         // Same sources and toolchain as the last successful build: skip the compiler and reuse its executable.
@@ -317,7 +322,7 @@ struct BuildPipeline: Sendable {
         var diagnostics: [Diagnostic] = []
         var guest: GuestPackage?
         var status = BuildStatus.succeeded
-        var message: String?
+        var message: BuildMessage?
         // A test file named like an app file would be a second file of that name in one module: say so plainly.
         if mode.isTests {
             let clashes = TestsRules.nameClashes(appFiles: project.fileOrder, testFiles: (try? store.testFiles(of: projectID)) ?? [])
@@ -340,12 +345,13 @@ struct BuildPipeline: Sendable {
                 case .failed(let step, let exitCode, let stepLog):
                     status = .dependencyFailed
                     phases.append(PhaseTiming(phase: .frontend, milliseconds: packageStages.milliseconds))
-                    message = PackageDiagnostics.message(for: step)
+                    message = BuildMessage("\(step.package) failed to compile (not your code).")
                     diagnostics = PackageDiagnostics.diagnostics(log: stepLog, step: step, exitCode: exitCode)
-                    echo(message ?? "")
+                    echo(message?.model ?? "")
                 case .setupFailed(let reason):
                     status = .setupFailed
-                    message = reason
+                    // `PackageBuildRunner` words it in English.
+                    message = BuildMessage(user: reason, model: reason)
                     echo(reason)
                 }
                 stages += packageStages.stages
@@ -373,7 +379,7 @@ struct BuildPipeline: Sendable {
 
         if status == .succeeded && !compileSkipped {
             if otc_link_can_run_again() == 0 {
-                status = .needsRestart; message = Self.relinkMessage
+                status = .needsRestart; message = Self.relink
             } else {
                 progress(.link)
                 let link = Runner.stage("link", args: linkArgs, logURL: logURL, log: echo) { argc, argv, path in
@@ -383,7 +389,7 @@ struct BuildPipeline: Sendable {
                 phases.append(PhaseTiming(phase: .link, milliseconds: link.milliseconds))
                 if link.exitCode != 0 {
                     status = otc_link_can_run_again() == 0 ? .needsRestart : .linkFailed
-                    message = status == .needsRestart ? Self.relinkMessage : "Link failed (code \(link.exitCode)). See log.txt."
+                    message = status == .needsRestart ? Self.relink : BuildMessage("Link failed (code \(String(link.exitCode))). See log.txt.")
                 } else if mode.mayReuseExecutable {
                     executablePath = keepExecutable(work.appendingPathComponent("out"), named: module, in: projectDir)
                 }
@@ -427,8 +433,8 @@ struct BuildPipeline: Sendable {
                     status = .compileFailed; diagnostics = fixable
                     echo(fixable.map { "\($0.file ?? ""): \($0.message)" }.joined(separator: "\n"))
                 } else {
-                    status = .packageFailed; message = "Packaging failed: \(error.localizedDescription)"
-                    echo(message ?? "")
+                    status = .packageFailed; message = BuildMessage(cause: error) { "Packaging failed: \($0)" }
+                    echo(message?.model ?? "")
                 }
             }
         }
@@ -436,7 +442,7 @@ struct BuildPipeline: Sendable {
         if status == .compileFailed {
             echo("\(diagnostics.filter { $0.severity == .error }.count) error(s)")
         }
-        let outcome = BuildOutcome(status: status, message: message, projectID: projectID, moduleName: module,
+        let outcome = BuildOutcome(status: status, message: message?.user, modelMessage: message?.model, projectID: projectID, moduleName: module,
                                    buildNumber: buildNumber, phases: phases, diagnostics: diagnostics, guest: guest,
                                    footprintBeforeBytes: footprintBefore,
                                    footprintAfterBytes: Memory.snapshot()?.physFootprint ?? 0,
@@ -464,8 +470,9 @@ struct BuildPipeline: Sendable {
         let seconds = outcome.phases.reduce(0) { $0 + $1.milliseconds } / 1000
         let summary: String
         switch outcome.status {
-        case .succeeded: summary = String(format: "Built #%d in %.1f s", outcome.buildNumber, seconds)
-        case .compileFailed: summary = "\(outcome.errorCount) error\(outcome.errorCount == 1 ? "" : "s")"
+        case .succeeded:
+            summary = String(localized: "Built #\(String(outcome.buildNumber)) in \(String(format: "%.1f", seconds)) s")
+        case .compileFailed: summary = String(localized: "\(outcome.errorCount) errors")
         default: summary = outcome.message ?? outcome.status.rawValue
         }
         try? ProjectStore(root: paths.projectsRoot).saveLastBuild(

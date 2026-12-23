@@ -32,8 +32,8 @@ public final class WelcomeFlow {
 
         public var title: String {
             switch self {
-            case .later: "Later"
-            case .continue: "Continue"
+            case .later: String(localized: "Later", bundle: .module, comment: "Button: skip this step for now")
+            case .continue: String(localized: "Continue", bundle: .module)
             }
         }
     }
@@ -46,8 +46,8 @@ public final class WelcomeFlow {
 
         public var title: String {
             switch self {
-            case .notNow: "Not now"
-            case .done: "Done"
+            case .notNow: String(localized: "Not now", bundle: .module)
+            case .done: String(localized: "Done", bundle: .module)
             }
         }
     }
@@ -112,15 +112,15 @@ public struct AgentProviderChoice: Equatable, Sendable, Identifiable {
 
     @MainActor public static let all: [AgentProviderChoice] = [.anthropic] + ProvidersSettingsModel.keyedProviders.map(builtIn) + [.custom]
 
-    static let anthropic = AgentProviderChoice(provider: .anthropic, title: "Anthropic", detail: "Claude models.")
-    static let custom = AgentProviderChoice(provider: .custom, title: "Custom server",
-                                            detail: "A server you run, such as Ollama or LM Studio.")
+    static let anthropic = AgentProviderChoice(provider: .anthropic, title: "Anthropic", detail: String(localized: "Claude models.", bundle: .module))
+    static let custom = AgentProviderChoice(provider: .custom, title: String(localized: "Custom server", bundle: .module),
+                                            detail: String(localized: "A server you run, such as Ollama or LM Studio.", bundle: .module))
 
     private static func builtIn(_ provider: ModelProvider) -> AgentProviderChoice {
         let detail = switch provider {
-        case .openai: "GPT models."
-        case .deepseek: "DeepSeek models."
-        case .openrouter: "Models from many providers with one key."
+        case .openai: String(localized: "GPT models.", bundle: .module)
+        case .deepseek: String(localized: "DeepSeek models.", bundle: .module)
+        case .openrouter: String(localized: "Models from many providers with one key.", bundle: .module)
         case .anthropic, .custom: ""
         }
         return AgentProviderChoice(provider: provider, title: provider.displayName, detail: detail)
@@ -129,10 +129,9 @@ public struct AgentProviderChoice: Equatable, Sendable, Identifiable {
 
 /// The agent step's text, shared by the welcome flow and the "Add an API key" sheet.
 public enum AgentKeySetupCopy {
-    public static let title = "AI agent"
-    public static let addKeyTitle = "Add an API key"
-    public static let message = "The agent uses your own API key from an AI provider. You pay the provider directly; "
-        + "Appwright never sees your key."
-    public static let footer = "You can still create, edit and run apps without the agent. Add a key any time in Settings."
-    public static let modelFooter = "Your key is saved. Choose one of that provider's models for the agent to use."
+    public static let title = String(localized: "AI agent", bundle: .module)
+    public static let addKeyTitle = String(localized: "Add an API key", bundle: .module)
+    public static let message = String(localized: "The agent uses your own API key from an AI provider. You pay the provider directly; Appwright never sees your key.", bundle: .module)
+    public static let footer = String(localized: "You can still create, edit and run apps without the agent. Add a key any time in Settings.", bundle: .module)
+    public static let modelFooter = String(localized: "Your key is saved. Choose one of that provider's models for the agent to use.", bundle: .module)
 }

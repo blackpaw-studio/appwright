@@ -37,11 +37,12 @@ struct KeychainKeyStore: AgentKeyStoring {
 
     init(service: String, account: String) { self.service = service; self.account = account }
 
-    struct KeychainError: LocalizedError {
+    /// Audience-aware: a tool that reads the GitHub token can hand this to the model.
+    struct KeychainError: AudienceDescribing {
         let status: OSStatus
-        var errorDescription: String? {
+        func description(for audience: TextAudience) -> String {
             let text = SecCopyErrorMessageString(status, nil) as String? ?? "status \(status)"
-            return "Keychain error: \(text)"
+            return LocalizedStringResource("Keychain error: \(text)").string(for: audience)
         }
     }
 

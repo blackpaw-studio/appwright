@@ -15,10 +15,9 @@ public enum ImportReplaceError: Error, Equatable, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case let .replaceFailed(underlying, false, _):
-            "The import failed, and the project was put back as it was: \(underlying)"
+            String(localized: "The import failed, and the project was put back as it was: \(underlying)", bundle: .module)
         case let .replaceFailed(underlying, true, _):
-            "The import failed (\(underlying)) and the project couldn't be put back automatically. "
-                + "Restore the checkpoint “\(ProjectImporter.replaceCheckpointLabel)” to undo it."
+            String(localized: "The import failed (\(underlying)) and the project couldn't be put back automatically. Restore the checkpoint “\(ProjectImporter.replaceCheckpointName)” to undo it.", bundle: .module)
         }
     }
 }
@@ -27,7 +26,25 @@ public enum ImportReplaceError: Error, Equatable, LocalizedError {
 enum ImportReplaceStep: Equatable, Sendable { case sources, assets, packages, notes, settings }
 
 extension ProjectImporter {
+    /// The label stored on the checkpoint a replace takes first. English: AgentKit also hands it to the model.
     static let replaceCheckpointLabel = "Before import"
+
+    /// That checkpoint's name as the person reads it.
+    public static var replaceCheckpointName: String {
+        LocalizedStringResource("Before import", bundle: .module, comment: "Name of the checkpoint taken before an import replaces a project").string(for: .user)
+    }
+
+    /// A checkpoint's title in Appwright's own screens: `Checkpoint.title`, with the labels a replace leaves translated.
+    public static func checkpointTitle(_ checkpoint: Checkpoint) -> String {
+        switch (checkpoint.meta.kind, checkpoint.meta.label) {
+        case (.manual, replaceCheckpointLabel):
+            replaceCheckpointName
+        case (.beforeRestore, "Before restoring '\(replaceCheckpointLabel)'"):
+            LocalizedStringResource("Before restoring '\(replaceCheckpointName)'", bundle: .module).string(for: .user)
+        default:
+            checkpoint.title
+        }
+    }
 
     /// Swaps the staged content into an existing project: sources, assets, `Packages.resolved`, notes, `build`,
     /// `allowedDomains`, `origin` and the asset order. The project keeps its id, bundle ID, name, display name, icon, chats and

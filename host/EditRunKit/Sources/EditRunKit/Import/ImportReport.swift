@@ -23,13 +23,33 @@ public struct ImportReport: Equatable, Sendable {
 
         public var text: String {
             switch self {
-            case .tooLarge(let limit): "larger than \(AssetSize.label(limit))"
-            case .overQuota(let limit): "the project's assets would pass \(AssetSize.label(limit))"
-            case .wrongContents(let expected): "isn't \(expected)"
-            case .invalidName: "its name can't be used in a project"
-            case .invalidContents: "its contents aren't valid"
-            case .unreadable: "couldn't be read"
-            case .swiftPMTestScaffolding: "it's SwiftPM test scaffolding for XCTest; tests here use Swift Testing"
+            case .tooLarge(let limit): String(localized: "larger than \(AssetSize.label(limit))", bundle: .module, comment: "Why a file was skipped, after its name; the value is a size limit")
+            case .overQuota(let limit): String(localized: "the project's assets would pass \(AssetSize.label(limit))", bundle: .module)
+            case .wrongContents(let expected): Self.mismatch(expected)
+            case .invalidName: String(localized: "its name can't be used in a project", bundle: .module)
+            case .invalidContents: String(localized: "its contents aren't valid", bundle: .module)
+            case .unreadable: String(localized: "couldn't be read", bundle: .module)
+            case .swiftPMTestScaffolding:
+                String(localized: "it's SwiftPM test scaffolding for XCTest; tests here use Swift Testing", bundle: .module)
+            }
+        }
+
+        /// A whole phrase for each kind `MagicBytes.expectation` names, so a translation never splices the English noun.
+        private static func mismatch(_ expected: String) -> String {
+            switch expected {
+            case "a PNG": String(localized: "isn't a PNG", bundle: .module)
+            case "a JPEG": String(localized: "isn't a JPEG", bundle: .module)
+            case "a GIF": String(localized: "isn't a GIF", bundle: .module)
+            case "a WebP image": String(localized: "isn't a WebP image", bundle: .module)
+            case "a WAV file": String(localized: "isn't a WAV file", bundle: .module)
+            case "a HEIC image": String(localized: "isn't a HEIC image", bundle: .module)
+            case "an MP4 video": String(localized: "isn't an MP4 video", bundle: .module)
+            case "an M4A audio file": String(localized: "isn't an M4A audio file", bundle: .module)
+            case "a QuickTime video": String(localized: "isn't a QuickTime video", bundle: .module)
+            case "an MP3 file": String(localized: "isn't an MP3 file", bundle: .module)
+            case "a CAF audio file": String(localized: "isn't a CAF audio file", bundle: .module)
+            case "a PDF": String(localized: "isn't a PDF", bundle: .module)
+            default: String(localized: "isn't \(expected)", bundle: .module, comment: "Why a file was skipped, after its name; the value is the expected file type")
             }
         }
     }
@@ -46,13 +66,13 @@ public struct ImportReport: Equatable, Sendable {
 
         public var label: String {
             switch self {
-            case .assetCatalog: "asset catalogs (.xcassets)"
-            case .interfaceBuilder: "storyboards and XIBs"
-            case .infoPlist: "Info.plist files"
-            case .entitlements: "entitlements files"
-            case .nativeCode: "Objective-C, C and C++ files"
-            case .repoDocs: "repo docs (README, LICENSE…)"
-            case .other: "other files"
+            case .assetCatalog: String(localized: "asset catalogs (.xcassets)", bundle: .module)
+            case .interfaceBuilder: String(localized: "storyboards and XIBs", bundle: .module)
+            case .infoPlist: String(localized: "Info.plist files", bundle: .module)
+            case .entitlements: String(localized: "entitlements files", bundle: .module)
+            case .nativeCode: String(localized: "Objective-C, C and C++ files", bundle: .module)
+            case .repoDocs: String(localized: "repo docs (README, LICENSE…)", bundle: .module)
+            case .other: String(localized: "other files", bundle: .module, comment: "Kind of file left out of an import: anything not listed elsewhere")
             }
         }
 
@@ -80,18 +100,18 @@ public struct ImportReport: Equatable, Sendable {
 
         public var text: String {
             switch self {
-            case .noEntryPoint: "No app entry point: no file has @main and there is no main.swift."
-            case .multipleEntryPoints(let files): "More than one entry point: \(files.joined(separator: ", "))."
-            case .assetsOutsideResources(let n): "\(n) file\(n == 1 ? "" : "s") outside Resources/ and Assets/ went to the top of Assets/."
-            case .invalidDomainsDropped(let d): "Dropped approved domains that aren't valid: \(d.joined(separator: ", "))."
-            case .invalidFlagsDropped(let f): "Dropped custom flags that aren't valid: \(f.joined(separator: ", "))."
-            case let .invalidSDKVersionReplaced(_, replacement): "The archive's iOS SDK version couldn't be read, so the project uses iOS \(replacement)."
-            case .packageNotOnGitHub(let url): "Package \(url) isn't on GitHub, so it wasn't added."
-            case .packageWithoutVersion(let url): "Package \(url) is pinned to a branch or revision, so it wasn't added."
-            case .packageManifestUnreadable(let why): "Package.swift couldn't be read (\(why)), so no packages were added from it."
-            case .packageFailed(let url, let reason): "Package \(url) couldn't be added: \(reason)"
-            case .bundleIDReplaced: "The archive's bundle ID couldn't be used, so the project got a new one."
-            case .manifestFieldIgnored(let field): "project.json's “\(field)” couldn't be read, so the default was used."
+            case .noEntryPoint: String(localized: "No app entry point: no file has @main and there is no main.swift.", bundle: .module)
+            case .multipleEntryPoints(let files): String(localized: "More than one entry point: \(files.joined(separator: ", ")).", bundle: .module)
+            case .assetsOutsideResources(let n): String(localized: "\(n) files outside Resources/ and Assets/ went to the top of Assets/.", bundle: .module)
+            case .invalidDomainsDropped(let d): String(localized: "Dropped approved domains that aren't valid: \(d.joined(separator: ", ")).", bundle: .module)
+            case .invalidFlagsDropped(let f): String(localized: "Dropped custom flags that aren't valid: \(f.joined(separator: ", ")).", bundle: .module)
+            case let .invalidSDKVersionReplaced(_, replacement): String(localized: "The archive's iOS SDK version couldn't be read, so the project uses iOS \(replacement).", bundle: .module)
+            case .packageNotOnGitHub(let url): String(localized: "Package \(url) isn't on GitHub, so it wasn't added.", bundle: .module)
+            case .packageWithoutVersion(let url): String(localized: "Package \(url) is pinned to a branch or revision, so it wasn't added.", bundle: .module)
+            case .packageManifestUnreadable(let why): String(localized: "Package.swift couldn't be read (\(why)), so no packages were added from it.", bundle: .module)
+            case .packageFailed(let url, let reason): String(localized: "Package \(url) couldn't be added: \(reason)", bundle: .module)
+            case .bundleIDReplaced: String(localized: "The archive's bundle ID couldn't be used, so the project got a new one.", bundle: .module)
+            case .manifestFieldIgnored(let field): String(localized: "project.json's “\(field)” couldn't be read, so the default was used.", bundle: .module)
             }
         }
     }

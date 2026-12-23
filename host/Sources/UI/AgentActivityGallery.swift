@@ -66,7 +66,7 @@ struct AgentActivityGallery: View {
     private var heightReadout: some View {
         GeometryReader { proxy in
             let height = proxy.size.height
-            Text("\(Int(height)) pt")
+            Text(verbatim: "\(Int(height)) pt")
                 .font(.system(size: 11, weight: .bold, design: .monospaced))
                 .foregroundStyle(height > Self.lockScreenHeightCap ? Color.red : Color.secondary)
                 .padding(4)
@@ -76,7 +76,7 @@ struct AgentActivityGallery: View {
     }
 
     private func caption(_ text: String) -> some View {
-        Text(text.uppercased()).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+        Text(verbatim: text.uppercased()).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
     }
 
     /// The island is always black with light content, in either appearance.

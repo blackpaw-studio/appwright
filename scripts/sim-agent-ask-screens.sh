@@ -12,7 +12,7 @@ mkdir -p "$SHOTS"
 for mode in light dark; do
   xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
   xcrun simctl ui "$UDID" appearance "$mode" >/dev/null
-  xcrun simctl launch "$UDID" "$BUNDLE" -ui-demo agent-ask >/dev/null
+  xcrun simctl launch "$UDID" "$BUNDLE" -ui-demo agent-ask ${EXTRA_LAUNCH_ARGS:-} >/dev/null
   sleep 5
   xcrun simctl io "$UDID" screenshot "$SHOTS/agent-ask-$mode.png" >/dev/null 2>&1
   echo "agent-ask-$mode.png"

@@ -13,7 +13,7 @@ public enum ImportMapper {
 
     static let manifestName = SourceArchive.manifestName
     static let assetsFolder = ProjectAssetStore.folderName
-    static let defaultName = "Imported Project"
+    static let defaultName = String(localized: "Imported Project", bundle: .module)
 
     public static func map(_ tree: ImportTree, context: ImportContext) -> Result<ImportMapping, ImportError> {
         Result { () throws(ImportError) -> ImportMapping in

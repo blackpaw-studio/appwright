@@ -45,7 +45,7 @@ for t in ios sim; do
   var=SDK_FOR_$t; sdk=${!var}
   runs=(); for s in $SAMPLES; do runs+=("$TRACE_ROOT/$t-$s"); done
   echo "== slice $sdk"
-  python3 "$ROOT/scripts/make-sdk-slice.py" "$(xcrun --show-sdk-path --sdk $sdk)" "$OUT/$sdk" "${runs[@]}"
+  python3 "$ROOT/scripts/make-sdk-slice.py" "$(xcrun --show-sdk-path --sdk $sdk)" "$OUT/$sdk" ${runs[@]+"${runs[@]}"}
 done
 
 echo "== sizes"

@@ -12,7 +12,7 @@ OUT="$ROOT/work/screens/resources-1b"
 mkdir -p "$OUT"
 shot() {  # scene name
   xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
-  xcrun simctl launch "$UDID" "$BUNDLE" -ui-demo "$1" >/dev/null
+  xcrun simctl launch "$UDID" "$BUNDLE" -ui-demo "$1" ${EXTRA_LAUNCH_ARGS:-} >/dev/null
   sleep 7
   xcrun simctl io "$UDID" screenshot "$OUT/$2.png" >/dev/null 2>&1
   echo "$2.png"

@@ -18,10 +18,10 @@ public protocol AgentPreferenceStoring {
 public final class AgentSettingsModel {
     public typealias TestState = KeyTestState
 
-    public static let noKeyMessage = "Enter a key first."
+    public static let noKeyMessage = String(localized: "Enter a key first.", bundle: .module)
     public static let malformedKeyMessage = AgentKeys.malformedKeyMessage
 
-    public static let malformedSearchKeyMessage = "That doesn't look like a Brave Search key. Paste it without spaces or line breaks."
+    public static let malformedSearchKeyMessage = String(localized: "That doesn't look like a Brave Search key. Paste it without spaces or line breaks.", bundle: .module)
 
     public private(set) var hasKey = false
     /// Whether a Brave Search key is stored. The key unlocks `web_search`; without one the agent can still read pages.

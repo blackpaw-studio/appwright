@@ -11,7 +11,7 @@ struct AcknowledgementsView: View {
     static let documents: [Document] = {
         let vendored = "LICENSES", others = "third-party-licenses"
         let entries: [(id: String, title: String, file: String, ext: String?, subdirectory: String?)] = [
-            ("notice", "Notice", "NOTICE", nil, nil),
+            ("notice", String(localized: "Notice", comment: "Noun: a license's NOTICE file"), "NOTICE", nil, nil),
             ("license", "Appwright (AGPL-3.0)", "LICENSE", nil, nil),
             ("lc", "LiveContainer (AGPL-3.0)", "LiveContainer-LICENSE", nil, vendored),
             ("zsign", "zsign (MIT)", "zsign-LICENSE", nil, vendored),
@@ -32,7 +32,7 @@ struct AcknowledgementsView: View {
             let text = Bundle.main.url(forResource: entry.file, withExtension: entry.ext, subdirectory: entry.subdirectory)
                 .flatMap { try? String(contentsOf: $0, encoding: .utf8) }
             // A missing file stays visible: a license that silently drops out of the list is a legal gap.
-            return Document(id: entry.id, title: entry.title, text: text ?? "The license file for \(entry.title) is missing from this build.")
+            return Document(id: entry.id, title: entry.title, text: text ?? String(localized: "The license file for \(entry.title) is missing from this build."))
         }
     }()
 
@@ -40,7 +40,7 @@ struct AcknowledgementsView: View {
         List(Self.documents) { document in
             NavigationLink { DocumentView(document: document) } label: {
                 // At accessibility sizes a long name shrinks to fit two lines instead of breaking mid-word.
-                Text(document.title).lineLimit(2).minimumScaleFactor(0.4)
+                Text(document.title).lineLimit(2).minimumScaleFactor(0.4) // l10n: Document.title
             }
         }
         .overlay {
@@ -57,13 +57,13 @@ struct AcknowledgementsView: View {
 
         var body: some View {
             ScrollView {
-                Text(document.text)
+                Text(verbatim: document.text)
                     .font(.system(.caption, design: .monospaced))
                     .textSelection(.enabled)
                     .padding()
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .navigationTitle(document.title)
+            .navigationTitle(document.title) // l10n: Document.title
             .navigationBarTitleDisplayMode(.inline)
         }
     }

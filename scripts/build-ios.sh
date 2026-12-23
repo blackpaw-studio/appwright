@@ -13,7 +13,9 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 SRC="$ROOT/work/src"
 HOST="$ROOT/work/build/host"
 OUT="$ROOT/work/build/$VARIANT"
-MIN_OS=17.0
+# shellcheck source=scripts/deps-lib.sh
+. "$ROOT/scripts/deps-lib.sh"
+MIN_OS=$DEPS_MIN_IOS
 # Two heavy slots share 14 cores: cap each build.
 JOBS="-j${JOBS_N:-8}"
 export CMAKE_POLICY_VERSION_MINIMUM=3.5
@@ -23,6 +25,13 @@ case "$VARIANT" in
   ios)    SYSROOT=iphoneos;        TRIPLE=arm64-apple-ios$MIN_OS;           SWIFT_SDK=IOS ;;
   *) echo "bad variant $VARIANT" >&2; exit 2 ;;
 esac
+
+# .deps-key says "this variant was built completely from the inputs behind this key"; publishing relies on it.
+STAMP="$OUT/.deps-key"
+rm -f "$STAMP"
+KEY=$(deps_key "$ROOT") || { echo "warning: no content key, so this build cannot be published" >&2; KEY=; }
+# Keep this machine's paths (__FILE__, debug info) out of the libraries.
+PREFIX_MAPS=$(prefix_map_flags "$ROOT")
 
 HOST_LLVM_BIN="$HOST/llvm-macosx-arm64/bin"
 HOST_SWIFT_BIN="$HOST/swift-macosx-arm64/bin"
@@ -42,8 +51,8 @@ COMMON=(
   -DCMAKE_OSX_DEPLOYMENT_TARGET=
   -DCMAKE_BUILD_TYPE=Release
   -DBUILD_SHARED_LIBS=OFF
-  "-DCMAKE_C_FLAGS=-target $TRIPLE -Wno-unknown-warning-option -fno-stack-protector"
-  "-DCMAKE_CXX_FLAGS=-target $TRIPLE -Wno-unknown-warning-option -fno-stack-protector"
+  "-DCMAKE_C_FLAGS=-target $TRIPLE -Wno-unknown-warning-option -fno-stack-protector $PREFIX_MAPS"
+  "-DCMAKE_CXX_FLAGS=-target $TRIPLE -Wno-unknown-warning-option -fno-stack-protector $PREFIX_MAPS"
   "-DCMAKE_ASM_FLAGS=-target $TRIPLE"
   -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
   "-DCMAKE_IGNORE_PATH=/usr/lib;/usr/local/lib;/lib;/opt/homebrew/lib"
@@ -147,3 +156,11 @@ case $WHAT in
   all)   run llvm "${LLVM_ARGS[@]}"; run cmark "${CMARK_ARGS[@]}"; run swift "${SWIFT_ARGS[@]}" ;;
   *) echo "bad target $WHAT" >&2; exit 2 ;;
 esac
+
+if [ "$WHAT $PHASE" = "all all" ] && [ -n "$KEY" ]; then
+  if [ "$(xcode_build)" = "$DEPS_XCODE_BUILD" ] && check_toolchain_sources "$SRC" "$ROOT"; then
+    echo "$KEY" > "$STAMP"
+  else
+    echo "note: built, but not stamped for publishing (needs Xcode $DEPS_XCODE_BUILD and unmodified sources)" >&2
+  fi
+fi

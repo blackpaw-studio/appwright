@@ -34,9 +34,9 @@ private struct FixtureTodoList: View {
         NavigationStack {
             List {
                 Section {
-                    TextField("New item", text: $newItem)
-                        .accessibilityLabel("New item")
-                    Button("Add") {
+                    TextField(String("New item"), text: $newItem)
+                        .accessibilityLabel(Text(verbatim: "New item"))
+                    Button(String("Add")) {
                         let trimmed = newItem.trimmingCharacters(in: .whitespaces)
                         guard !trimmed.isEmpty else { return }
                         items.insert(trimmed, at: 0)
@@ -49,13 +49,13 @@ private struct FixtureTodoList: View {
                     }
                 }
                 Section {
-                    Button("Delete all", role: .destructive) { isConfirmingDelete = true }
+                    Button(String("Delete all"), role: .destructive) { isConfirmingDelete = true }
                 }
             }
-            .navigationTitle("Groceries")
-            .alert("Delete all?", isPresented: $isConfirmingDelete) {
-                Button("Delete", role: .destructive) { items = [] }
-                Button("Cancel", role: .cancel) {}
+            .navigationTitle(String("Groceries"))
+            .alert(String("Delete all?"), isPresented: $isConfirmingDelete) {
+                Button(String("Delete"), role: .destructive) { items = [] }
+                Button(String("Cancel"), role: .cancel) {}
             }
         }
         .onAppear {
@@ -78,10 +78,10 @@ private struct FixtureDetail: View {
 
     var body: some View {
         Form {
-            Toggle("Done", isOn: $isDone)
+            Toggle(String("Done"), isOn: $isDone)
             // The row's text differs from the switch's label, so "Remind" names exactly one element.
             HStack {
-                Text("Reminders")
+                Text(verbatim: "Reminders")
                 Spacer()
                 FixtureSwitch(isOn: $remind, label: "Remind")
             }

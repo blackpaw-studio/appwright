@@ -146,7 +146,7 @@ public final class AgentBackgroundCoordinator: AgentForegroundGate {
         if let waiting = waiter { waiter = nil; waiting.continuation.resume(throwing: CancellationError()) }
         assertions.append(work.begin("agent-abandoned"))
         coalescer?.submit(AgentActivityState(phase: .stopped, turnsUsed: 0, turnCap: turnCap, lastBuild: lastBuild,
-                                             line: AgentActivityMapping.truncated("Stopped")))
+                                             line: AgentActivityMapping.truncated(String(localized: "Stopped", bundle: .module))))
         settle(detachTask(), success: false)
     }
 

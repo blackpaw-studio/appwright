@@ -6,8 +6,8 @@ import SwiftUI
 /// Stop Check while the agent watches the app, then "Done: your app is ready" when a healthy final check hands the
 /// app over. Replaces the Back / Stop / Rebuild capsule while it is up.
 struct AgentCheckBanner: View {
-    static let checkingAnnouncement = "The agent is checking your app. Please wait."
-    static let doneTitle = "Done: your app is ready"
+    static let checkingAnnouncement = String(localized: "The agent is checking your app. Please wait.")
+    static let doneTitle = String(localized: "Done: your app is ready")
 
     let check: AgentCheckPresentation
     let onStop: () -> Void
@@ -82,11 +82,11 @@ struct AgentCheckBanner: View {
 
     private var titles: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(isDone ? Self.doneTitle : "The agent is checking your app")
+            Text(isDone ? Self.doneTitle : String(localized: "The agent is checking your app")) // l10n: String(localized:)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.primary)
             if !isDone {
-                Text(check.drivingText.map { "\($0) · Don't touch" } ?? "Don't touch")
+                Text(check.drivingText.map { String(localized: "\($0) · Don't touch") } ?? String(localized: "Don't touch")) // l10n: String(localized:)
                     .font(.footnote.monospacedDigit())
                     .foregroundStyle(.secondary)
                     .contentTransition(.numericText())
@@ -173,7 +173,7 @@ struct AgentCheckToastView: View {
     let onDismiss: () -> Void
 
     var body: some View {
-        Label(toast.text, systemImage: toast.isProblem ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+        Label(toast.text, systemImage: toast.isProblem ? "exclamationmark.triangle.fill" : "checkmark.circle.fill") // l10n: AgentCheckToast.text
             .font(.subheadline.weight(.semibold))
             .symbolRenderingMode(.multicolor)
             .padding(.horizontal, 18)

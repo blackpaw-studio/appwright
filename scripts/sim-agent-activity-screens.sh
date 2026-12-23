@@ -21,7 +21,7 @@ trap cleanup EXIT
 shoot() {  # shoot <mode> <scene> <file>
   xcrun simctl ui "$UDID" appearance "$1" >/dev/null
   xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
-  xcrun simctl launch "$UDID" "$BUNDLE" -ui-demo "$2" >/dev/null
+  xcrun simctl launch "$UDID" "$BUNDLE" -ui-demo "$2" ${EXTRA_LAUNCH_ARGS:-} >/dev/null
   sleep "$SETTLE"
   xcrun simctl io "$UDID" screenshot "$SHOTS/$3" >/dev/null 2>&1
   echo "$3"

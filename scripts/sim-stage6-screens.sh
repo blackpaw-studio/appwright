@@ -14,7 +14,7 @@ for pair in settings:root-filled acknowledgements:acknowledgements; do
   for mode in light dark; do
     xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
     xcrun simctl ui "$UDID" appearance "$mode" >/dev/null
-    xcrun simctl launch "$UDID" "$BUNDLE" -settings-demo "$scene" >/dev/null
+    xcrun simctl launch "$UDID" "$BUNDLE" -settings-demo "$scene" ${EXTRA_LAUNCH_ARGS:-} >/dev/null
     sleep 4
     xcrun simctl io "$UDID" screenshot "$SHOTS/stage6-$name-$mode.png" >/dev/null 2>&1
     echo "stage6-$name-$mode.png"

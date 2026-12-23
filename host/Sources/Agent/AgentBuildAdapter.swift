@@ -43,11 +43,11 @@ final class AgentBuildAdapter: AgentBuilding, AgentLaunchBuilding, AgentAppLaunc
     func buildReport(projectID: UUID) async -> AgentBuildReport {
         guard let outcome = await model.build(projectID: projectID, launch: false, onPhase: { [weak self] _ in self?.onPhase?() }) else {
             requestBuild = nil
-            return AgentBuildReport(result: AgentBuildMapping.result(kind: .refused, diagnostics: [], message: model.notice))
+            return AgentBuildReport(result: AgentBuildMapping.result(kind: .refused, diagnostics: [], message: model.modelNotice))
         }
         requestBuild = outcome.succeeded ? outcome : nil
         return AgentBuildReport(result: AgentBuildMapping.result(kind: Self.kind(of: outcome.status), diagnostics: outcome.diagnostics,
-                                                                 message: outcome.message),
+                                                                 message: outcome.modelMessage),
                                 compiled: outcome.compiledPackages ?? [])
     }
 

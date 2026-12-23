@@ -44,7 +44,7 @@ enum GuestBundleResources {
         do {
             return try GuestBundleLocalization.compile(assets: processed(spec), maxOutputBytes: max(0, byteBudget - inputBytes))
         } catch let error as GuestBundleAssembler.Failure {
-            throw GuestBundleAssembler.Failure.packageResources(bundle: spec.directoryName, reason: error.errorDescription ?? "\(error)")
+            throw GuestBundleAssembler.Failure.packageResources(bundle: spec.directoryName, cause: error)
         }
     }
 

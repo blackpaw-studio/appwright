@@ -113,27 +113,27 @@ struct AssetsSheet: View {
             content
                 // An alert, not a dialog: from a sheet the dialog anchors to the grabber as a narrow popover that wraps badly at
                 // accessibility text sizes, while an alert stays centred and keeps its width.
-                .alert(sheet.deletionTitle, isPresented: sheet.isConfirmingDelete, presenting: sheet.deletion) { item in
+                .alert(sheet.deletionTitle, isPresented: sheet.isConfirmingDelete, presenting: sheet.deletion) { item in // l10n: String(localized:)
                     Button("Cancel", role: .cancel) {}
-                    Button(item.buttonTitle, role: .destructive) { sheet.confirmDeletion(item) }
+                    Button(item.buttonTitle, role: .destructive) { sheet.confirmDeletion(item) } // l10n: String(localized:)
                 } message: { _ in
                     Text("This can't be undone.")
                 }
                 .alert("Couldn't add everything", isPresented: sheet.problemBinding(sheet.$addProblem)) {
                     Button("OK") {}
                 } message: {
-                    Text(sheet.addProblem ?? "")
+                    Text(sheet.addProblem ?? "") // l10n: onAdd result
                 }
                 .alert("Can't do that", isPresented: sheet.problemBinding(sheet.$actionProblem)) {
                     Button("OK") {}
                 } message: {
-                    Text(sheet.actionProblem ?? "")
+                    Text(sheet.actionProblem ?? "") // l10n: AssetFolderActions result
                 }
-                .alert(sheet.namePrompt?.title ?? "", isPresented: sheet.namePromptBinding, presenting: sheet.namePrompt) { prompt in
+                .alert(sheet.namePrompt?.title ?? "", isPresented: sheet.namePromptBinding, presenting: sheet.namePrompt) { prompt in // l10n: String(localized:)
                     TextField("Name", text: sheet.$nameText)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
                     Button("Cancel", role: .cancel) {}
-                    Button(prompt.confirmTitle) { sheet.submit(prompt) }
+                    Button(prompt.confirmTitle) { sheet.submit(prompt) } // l10n: String(localized:)
                 }
                 .sheet(item: sheet.movingBinding) { item in
                     AssetFolderPicker(itemName: AssetTree.lastComponent(item.path),
@@ -202,8 +202,10 @@ struct AssetsSheet: View {
         } header: {
             Text("In the app")
         } footer: {
-            Text("\(Self.count(assets.count)), \(AssetSize.label(totalBytes)). "
-                 + "They are copied into the app, with their folders, so its code can load them with Bundle.main.")
+            Text("""
+                \(assets.count) files, \(AssetSize.label(totalBytes)). They are copied into the app, with their folders, so \
+                its code can load them with Bundle.main.
+                """)
         }
     }
 
@@ -217,8 +219,10 @@ struct AssetsSheet: View {
         } header: {
             Text("Attached in chat")
         } footer: {
-            Text("\(Self.count(attachments.count)), \(AssetSize.label(attachmentBytes)). "
-                 + "Only the agent sees these. Ask it to add one to the app to use it there.")
+            Text("""
+                \(attachments.count) files, \(AssetSize.label(attachmentBytes)). Only the agent sees these. Ask it to add one \
+                to the app to use it there.
+                """)
         }
     }
 
@@ -258,12 +262,10 @@ struct AssetsSheet: View {
 
     private var deletionTitle: String {
         switch deletion {
-        case .folder(_, let files)?: "Delete \u{201C}\(deletion?.title ?? "")\u{201D} and its \(Self.count(files))?"
-        default: "Delete \(deletion?.title ?? "")?"
+        case .folder(_, let files)?: String(localized: "Delete \u{201C}\(deletion?.title ?? "")\u{201D} and its \(files) files?")
+        default: String(localized: "Delete \(deletion?.title ?? "")?")
         }
     }
-
-    private static func count(_ n: Int) -> String { n == 1 ? "1 file" : "\(n) files" }
 
     private var isConfirmingDelete: Binding<Bool> {
         Binding(get: { deletion != nil }, set: { if !$0 { deletion = nil } })
@@ -289,19 +291,19 @@ private extension AssetsSheet.Deletion {
     var isAttachment: Bool { if case .attachment = self { true } else { false } }
     var buttonTitle: String {
         switch self {
-        case .attachment: "Delete Attachment"
-        case .asset: "Delete Asset"
-        case .folder: "Delete Folder"
+        case .attachment: String(localized: "Delete Attachment")
+        case .asset: String(localized: "Delete Asset")
+        case .folder: String(localized: "Delete Folder")
         }
     }
 }
 
 private extension AssetsSheet.NamePrompt {
     var title: String {
-        switch self { case .newFolder: "New Folder"; case .rename: "Rename" }
+        switch self { case .newFolder: String(localized: "New Folder"); case .rename: String(localized: "Rename") }
     }
     var confirmTitle: String {
-        switch self { case .newFolder: "Create"; case .rename: "Rename" }
+        switch self { case .newFolder: String(localized: "Create"); case .rename: String(localized: "Rename") }
     }
 }
 
@@ -395,8 +397,8 @@ private struct FolderRow: View {
         HStack(spacing: 12) {
             AssetTile(symbol: "folder.fill", tint: .blue)
             VStack(alignment: .leading, spacing: 2) {
-                Text(name).font(.body).lineLimit(typeSize.isAccessibilitySize ? 3 : 1).truncationMode(.middle)
-                Text(fileCount == 1 ? "1 file" : fileCount == 0 ? "Empty" : "\(fileCount) files")
+                Text(verbatim: name).font(.body).lineLimit(typeSize.isAccessibilitySize ? 3 : 1).truncationMode(.middle)
+                Text(fileCount == 0 ? String(localized: "Empty") : String(localized: "\(fileCount) files")) // l10n: String(localized:)
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
@@ -416,8 +418,8 @@ private struct AssetRow: View {
             AssetThumbnail(kind: kind, url: url, bytes: bytes)
             VStack(alignment: .leading, spacing: 2) {
                 // Names wrap at accessibility sizes: nested rows have little width left, and a name is what tells files apart.
-                Text(name).font(.body).lineLimit(typeSize.isAccessibilitySize ? 3 : 1).truncationMode(.middle)
-                Text("\(AssetSize.label(bytes)) · \(Self.kindLabel(kind))")
+                Text(verbatim: name).font(.body).lineLimit(typeSize.isAccessibilitySize ? 3 : 1).truncationMode(.middle)
+                Text(verbatim: "\(AssetSize.label(bytes)) · \(Self.kindLabel(kind))")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
@@ -426,13 +428,13 @@ private struct AssetRow: View {
 
     static func kindLabel(_ kind: AssetKind) -> String {
         switch kind {
-        case .image: "Image"
-        case .text: "Text"
-        case .audio: "Audio"
-        case .video: "Video"
-        case .font: "Font"
-        case .pdf: "PDF"
-        case .model: "Core ML model"
+        case .image: String(localized: "Image")
+        case .text: String(localized: "Text", comment: "Asset kind: a text file")
+        case .audio: String(localized: "Audio")
+        case .video: String(localized: "Video")
+        case .font: String(localized: "Font")
+        case .pdf: String(localized: "PDF")
+        case .model: String(localized: "Core ML model")
         }
     }
 }

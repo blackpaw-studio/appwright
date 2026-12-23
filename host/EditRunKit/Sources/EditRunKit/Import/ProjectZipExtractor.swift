@@ -18,17 +18,17 @@ public enum ProjectZipError: Error, Equatable, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .notAZip: "The file isn't a zip archive."
-        case .archiveTooLarge: "The zip is too large to import (25 MB at most)."
-        case .tooManyEntries: "The zip has too many files to import (10,000 at most)."
-        case .extractedTooLarge(let n): "The zip expands to more than 150 MB (stopped at “\(n)”)."
-        case .unsafePath(let n): "The zip contains an unsafe path: “\(n)”."
-        case .symlink(let n): "The zip contains a symbolic link: “\(n)”."
-        case .encrypted(let n): "The zip contains an encrypted file: “\(n)”."
-        case .duplicateEntry(let n): "The zip contains “\(n)” more than once."
-        case .unsupported(let what): "The zip uses a feature Appwright can't read (\(what))."
-        case .corrupt(let n): "The zip is damaged at “\(n)”."
-        case .writeFailed(let reason): "The zip couldn't be unpacked: \(reason)"
+        case .notAZip: String(localized: "The file isn't a zip archive.", bundle: .module)
+        case .archiveTooLarge: String(localized: "The zip is too large to import (25 MB at most).", bundle: .module)
+        case .tooManyEntries: String(localized: "The zip has too many files to import (10,000 at most).", bundle: .module)
+        case .extractedTooLarge(let n): String(localized: "The zip expands to more than 150 MB (stopped at “\(n)”).", bundle: .module)
+        case .unsafePath(let n): String(localized: "The zip contains an unsafe path: “\(n)”.", bundle: .module)
+        case .symlink(let n): String(localized: "The zip contains a symbolic link: “\(n)”.", bundle: .module)
+        case .encrypted(let n): String(localized: "The zip contains an encrypted file: “\(n)”.", bundle: .module)
+        case .duplicateEntry(let n): String(localized: "The zip contains “\(n)” more than once.", bundle: .module)
+        case .unsupported(let what): String(localized: "The zip uses a feature Appwright can't read (\(what)).", bundle: .module)
+        case .corrupt(let n): String(localized: "The zip is damaged at “\(n)”.", bundle: .module)
+        case .writeFailed(let reason): String(localized: "The zip couldn't be unpacked: \(reason)", bundle: .module)
         }
     }
 }
@@ -53,7 +53,7 @@ public enum ProjectZipExtractor {
             throw map(error, entry: zip.lastPathComponent)
         }
         let planned = try plan(reader.entries)
-        guard !fm.fileExists(atPath: destination.path) else { throw .writeFailed("the destination already exists") }
+        guard !fm.fileExists(atPath: destination.path) else { throw .writeFailed(String(localized: "the destination already exists", bundle: .module)) }
         let temp = destination.deletingLastPathComponent()
             .appendingPathComponent(".\(destination.lastPathComponent).tmp-\(UUID().uuidString)")
         do {

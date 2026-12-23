@@ -101,7 +101,7 @@ public struct ProjectImporter {
         let parts = name.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
         guard !parts.isEmpty, allowsFolders || parts.count == 1,
               parts.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." && !$0.contains("\0") && !$0.contains("\\") }) else {
-            throw .writeFailed("“\(name)” isn't a safe name")
+            throw .writeFailed(String(localized: "“\(name)” isn't a safe name", bundle: .module))
         }
         return parts.reduce(root) { $0.appendingPathComponent($1) }
     }

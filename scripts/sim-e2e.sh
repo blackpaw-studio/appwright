@@ -20,7 +20,7 @@ e2e="$data/Documents/e2e"
 xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
 rm -rf "$e2e"
 mkdir -p "$SHOTS"
-xcrun simctl launch "$UDID" "$BUNDLE" -e2e -e2e-hold "$HOLD_SECONDS" >/dev/null
+xcrun simctl launch "$UDID" "$BUNDLE" -e2e -e2e-hold "$HOLD_SECONDS" ${EXTRA_LAUNCH_ARGS:-} >/dev/null
 
 shot() {  # shot <marker> <name>: wait for the marker, capture while the app holds
   for _ in $(seq $MAX_POLLS); do

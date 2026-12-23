@@ -35,3 +35,9 @@ usr/lib/swift/*.modulemap
 # C/Swift modules shipped as usr/include dirs that public frameworks import.
 usr/include/Spatial/*
 usr/include/AppleArchive/*
+# Issue #16: `import zlib` compiled but failed to link. A header's modulemap `link "X"` needs usr/lib/libX.tbd, and no
+# sample had linked these (test_index_coverage.py AUTOLINKS).
+usr/lib/libz*.tbd
+usr/lib/libsqlite3*.tbd
+usr/lib/libicucore.tbd
+usr/lib/libate.tbd

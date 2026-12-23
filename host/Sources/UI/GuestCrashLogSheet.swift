@@ -18,7 +18,8 @@ struct GuestCrashLogSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     section("Crash") {
-                        Text(report.summary.reasonLine.isEmpty ? "The app stopped without a recorded reason." : report.summary.reasonLine)
+                        (report.summary.reasonLine.isEmpty ? Text("The app stopped without a recorded reason.")
+                                                           : Text(verbatim: report.summary.reasonLine))
                             .foregroundStyle(.primary)
                         if report.kind == .signal, let address = report.faultAddress {
                             Text("Fault address \(address)").foregroundStyle(.secondary)
@@ -26,11 +27,12 @@ struct GuestCrashLogSheet: View {
                     }
                     if !report.frames.isEmpty {
                         section("Frames") {
-                            Text(report.frames.joined(separator: "\n"))
+                            Text(verbatim: report.frames.joined(separator: "\n"))
                         }
                     }
                     section("Output") {
-                        Text(report.logTail.isEmpty ? GuestCrashPresentation.noOutput : report.logTail)
+                        (report.logTail.isEmpty ? Text(GuestCrashPresentation.noOutput)  // l10n: GuestCrashPresentation
+                                                : Text(verbatim: report.logTail))
                             .foregroundStyle(report.logTail.isEmpty ? .secondary : .primary)
                         if report.logTruncated {
                             Text("Output was cut at 1 MB.").foregroundStyle(.secondary)
@@ -53,9 +55,9 @@ struct GuestCrashLogSheet: View {
         }
     }
 
-    private func section(_ title: String, @ViewBuilder content: () -> some View) -> some View {
+    private func section(_ title: LocalizedStringResource, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)  // l10n: LocalizedStringResource
             content()
         }
     }

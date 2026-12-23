@@ -28,7 +28,7 @@ trap cleanup EXIT
 
 launch() {  # launch <scene>
   xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
-  xcrun simctl launch "$UDID" "$BUNDLE" -ui-demo "$1" >/dev/null
+  xcrun simctl launch "$UDID" "$BUNDLE" -ui-demo "$1" ${EXTRA_LAUNCH_ARGS:-} >/dev/null
 }
 
 capture() {  # capture <file name>
