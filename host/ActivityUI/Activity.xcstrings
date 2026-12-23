@@ -1,9 +1,36 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "%llds" : {},
-    "Build failed · %llds" : {},
-    "Built in %llds" : {},
+    "%llds" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 秒"
+          }
+        }
+      }
+    },
+    "Build failed · %llds" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "构建失败 · %lld 秒"
+          }
+        }
+      }
+    },
+    "Built in %llds" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "构建用时 %lld 秒"
+          }
+        }
+      }
+    },
     "Last build failed after %lld seconds" : {
       "localizations" : {
         "en" : {
@@ -22,6 +49,12 @@
                 }
               }
             }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上次构建在 %lld 秒后失败"
           }
         }
       }
@@ -45,6 +78,12 @@
               }
             }
           }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上次构建在 %lld 秒内成功"
+          }
         }
       }
     },
@@ -54,6 +93,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Turn %1$@ of %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %1$@ 轮，共 %2$@ 轮"
           }
         }
       }
