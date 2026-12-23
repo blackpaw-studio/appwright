@@ -64,6 +64,15 @@ import Testing
         #expect(try InfoPlistDocument().settingMarketingVersion("2.0").settingMarketingVersion("").encoded() == nil)
     }
 
+    /// The field saves as it is typed in, so a version that ends up invalid must not leave its last valid part behind.
+    @Test(arguments: ["2.0-beta", nil] as [String?])
+    func typingAnInvalidVersionEndsWithTheOneBefore(original: String?) throws {
+        let start = InfoPlistDocument().setting("CFBundleShortVersionString", to: original)
+        let typed = ["4", "4.5", "4.5.6", "4.5.6.7"].reduce(start) { $0.typingMarketingVersion($1, over: original) }
+        #expect(typed.marketingVersion == original)
+        #expect(start.typingMarketingVersion("4.5", over: original).marketingVersion == "4.5")
+    }
+
     // MARK: Orientations
 
     @Test func eachDeviceHasItsOwnKeyAndIPadFollowsIPhoneWithoutOne() throws {

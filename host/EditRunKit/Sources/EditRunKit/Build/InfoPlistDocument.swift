@@ -38,6 +38,11 @@ public struct InfoPlistDocument: ProjectRootDocument {
         return setting(Self.versionKey, to: version)
     }
 
+    /// For a field that saves with every keystroke: the typed version, or `original` as it was while the text isn't one.
+    public func typingMarketingVersion(_ text: String, over original: String?) -> Self {
+        (try? settingMarketingVersion(text)) ?? setting(Self.versionKey, to: original)
+    }
+
     // MARK: Orientations
 
     /// The ones the file lists for this device, in its order; nil when it doesn't say.
