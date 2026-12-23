@@ -73,6 +73,35 @@ import AgentKit
         #expect(try digest(store, project) != afterSettings)
     }
 
+    @Test func theInfoPlistIsAnInputButTheOtherRootFilesAreNot() throws {
+        let store = makeStore()
+        let project = try store.create(name: "App")
+        let base = try digest(store, project)
+        try store.writeRootFile(.entitlements, Data("e".utf8), in: project.id)
+        try store.writeRootFile(.appIcon, Data("i".utf8), in: project.id)
+        #expect(try digest(store, project) == base)
+
+        try store.writeRootFile(.infoPlist, Data("one".utf8), in: project.id)
+        let one = try digest(store, project)
+        try store.writeRootFile(.infoPlist, Data("two".utf8), in: project.id)
+        let two = try digest(store, project)
+        try store.deleteRootFile(.infoPlist, in: project.id)
+        #expect(one != base && two != base && one != two)
+        #expect(try digest(store, project) == base, "removing the file is back to where it started")
+    }
+
+    /// An edit that lands mid-build must read as changed afterwards, not as part of the build.
+    @Test func theDigestUsesTheInfoPlistTheBuildRead() throws {
+        let store = makeStore()
+        let project = try store.create(name: "App")
+        let built = try InputsDigest.compute(store.buildInputs(for: project, infoPlist: .built(nil)))
+        #expect(built == (try digest(store, project)))
+        try store.writeRootFile(.infoPlist, Data("late".utf8), in: project.id)
+        #expect(try InputsDigest.compute(store.buildInputs(for: project, infoPlist: .built(nil))) == built)
+        #expect(try InputsDigest.compute(store.buildInputs(for: project, infoPlist: .built(Data("late".utf8)))) == digest(store, project))
+        #expect(try digest(store, project) != built)
+    }
+
     @Test func theDigestUsesThePinsTheBuildWasGivenNotWhatIsOnDiskNow() throws {
         let store = makeStore()
         let project = try store.create(name: "App")

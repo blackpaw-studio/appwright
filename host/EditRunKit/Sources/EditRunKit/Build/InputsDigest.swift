@@ -19,9 +19,13 @@ public struct BuildInputs: Sendable {
     /// Every file under `Assets/` by relative path, including `.xcstrings`.
     public let assets: [File]
     public let pins: [PackagesResolved.Pin]
+    /// The project's `Info.plist`, byte for byte; nil when it has none.
+    public let infoPlist: Data?
 
-    public init(bundleID: String, settings: BuildSettings, sources: [File], assets: [File], pins: [PackagesResolved.Pin]) {
+    public init(bundleID: String, settings: BuildSettings, sources: [File], assets: [File], pins: [PackagesResolved.Pin],
+                infoPlist: Data? = nil) {
         self.bundleID = bundleID; self.settings = settings; self.sources = sources; self.assets = assets; self.pins = pins
+        self.infoPlist = infoPlist
     }
 }
 
@@ -55,6 +59,9 @@ public enum InputsDigest {
         let pins = inputs.pins.sorted { ($0.url, $0.tag, $0.commit ?? "") < ($1.url, $1.tag, $1.commit ?? "") }
         section("pins", count: pins.count)
         for pin in pins { feed(pin.url); feed(pin.tag); feed(pin.commit ?? "") }
+
+        // Only when there is one: digests recorded before this was an input must stay valid.
+        if let infoPlist = inputs.infoPlist { section("info-plist", count: 1); feed(infoPlist) }
 
         return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
