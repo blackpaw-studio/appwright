@@ -100,8 +100,9 @@ import AgentKit
         #expect(mapping.plan.name == "upload")
         #expect(mapping.plan.sources.map(\.name) == ["ContentView.swift", "MyAppApp.swift"])
         #expect(mapping.plan.assets.isEmpty)
-        #expect(mapping.report.skippedByKind == [.assetCatalog: 1, .interfaceBuilder: 2, .infoPlist: 1, .entitlements: 1,
-                                                 .nativeCode: 2, .other: 1])
+        // The empty Info.plist and entitlements are chosen, can't be read as plists, and are named instead of counted.
+        #expect(mapping.report.skippedByKind == [.assetCatalog: 1, .interfaceBuilder: 2, .nativeCode: 2, .other: 1])
+        #expect(mapping.report.skips.map(\.path) == ["MyApp/Info.plist", "MyApp/MyApp.entitlements"])
     }
 
     @Test func noEntryPointIsAWarning() throws {
