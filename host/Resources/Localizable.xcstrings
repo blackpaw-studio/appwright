@@ -4,21 +4,27 @@
     "" : {
 
     },
-    "#%lld" : {
+    "$ / 1M tokens" : {
 
     },
     "%@" : {
 
     },
-    "%@ couldn't be read and %@ hidden." : {
+    "%@ %@ isn't downloaded on this device. Open Project Settings → Packages to download it again." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@ couldn't be read and %2$@ hidden."
+            "value" : "%1$@ %2$@ isn't downloaded on this device. Open Project Settings → Packages to download it again."
           }
         }
       }
+    },
+    "%@ failed to compile (not your code)." : {
+
+    },
+    "%@ ms" : {
+
     },
     "%@ of %@" : {
       "localizations" : {
@@ -53,15 +59,21 @@
     "%@ · Don't touch" : {
 
     },
-    "%@, %lld %@" : {
+    "%@ → %@ MB" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@, %2$lld %3$@"
+            "value" : "%1$@ → %2$@ MB"
           }
         }
       }
+    },
+    "%@, running" : {
+
+    },
+    "%@." : {
+      "comment" : "An error message ending its sentence"
     },
     "%@. %@" : {
       "localizations" : {
@@ -69,16 +81,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@. %2$@"
-          }
-        }
-      }
-    },
-    "%@: %@%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@: %2$@%3$@"
           }
         }
       }
@@ -96,16 +98,209 @@
     "%lld" : {
 
     },
+    "%lld errors" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld error"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld errors"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld files" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld files differ" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file differs"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files differ"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld files, %@. Only the agent sees these. Ask it to add one to the app to use it there." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@files@, %2$@. Only the agent sees these. Ask it to add one to the app to use it there."
+          },
+          "substitutions" : {
+            "files" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg file"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg files"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld files, %@. They are copied into the app, with their folders, so its code can load them with Bundle.main." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@files@, %2$@. They are copied into the app, with their folders, so its code can load them with Bundle.main."
+          },
+          "substitutions" : {
+            "files" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg file"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg files"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld folders couldn't be read and are hidden." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld folder couldn't be read and is hidden."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld folders couldn't be read and are hidden."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld installed" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld installed"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld installed"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld warnings" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld warning"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld warnings"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld%%" : {
 
     },
-    "%lld pt" : {
+    "A build can't start right now." : {
 
     },
-    "%llds" : {
-
-    },
-    "1 file" : {
+    "A build is already running." : {
 
     },
     "A token is needed only to import private repos." : {
@@ -135,6 +330,9 @@
     "Add Package" : {
 
     },
+    "Add a #Preview to %@ to see it here." : {
+
+    },
     "Add a Swift package from GitHub, or let the agent add one." : {
 
     },
@@ -142,6 +340,12 @@
 
     },
     "Add images, data and other files, or let the agent add them." : {
+
+    },
+    "Add it to the Home Screen" : {
+
+    },
+    "Add one flag name at a time." : {
 
     },
     "Add to Home Screen" : {
@@ -162,22 +366,40 @@
     "Agent, working" : {
 
     },
+    "Another app took its place." : {
+
+    },
+    "Another build is running. Try again when it finishes." : {
+
+    },
     "Anthropic" : {
 
     },
     "App" : {
 
     },
+    "App launched" : {
+
+    },
+    "App running." : {
+
+    },
     "App runtime" : {
+
+    },
+    "App stopped" : {
+
+    },
+    "App stopped (crashed)." : {
+
+    },
+    "App stopped (crashed). It ran for %@." : {
 
     },
     "Apps" : {
 
     },
     "Apps you build and run show up here, ready to launch." : {
-
-    },
-    "Appwright" : {
 
     },
     "Appwright builds your apps with Apple's iOS SDK. Download it from Apple with your Apple ID. A free one works." : {
@@ -195,10 +417,35 @@
     "Assets" : {
 
     },
+    "Assets, %lld files" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Assets, %lld file"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Assets, %lld files"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Attach" : {
 
     },
     "Attached in chat" : {
+
+    },
+    "Audio" : {
 
     },
     "Back" : {
@@ -210,12 +457,24 @@
     "Background Spike" : {
 
     },
-    "Build #%lld · %@ · %@" : {
+    "Before agent request" : {
+
+    },
+    "Before restore" : {
+
+    },
+    "Blue" : {
+
+    },
+    "Brown" : {
+
+    },
+    "Build #%@ · %@ · %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Build #%1$lld · %2$@ · %3$@"
+            "value" : "Build #%1$@ · %2$@ · %3$@"
           }
         }
       }
@@ -232,9 +491,6 @@
     "Build Succeeded · %lld ms" : {
 
     },
-    "Build failed · %llds" : {
-
-    },
     "Build iPhone apps on your iPhone" : {
 
     },
@@ -244,13 +500,35 @@
     "Building needs the iOS SDK." : {
 
     },
+    "Building preview…" : {
+
+    },
+    "Building with iOS %@ stays off until you get the SDK again." : {
+
+    },
+    "Builds" : {
+
+    },
     "Builds the app and runs it" : {
 
     },
-    "Built in %llds" : {
-
+    "Built #%@ in %@ s" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Built #%1$@ in %2$@ s"
+          }
+        }
+      }
     },
     "Can't do that" : {
+
+    },
+    "Can't load project: %@" : {
+
+    },
+    "Can't read the project's packages: %@" : {
 
     },
     "Cancel" : {
@@ -260,6 +538,9 @@
 
     },
     "Cancel the download?" : {
+
+    },
+    "Certificate imported (team %@)." : {
 
     },
     "Check Key" : {
@@ -292,13 +573,10 @@
     "Code that imports it will stop compiling until you take the import out." : {
 
     },
-    "Compile" : {
-
-    },
-    "Compile + link" : {
-
-    },
     "Compiled on this device the first time you build, then kept. Packages come from GitHub release tags." : {
+
+    },
+    "Compiling" : {
 
     },
     "Compiling %@ (%lld of %lld)…" : {
@@ -311,6 +589,9 @@
         }
       }
     },
+    "Context window" : {
+
+    },
     "Continue" : {
 
     },
@@ -321,6 +602,12 @@
 
     },
     "Copy Link" : {
+
+    },
+    "Core ML model" : {
+
+    },
+    "Cost is estimated as the run goes." : {
 
     },
     "Couldn't Create Project" : {
@@ -341,6 +628,62 @@
     "Couldn't add everything" : {
 
     },
+    "Couldn't capture the app's screen." : {
+
+    },
+    "Couldn't create the icon image." : {
+
+    },
+    "Couldn't install the new build: %@" : {
+
+    },
+    "Couldn't launch the app." : {
+
+    },
+    "Couldn't launch the app: %@" : {
+
+    },
+    "Couldn't open %@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn't open %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "Couldn't open Shortcuts. Open it from the Home Screen." : {
+
+    },
+    "Couldn't open certificate" : {
+
+    },
+    "Couldn't open the file picker: %@" : {
+
+    },
+    "Couldn't reload the project: %@" : {
+
+    },
+    "Couldn't save %@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn't save %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "Couldn't save agent.json: %@" : {
+
+    },
+    "Couldn't save progress.jsonl: %@" : {
+
+    },
+    "Crash" : {
+
+    },
     "Crash Log" : {
 
     },
@@ -353,6 +696,9 @@
     "Create a folder first, then move “%@” into it." : {
 
     },
+    "Creating the project…" : {
+
+    },
     "Custom" : {
 
     },
@@ -360,6 +706,9 @@
 
     },
     "Custom flags" : {
+
+    },
+    "Cyan" : {
 
     },
     "Default" : {
@@ -374,20 +723,55 @@
     "Delete App" : {
 
     },
+    "Delete Asset" : {
+
+    },
+    "Delete Attachment" : {
+
+    },
     "Delete File" : {
+
+    },
+    "Delete Folder" : {
 
     },
     "Delete Project" : {
 
     },
-    "Delete all" : {
-
-    },
-    "Delete all?" : {
-
-    },
     "Delete the iOS %@ SDK?" : {
 
+    },
+    "Delete “%@” and its %lld files?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete “%1$@” and its %#@files@?"
+          },
+          "substitutions" : {
+            "files" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg file"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg files"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Delete “%@”?" : {
 
@@ -413,16 +797,28 @@
     "Done" : {
 
     },
+    "Done: your app is ready" : {
+
+    },
     "Download" : {
 
     },
     "Download test support" : {
 
     },
+    "Download the iOS %@ SDK" : {
+
+    },
+    "Download the iOS %@ SDK and use it for this project" : {
+
+    },
     "Downloading" : {
 
     },
     "Downloading the iOS %@ SDK…" : {
+
+    },
+    "Downloading…" : {
 
     },
     "Edit" : {
@@ -437,10 +833,35 @@
     "Error: %@" : {
 
     },
+    "Error: %@, %@, line %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Error: %1$@, %2$@, line %3$@"
+          }
+        }
+      }
+    },
     "Every file is checked against Apple's iOS %@ SDK." : {
 
     },
+    "Export" : {
+
+    },
     "Export %@" : {
+
+    },
+    "Export failed: %@" : {
+
+    },
+    "Export was cancelled." : {
+
+    },
+    "Exporting…" : {
+
+    },
+    "Failed" : {
 
     },
     "Fault address %@" : {
@@ -449,7 +870,16 @@
     "Flag name" : {
 
     },
+    "Font" : {
+
+    },
+    "Footprint" : {
+
+    },
     "Format" : {
+
+    },
+    "Frames" : {
 
     },
     "Framework Probe" : {
@@ -458,10 +888,13 @@
     "Free storage needed" : {
 
     },
-    "Gate 0: 10× macros" : {
+    "Frontend" : {
 
     },
-    "Get a %@" : {
+    "Get a Key" : {
+
+    },
+    "Get a Token" : {
 
     },
     "Get the iOS %@ SDK" : {
@@ -470,13 +903,16 @@
     "Get the iOS SDK" : {
 
     },
+    "Get the iOS SDK to build. Go to Settings > Signing & Runtime > iOS SDK." : {
+
+    },
     "GitHub" : {
 
     },
     "Go to Projects" : {
 
     },
-    "Groceries" : {
+    "Green" : {
 
     },
     "Hide Developer Tools" : {
@@ -495,6 +931,9 @@
 
     },
     "Icon preview for %@" : {
+
+    },
+    "Image" : {
 
     },
     "Import" : {
@@ -524,7 +963,22 @@
     "Importing" : {
 
     },
+    "In Shortcuts, tap +, add the “Open App” action from Appwright and choose %@." : {
+
+    },
     "In the app" : {
+
+    },
+    "Included" : {
+
+    },
+    "Included in this build" : {
+
+    },
+    "Indigo" : {
+
+    },
+    "Input price" : {
 
     },
     "Installed" : {
@@ -542,7 +996,13 @@
     "It came from Apple and stays on this iPhone." : {
 
     },
+    "It crashed." : {
+
+    },
     "It may have been deleted." : {
+
+    },
+    "It was stopped." : {
 
     },
     "Its files, installed app and app data will be removed. This can't be undone." : {
@@ -563,25 +1023,49 @@
     "Keeps it as it is while you edit" : {
 
     },
+    "Kept in the Keychain and sent only to this server." : {
+
+    },
+    "Kept in the Keychain and sent only to this server. Leave blank to keep the saved key." : {
+
+    },
+    "Keychain error: %@" : {
+
+    },
     "Keys stay in this device's Keychain and go only to their provider." : {
 
     },
     "Lab" : {
 
     },
+    "Last" : {
+
+    },
     "Last Build" : {
 
     },
-    "Last build failed after %lld seconds" : {
-
-    },
-    "Last build succeeded in %lld seconds" : {
+    "Launch" : {
 
     },
     "Launches the app" : {
 
     },
+    "Launching" : {
+
+    },
+    "Launching the app…" : {
+
+    },
     "Leave it empty if the file has no password. It's saved with the certificate in this device's Keychain." : {
+
+    },
+    "Link" : {
+
+    },
+    "Link failed (code %@). See log.txt." : {
+
+    },
+    "Linking" : {
 
     },
     "Lists them" : {
@@ -596,10 +1080,16 @@
     "Log" : {
 
     },
+    "Make a shortcut" : {
+
+    },
     "Make default" : {
 
     },
     "Minimum iOS" : {
+
+    },
+    "Mint" : {
 
     },
     "Missing" : {
@@ -612,9 +1102,6 @@
 
     },
     "Model: %@" : {
-
-    },
-    "Module cache" : {
 
     },
     "More" : {
@@ -644,7 +1131,19 @@
     "Needed by those" : {
 
     },
+    "Needed to run the tests in a project's Tests folder on this iPhone." : {
+
+    },
+    "Needed to run the tests in a project's Tests folder on this iPhone. It's a %@ download from Apple." : {
+
+    },
+    "Needs attention" : {
+
+    },
     "Network Access" : {
+
+    },
+    "New File" : {
 
     },
     "New Folder" : {
@@ -654,9 +1153,6 @@
 
     },
     "New chats start with this model." : {
-
-    },
-    "New item" : {
 
     },
     "New projects use the default. A project keeps the SDK it was created with until you change it in its Build Settings." : {
@@ -698,16 +1194,43 @@
     "No Packages" : {
 
     },
+    "No Previews" : {
+
+    },
     "No Projects" : {
 
     },
     "No Scheduled Notifications" : {
 
     },
+    "No account, no tracking." : {
+
+    },
+    "No custom endpoint is set up. Add one in Settings → Providers." : {
+
+    },
+    "No runs have been recorded yet." : {
+
+    },
+    "No signing certificate. %@" : {
+
+    },
     "Not Imported" : {
 
     },
+    "Not Set" : {
+
+    },
     "Not built yet" : {
+
+    },
+    "Not imported" : {
+
+    },
+    "Not imported yet · products: %@" : {
+
+    },
+    "Not installed" : {
 
     },
     "Not now" : {
@@ -720,6 +1243,9 @@
 
     },
     "Nothing to Share" : {
+
+    },
+    "Notice" : {
 
     },
     "Notifications" : {
@@ -743,6 +1269,9 @@
     "One is saved before every agent request. Save your own with the + button." : {
 
     },
+    "Only GitHub packages work. Leave the version empty for the newest release, or enter 1.2.3 for exactly that one, or from: 1.2.0 for that release or any newer one below the next major." : {
+
+    },
     "Open ${app}" : {
 
     },
@@ -753,6 +1282,9 @@
 
     },
     "Open Shortcuts" : {
+
+    },
+    "Open a file with a #Preview to see it here." : {
 
     },
     "Open the agreement" : {
@@ -770,13 +1302,37 @@
     "Optional. These only affect cost tracking and image attachments." : {
 
     },
+    "Optionally, an AI agent edits and fixes them for you." : {
+
+    },
+    "Orange" : {
+
+    },
+    "Output" : {
+
+    },
+    "Output price" : {
+
+    },
     "Output was cut at 1 MB." : {
+
+    },
+    "PDF" : {
 
     },
     "Package" : {
 
     },
     "Packages" : {
+
+    },
+    "Packages.resolved is damaged. Remove the packages and add them again." : {
+
+    },
+    "Packaging" : {
+
+    },
+    "Packaging failed: %@" : {
 
     },
     "Password" : {
@@ -794,16 +1350,28 @@
     "Paused" : {
 
     },
-    "Per-build bundle ID (.b<N>)" : {
+    "Paused While the Agent Works" : {
 
     },
     "Picks another preview in this file" : {
+
+    },
+    "Pink" : {
 
     },
     "Prefer the “Open URLs” action? Use this link instead." : {
 
     },
     "Preview" : {
+
+    },
+    "Preview %@" : {
+
+    },
+    "Preview Didn't Build" : {
+
+    },
+    "Preview Paused" : {
 
     },
     "Preview errors: %lld" : {
@@ -813,6 +1381,9 @@
 
     },
     "Preview: %@" : {
+
+    },
+    "Previews Are Paused" : {
 
     },
     "Private repos use the token saved in Settings › GitHub." : {
@@ -839,7 +1410,13 @@
     "Public repos need no account. To import a private repo, add a token in Settings › GitHub." : {
 
     },
+    "Purple" : {
+
+    },
     "Re-download" : {
+
+    },
+    "Reading files…" : {
 
     },
     "Ready" : {
@@ -848,19 +1425,16 @@
     "Rebuild" : {
 
     },
+    "Red" : {
+
+    },
     "Refreshes it with your edits again" : {
 
     },
     "Release runs faster but builds slower and is harder to debug." : {
 
     },
-    "Reminders" : {
-
-    },
     "Remove" : {
-
-    },
-    "Remove %@" : {
 
     },
     "Remove %@?" : {
@@ -869,16 +1443,25 @@
     "Remove All" : {
 
     },
+    "Remove Key" : {
+
+    },
     "Remove Package" : {
 
     },
     "Remove Server" : {
 
     },
+    "Remove Token" : {
+
+    },
     "Remove all scheduled notifications?" : {
 
     },
     "Rename" : {
+
+    },
+    "Rename File" : {
 
     },
     "Rename Project" : {
@@ -896,19 +1479,31 @@
     "Repository" : {
 
     },
+    "Restart the app to build again." : {
+
+    },
     "Restore" : {
 
     },
-    "Restores the project to this checkpoint" : {
+    "Restore “%@”?" : {
 
     },
-    "Results" : {
+    "Restore?" : {
+
+    },
+    "Restores the project to this checkpoint" : {
 
     },
     "Resume" : {
 
     },
     "Resume Preview" : {
+
+    },
+    "Resume Previews" : {
+
+    },
+    "Resume to build it." : {
 
     },
     "Run" : {
@@ -920,16 +1515,10 @@
     "Run Eval" : {
 
     },
-    "Runestone (stage 3 lab)" : {
-
-    },
-    "Running…" : {
+    "Run signs your app with the certificate you import. It stays in this device's Keychain and is never shared. AltStore PAL can't install Appwright: install AltStore Classic from PAL, then Appwright from Classic." : {
 
     },
     "Runtime" : {
-
-    },
-    "Sample" : {
 
     },
     "Save" : {
@@ -941,13 +1530,25 @@
     "Save Icon" : {
 
     },
+    "Save Image or Save to Files, so you can pick it in step 3." : {
+
+    },
+    "Save the icon" : {
+
+    },
     "Save to Files" : {
+
+    },
+    "Saved" : {
 
     },
     "Saves the files, assets and packages as they are now." : {
 
     },
     "Saving…" : {
+
+    },
+    "Screenshot for agent" : {
 
     },
     "Search symbols" : {
@@ -968,13 +1569,13 @@
     "Share All Runs" : {
 
     },
+    "Share All Runs exports the agent's run logs for a bug report. The eval spends API credits." : {
+
+    },
+    "Share All Runs exports the agent's run logs for a bug report. The eval spends API credits. Run Eval needs an API key." : {
+
+    },
     "Share Source…" : {
-
-    },
-    "Share all runs (.zip)" : {
-
-    },
-    "Share result.json" : {
 
     },
     "Show App" : {
@@ -1010,16 +1611,22 @@
     "Size" : {
 
     },
-    "Something Went Wrong" : {
+    "Snapshot failed: %@" : {
 
     },
-    "Spawn probe" : {
+    "Something Went Wrong" : {
 
     },
     "Start" : {
 
     },
     "Start over" : {
+
+    },
+    "Starting preview…" : {
+
+    },
+    "Starting the app…" : {
 
     },
     "Step %lld: %@" : {
@@ -1038,11 +1645,42 @@
     "Stop Check" : {
 
     },
+    "Stop the agent to attach a screenshot to this chat." : {
+
+    },
+    "Stop the running app, then try again." : {
+
+    },
     "Stops the app" : {
 
     },
     "Strict concurrency" : {
 
+    },
+    "Succeeded" : {
+
+    },
+    "Succeeded · %lld warnings" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Succeeded · %lld warning"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Succeeded · %lld warnings"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Swift %lld" : {
 
@@ -1059,10 +1697,13 @@
     "Swift language mode" : {
 
     },
+    "Tap Share, then Add to Home Screen. Tap the icon, choose the saved image, then name it %@." : {
+
+    },
     "Tapping the icon opens this app straight away." : {
 
     },
-    "Target" : {
+    "Teal" : {
 
     },
     "Team ID" : {
@@ -1072,6 +1713,49 @@
 
     },
     "Tests" : {
+
+    },
+    "Tests, %lld files" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Tests, %lld file"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Tests, %lld files"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Text" : {
+
+    },
+    "The Preview Stopped" : {
+
+    },
+    "The SDK your app is built with. Versions marked with an arrow download when you choose them." : {
+
+    },
+    "The agent asks before it writes code that connects to a new domain. This is your permission, not a firewall: nothing blocks the app at run time." : {
+
+    },
+    "The agent is checking your app" : {
+
+    },
+    "The agent is checking your app. Please wait." : {
+
+    },
+    "The agent is still working on “%@”. Cancel its request in the project's Agent sheet, then delete it." : {
 
     },
     "The agent is working. Build settings unlock when it finishes." : {
@@ -1092,10 +1776,62 @@
     "The agent writes a new SwiftUI project, builds it on this iPhone, and fixes compile errors up to 3 times. Then it opens, ready to use." : {
 
     },
+    "The app built, but couldn't be launched: another build was running. Use Build & Run." : {
+
+    },
+    "The app didn't exit. Try again in a moment." : {
+
+    },
+    "The app is starting. Try again in a moment." : {
+
+    },
+    "The app stopped without a recorded reason." : {
+
+    },
     "The assistant writes these tests and runs them to check the app's logic. They aren't part of the app you run or share." : {
 
     },
+    "The build failed with %lld errors. Fix them in the project, then try again." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The build failed with %lld error. Fix them in the project, then try again."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The build failed with %lld errors. Fix them in the project, then try again."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "The build failed. Try again." : {
+
+    },
+    "The build was cancelled before it started." : {
+
+    },
+    "The compiler is busy (a Lab run is in progress)." : {
+
+    },
     "The current state is saved first, so you can restore it again." : {
+
+    },
+    "The custom endpoint's URL isn't allowed. Fix it in Settings → Providers." : {
+
+    },
+    "The iOS SDK this app builds with isn't installed. Get it in Settings, then try again." : {
+
+    },
+    "The import took too long. %@" : {
 
     },
     "The installed app and its data will be removed. The project stays in Projects." : {
@@ -1104,7 +1840,37 @@
     "The installed iOS %@ SDK doesn't match this version of Appwright. Get the new one to keep building." : {
 
     },
+    "The last preview build closed Appwright. Your code is saved." : {
+
+    },
+    "The license file for %@ is missing from this build." : {
+
+    },
+    "The preview build produced no app." : {
+
+    },
+    "The preview didn't build." : {
+
+    },
+    "The preview refreshes when the agent is done." : {
+
+    },
+    "The saved key is only sent to %@. Enter this server's key, or leave blank to send none. Saving removes the old key." : {
+
+    },
+    "The saved key is only sent to the saved server. Enter this server's key, or leave blank to send none. Saving removes the old key." : {
+
+    },
     "The server didn't list its models. Type the model's ID." : {
+
+    },
+    "There was no screen to show the file picker on." : {
+
+    },
+    "This app is being deleted." : {
+
+    },
+    "This app is starting. Try again in a moment." : {
 
     },
     "This app's notifications won't be delivered. The app can schedule new ones the next time it runs." : {
@@ -1113,24 +1879,35 @@
     "This can't be undone." : {
 
     },
+    "This file can't be read." : {
+
+    },
+    "This project uses the iOS %@ SDK" : {
+
+    },
+    "This version of Appwright can't download iOS %@. Choose another SDK to build." : {
+
+    },
     "This version of Appwright can't download that SDK." : {
+
+    },
+    "Those projects ask to download it again the next time you build." : {
+
+    },
+    "Token Saved" : {
+
+    },
+    "Top level" : {
 
     },
     "Total" : {
 
     },
-    "Try again" : {
+    "Try Again" : {
 
     },
-    "Turn %lld of %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Turn %1$lld of %2$lld"
-          }
-        }
-      }
+    "Try again" : {
+
     },
     "Until an SDK is installed, you can browse and edit projects, but not build or run them." : {
 
@@ -1138,7 +1915,22 @@
     "Update" : {
 
     },
+    "Update needed" : {
+
+    },
+    "Use %@ for this project" : {
+
+    },
     "Use https, or plain http for this device or your local network. OpenAI format: the URL ends in its version, like …/v1. Claude format: the server's root." : {
+
+    },
+    "Used: %@" : {
+
+    },
+    "Uses your %@ API key. Cost is estimated as the run goes." : {
+
+    },
+    "Uses your custom endpoint. Cost is estimated when it has prices." : {
 
     },
     "Version" : {
@@ -1147,8 +1939,24 @@
     "Version (optional)" : {
 
     },
+    "Video" : {
+
+    },
     "Waiting to be delivered" : {
 
+    },
+    "Warning: %@" : {
+
+    },
+    "Warning: %@, %@, line %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Warning: %1$@, %2$@, line %3$@"
+          }
+        }
+      }
     },
     "Warnings" : {
 
@@ -1165,6 +1973,12 @@
     "What's New in Appwright" : {
 
     },
+    "Write SwiftUI apps and run them right here." : {
+
+    },
+    "Yellow" : {
+
+    },
     "Yes" : {
 
     },
@@ -1174,13 +1988,22 @@
     "Your app can use any API up to this version without an availability check. It follows the iPhone, or the SDK when that is older." : {
 
     },
+    "Your unsaved edits couldn't be saved, so no checkpoint was made. Fix the problem shown in the editor and try again." : {
+
+    },
+    "Your unsaved edits couldn't be saved, so nothing was restored. Fix the problem shown in the editor and try again." : {
+
+    },
+    "Your unsaved edits couldn't be saved, so the request wasn't sent. Fix the problem shown in the editor and try again." : {
+
+    },
+    "failed" : {
+
+    },
     "has errors" : {
 
     },
     "has warnings" : {
-
-    },
-    "http://192.168.1.20:11434/v1" : {
 
     },
     "https://github.com/owner/repo" : {
@@ -1192,22 +2015,40 @@
     "iOS %@ isn't available" : {
 
     },
+    "iOS %@ isn't installed. Building asks to download it, or download it in Settings." : {
+
+    },
     "iOS SDK" : {
 
     },
     "iOS SDKs" : {
 
     },
-    "llama3.1:8b" : {
+    "last build" : {
+
+    },
+    "line %@" : {
+
+    },
+    "no builds" : {
+
+    },
+    "not measured" : {
 
     },
     "owner/repo or a GitHub link" : {
 
     },
-    "✓" : {
+    "same as now" : {
 
     },
-    "✗" : {
+    "succeeded" : {
+
+    },
+    "this process" : {
+
+    },
+    "“%@” has the same app ID. Replace keeps its chats, and its “Before import” checkpoint can undo it." : {
 
     }
   },
