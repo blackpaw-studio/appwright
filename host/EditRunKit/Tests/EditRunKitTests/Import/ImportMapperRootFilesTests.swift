@@ -457,6 +457,26 @@ import AgentKit
         #expect(!(try map(["\(set)/icon.png": try image(64, 64)])).report.warnings.contains(.iconEnlarged))
     }
 
+    private func mapByDefault(icon: Data) throws -> ImportMapping {
+        let files = ["MyApp/App.swift": app, "\(set)/icon.png": icon]
+        return try ImportMapper.map(.memory(files), context: ImportContext(name: "MyApp", fallbackName: "x")).get()
+    }
+
+    @Test func byDefaultAWideIconComesOutSquareAtFullSizeAndKeepsItsCentre() throws {
+        let mapping = try mapByDefault(icon: IconFixtures.stripes([.red, .green, .blue], width: 600, height: 200))
+        let icon = try AppIconImage.icon(#require(mapping.plan.rootFiles[.appIcon]))
+        #expect(icon.width == AppIconImage.side && icon.height == AppIconImage.side)
+        for x in [0.02, 0.98] { #expect(IconFixtures.color(in: icon, x: x, y: 0.5).isClose(to: .green)) }
+        #expect(mapping.report.warnings.contains(.iconEnlarged))
+    }
+
+    @Test func byDefaultAnOversizedIconIsReportedAndTheImportGoesOn() throws {
+        let side = AppIconImage.Limit.stored.maxDimension + 1
+        let mapping = try mapByDefault(icon: IconFixtures.blackPNG(width: side, height: side))
+        #expect(mapping.plan.rootFiles.isEmpty && mapping.report.carried.isEmpty)
+        #expect(mapping.report.skips == [.init(path: "\(set)/icon.png", reason: .invalidContents)])
+    }
+
     @Test func anIconTheNormalizerRefusesIsReported() throws {
         struct Refused: Error {}
         let mapping = try map(["\(set)/icon.png": try image(64, 64)], normalizeIcon: { _ in throw Refused() })
