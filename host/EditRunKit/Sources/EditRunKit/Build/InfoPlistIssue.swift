@@ -31,6 +31,8 @@ public enum InfoPlistError: Error, Equatable, AudienceDescribing, InfoPlistIssue
     case notADictionary
     /// Too big once written into the app, or nested deeper than any real Info.plist.
     case tooLarge
+    /// One `UntrustedPlist` refuses, at any depth.
+    case unusableKey
     case wrongType(key: String, expected: InfoPlistValueType, line: Int?)
 
     /// Phrases without a full stop, like the compiler's own messages.
@@ -47,6 +49,8 @@ public enum InfoPlistError: Error, Equatable, AudienceDescribing, InfoPlistIssue
             return LocalizedStringResource("\(file) must have a dictionary at its top level", bundle: .module, comment: "The value is a file name").string(for: audience)
         case .tooLarge:
             return LocalizedStringResource("\(file) is too large or too deeply nested to put in an app", bundle: .module, comment: "The value is a file name").string(for: audience)
+        case .unusableKey:
+            return LocalizedStringResource("\(file) has a key that is longer than \(String(UntrustedPlist.maxKeyLength)) characters or has too many combining marks in a row", bundle: .module, comment: "The values are a file name and a number").string(for: audience)
         case .wrongType(let key, let expected, _):
             return switch expected {
             case .string: LocalizedStringResource("\(key) must be a string", bundle: .module, comment: "The value is an Info.plist key").string(for: audience)
@@ -64,7 +68,7 @@ public enum InfoPlistError: Error, Equatable, AudienceDescribing, InfoPlistIssue
     private var line: Int? {
         switch self {
         case .malformed(let line, _), .wrongType(_, _, let line): line
-        case .unreadable, .notXML, .notADictionary, .tooLarge: nil
+        case .unreadable, .notXML, .notADictionary, .tooLarge, .unusableKey: nil
         }
     }
 
@@ -76,7 +80,7 @@ public enum InfoPlistError: Error, Equatable, AudienceDescribing, InfoPlistIssue
         let line = text.matches(of: #/(?:at|on) line (\d{1,9})/#).last.flatMap { Int($0.1) }
         // Counted in scalars: one character can carry any number of combining marks.
         let start = String(text.unicodeScalars.prefix(maxReasonLength))
-        return .malformed(line: line, reason: start == text ? text : start + "…")
+        return .malformed(line: line, reason: start.utf8.count == text.utf8.count ? text : start + "…")
     }
 }
 

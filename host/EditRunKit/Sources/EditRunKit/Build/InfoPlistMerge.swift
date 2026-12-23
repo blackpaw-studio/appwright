@@ -59,9 +59,8 @@ public enum InfoPlistMerge {
         let start = text.unicodeScalars.first { !$0.properties.isWhitespace && $0 != "\u{FEFF}" }
         guard start == nil || start == "<" else { throw .notXML }
 
-        var format = PropertyListSerialization.PropertyListFormat.xml
-        let root: Any
-        do { root = try PropertyListSerialization.propertyList(from: data, format: &format) } catch { throw .malformed(by: error) }
+        let root: Any, format: PropertyListSerialization.PropertyListFormat
+        do { (root, format) = try UntrustedPlist.read(data) } catch is UntrustedPlist.UnusableKey { throw .unusableKey } catch { throw .malformed(by: error) }
         guard format == .xml else { throw .notXML }
         guard let dictionary = root as? [String: Any] else { throw .notADictionary }
         guard isShallow(dictionary, levels: maxDepth) else { throw .tooLarge }
@@ -69,7 +68,7 @@ public enum InfoPlistMerge {
         let lines = InfoPlistKeyLines.scan(data).lines
         let protected = dictionary.keys
             .compactMap { key in protectedName(of: key).map { (key: key, name: $0, line: lines[key]) } }
-            .sorted { ($0.line ?? 0, $0.key) < ($1.line ?? 0, $1.key) }
+            .sorted { ($0.line ?? 0, $0.name) < ($1.line ?? 0, $1.name) }  // the name: comparing hostile keys is slow
         for (key, name, line) in protected {
             guard let expected = protectedKeys[name], let value = dictionary[key], !expected.matches(value) else { continue }
             throw .wrongType(key: name, expected: expected, line: line)

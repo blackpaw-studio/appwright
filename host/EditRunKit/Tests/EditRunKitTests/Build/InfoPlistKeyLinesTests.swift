@@ -40,6 +40,18 @@ import Foundation
             """) == ["A": 9])
     }
 
+    @Test func aCommentNeedsItsOwnClosingDashes() {
+        #expect(lines("<plist><dict>\n<!--> <key>A</key> -->\n<key>B</key><true/></dict></plist>") == ["B": 3])
+    }
+
+    /// Hashing it is what must not happen.
+    @Test func anOverlongKeyIsSkipped() {
+        let long = "a" + String(repeating: "\u{301}\u{323}", count: 50_000)
+        #expect(lines("<plist><dict>\n<key>\(long)</key><true/>\n<key>B</key><true/></dict></plist>") == ["B": 3])
+        let longest = String(repeating: "語", count: UntrustedPlist.maxKeyLength)
+        #expect(lines("<plist><dict><key>\(longest)</key><true/></dict></plist>") == [longest: 1])
+    }
+
     /// An imported project's plist is scanned while the build holds the compiler. Reads are counted instead of time, so
     /// this says the same on any machine; starting over at each token would take thousands of times the file's size.
     @Test(arguments: [

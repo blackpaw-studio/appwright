@@ -23,7 +23,7 @@ struct XcodeTargetSettings: Equatable {
 
     init?(pbxproj data: Data, projectName: String) {
         guard data.count <= Self.maxBytes, !data.starts(with: Data("bplist".utf8)),
-              let root = try? PropertyListSerialization.propertyList(from: data, format: nil) as? NSDictionary,
+              let root = (try? UntrustedPlist.read(data))?.root as? NSDictionary,
               let objects = root["objects"] as? NSDictionary else { return nil }
         var walk = Walk(objects: objects)
         guard let project = walk.object(root["rootObject"]),
