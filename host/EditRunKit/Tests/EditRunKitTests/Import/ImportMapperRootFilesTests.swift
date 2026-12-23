@@ -12,7 +12,8 @@ import AgentKit
         var all = files
         all["MyApp/App.swift"] = app
         var context = ImportContext(name: "MyApp", fallbackName: "x")
-        if let normalizeIcon { context.normalizeIcon = normalizeIcon }
+        // Copying unless a test says otherwise: these are about which image is chosen, not what normalizing does to it.
+        context.normalizeIcon = normalizeIcon ?? { $0 }
         return try ImportMapper.map(.memory(all), context: context).get()
     }
 

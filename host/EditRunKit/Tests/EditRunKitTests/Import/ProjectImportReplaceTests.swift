@@ -222,10 +222,10 @@ import Foundation
     @Test func aReplaceThatBringsTheSameRootFilesHasNothingToSayAboutThem() throws {
         defer { fx.cleanUp() }
         let icon = try TreeFixture.image(64, 64)
-        try fx.store.writeRootFile(.appIcon, icon, in: original.id)
         let tree = ImportTree.memory(["App.swift": Data("@main struct A {}".utf8), "AppIcon.png": icon])
         let staged = try fx.importer.stage(try fx.mapping(tree), from: tree)
-        #expect(staged.plan.rootFiles == [.appIcon: icon])
+        // The project already has exactly what this import would write.
+        try fx.store.writeRootFile(.appIcon, try #require(staged.plan.rootFiles[.appIcon]), in: original.id)
         let result = try fx.importer.commitReplace(staged, into: original.id)
         #expect(!result.report.warnings.contains { if case .rootFilesNotReplaced = $0 { true } else { false } })
         #expect(result.report.carried.isEmpty)
