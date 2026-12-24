@@ -1,0 +1,55 @@
+
+name: Build Appwright
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: appwright-device-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build iOS IPA
+    runs-on: xcode-27
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout Appwright
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Select Xcode 27.2
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          xcodebuild -version
+
+      - name: Install Build Dependencies
+        run: |
+          brew install zstd xcodegen
+
+      - name: Fetch Prebuilt Dependencies
+        run: |
+          scripts/fetch-deps.sh --device
+
+      - name: Build Appwright IPA
+        run: |
+          scripts/build-device-ipa.sh 1.0.0 --dev
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Appwright-iOS-${{ github.run_number }}
+          path: |
+            work/dist/*.ipa
+            work/dist/*.sha
+            work/app-device-archive-*.log
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 14
