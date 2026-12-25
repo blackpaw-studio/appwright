@@ -74,11 +74,30 @@ struct CacheCleanerButton: View {
         Button {
             showConfirmation = true
         } label: {
-            Label("Clear Cache", systemImage: "trash")
-                .frame(maxWidth: .infinity)
+            HStack(spacing: 12) {
+                Image(systemName: "trash")
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                    .frame(width: 28)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Clear Cache")
+                        .foregroundStyle(.primary)
+
+                    Text("Remove temporary files and cached data")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+
+                Spacer()
+
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.borderedProminent)
-        .tint(.red)
+        .buttonStyle(.plain)
         .confirmationDialog(
             "Clear Cached Data?",
             isPresented: $showConfirmation,
@@ -100,7 +119,7 @@ struct CacheCleanerButton: View {
 
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This will remove all contents in Library/Caches and the temporary directory. Your files and app data will not be affected.")
+            Text("This will remove all contents in Library/Caches and the temporary directory. Your projects and app data will not be affected.")
         }
         .alert(
             "Cache Cleared",
