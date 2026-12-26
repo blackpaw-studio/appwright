@@ -124,9 +124,11 @@ actor BuildService {
     private let target: RunConfig.Target
     private let slot: BuildSlot
     private let trace: BuildTrace
+    private let packageSetup: PackageSetup
 
     init(paths: BuildPaths = .live(), target: RunConfig.Target = BuildPaths.target, slot: BuildSlot = BuildSlot(),
-         trace: BuildTrace = .none) {
+         trace: BuildTrace = .none, packageSetup: PackageSetup? = nil) {
+        self.packageSetup = packageSetup ?? AgentAssembly.livePackages(caches: paths.caches.resolvingSymlinksInPath())
         self.paths = paths
         self.target = target
         self.slot = slot
@@ -163,7 +165,9 @@ actor BuildService {
         trace.record(mode, .started)
         defer { trace.record(mode, .ended) }
         let pipeline = BuildPipeline(paths: paths, target: target, deviceOS: ProcessInfo.processInfo.operatingSystemVersion)
-        let outcome: BuildOutcome = await withCheckedContinuation { continuation in
+        // Caches can be emptied (by Clear Cache or by iOS), so pinned packages are downloaded again first.
+        let fetchFailure = await pipeline.fetchPinnedPackages(projectID: projectID, buildNumber: buildNumber, setup: packageSetup)
+        let outcome: BuildOutcome = if let fetchFailure { fetchFailure } else { await withCheckedContinuation { continuation in
             Thread.detachNewThread { [trace] in
                 trace.record(mode, .compiling)
                 let outcome = ToolchainLock.withLock {
@@ -173,7 +177,7 @@ actor BuildService {
                                          projectID: projectID, buildNumber: buildNumber)
                 continuation.resume(returning: outcome)
             }
-        }
+        } }
         // LastBuild (and the project's "Built #N" line) describes the app; tests and preview builds leave it alone.
         if mode.recordsLastBuild { pipeline.recordLastBuild(outcome) }
         return outcome
