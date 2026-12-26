@@ -107,6 +107,8 @@ protocol ProjectBuilding: AnyObject {
     var flushPendingEdits: (@MainActor () async -> Void)? { get set }
     /// "Compiling <Package> (i of n)" while a package compiles; nil otherwise.
     var packageProgress: PackageBuildProgress? { get }
+    /// True while a build fetches packages that aren't on the device.
+    var isDownloadingPackages: Bool { get }
 
     func build(_ project: Project, onPhase: @escaping @MainActor (BuildPhase) -> Void) async -> BuildReport
 

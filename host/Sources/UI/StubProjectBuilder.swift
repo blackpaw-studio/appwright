@@ -22,6 +22,7 @@ final class StubProjectBuilder: ProjectBuilding {
     let needsRestart = false
     let notice: String? = nil
     let packageProgress: PackageBuildProgress? = nil
+    let isDownloadingPackages = false
 
     init(store: ProjectStore, phaseDelay: Duration = .milliseconds(350)) {
         self.store = store

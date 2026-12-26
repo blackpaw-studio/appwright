@@ -27,6 +27,8 @@ public enum BuildMode: Equatable, Sendable {
         return .foreground
     }
 
+    /// Previews build unasked, so only a build someone asked for goes to the network for missing packages.
+    public var mayDownloadPackages: Bool { !isPreview }
     public var isTests: Bool { self == .tests }
     /// A generated `main` takes the app's place, so the app's own entry point is renamed out of its way.
     public var renamesEntryPoint: Bool { self != .app }

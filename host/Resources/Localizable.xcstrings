@@ -462,6 +462,9 @@
         }
       }
     },
+    "A Build Is Running" : {
+
+    },
     "A build can't start right now." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1148,6 +1151,12 @@
         }
       }
     },
+    "Cache Cleared" : {
+
+    },
+    "Cache Partly Cleared" : {
+
+    },
     "Can't Use This Image" : {
 
     },
@@ -1280,6 +1289,9 @@
         }
       }
     },
+    "Clear Cache" : {
+
+    },
     "Clear Notes" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1290,6 +1302,9 @@
         }
       }
     },
+    "Clear the cache?" : {
+
+    },
     "Clear the notes?" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1299,6 +1314,9 @@
           }
         }
       }
+    },
+    "Clearing…" : {
+
     },
     "Close" : {
       "localizations" : {
@@ -2027,6 +2045,9 @@
         }
       }
     },
+    "Downloading packages…" : {
+
+    },
     "Downloading the iOS %@ SDK…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2267,6 +2288,12 @@
           }
         }
       }
+    },
+    "Freed %@." : {
+
+    },
+    "Freed %@. Some files couldn't be removed." : {
+
     },
     "From %@" : {
       "comment" : "The imported file that a project file was made from"
@@ -3493,6 +3520,9 @@
           }
         }
       }
+    },
+    "Nothing was removed. Try again when the build finishes." : {
+
     },
     "Notice" : {
       "comment" : "Noun: a license's NOTICE file",
@@ -5300,12 +5330,12 @@
     "The color and symbol below are used if you remove the image." : {
 
     },
-    "The compiler is busy (a Lab run is in progress)." : {
+    "The compiler is busy. Try again in a moment." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "编译器忙碌中（Lab 正在运行）。"
+            "value" : "编译器忙碌中。"
           }
         }
       }
@@ -5888,6 +5918,9 @@
           }
         }
       }
+    },
+    "Your next build will be slower, and packages will download again. Projects aren't affected." : {
+
     },
     "Your unsaved edits couldn't be saved, so no checkpoint was made. Fix the problem shown in the editor and try again." : {
       "localizations" : {

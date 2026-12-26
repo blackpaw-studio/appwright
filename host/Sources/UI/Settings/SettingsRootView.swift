@@ -13,6 +13,7 @@ struct SettingsRootView: View {
     /// Bumped by the unlocking tap: drives the haptic and the toast.
     @State private var unlocks = 0
     @State private var isShowingUnlockToast = false
+    @Environment(CacheClearModel.self) private var cacheClear
 
     private static let toastDuration: Duration = .seconds(2)
 
@@ -117,6 +118,7 @@ struct SettingsRootView: View {
             NavigationLink(value: SettingsDestination.signingRuntime) {
                 SettingsRow(icon: .signing, title: "Signing & Runtime", status: signing.status)
             }
+            ClearCacheRow(model: cacheClear)
         }
     }
 
