@@ -17,6 +17,7 @@ final class ProjectBuildModel {
     private(set) var state = State.idle
     /// The package being compiled right now (during `building(.frontend)`); nil otherwise.
     private(set) var packageProgress: PackageBuildProgress?
+    private(set) var isDownloadingPackages = false
     /// Project the diagnostics / outcome below belong to (nil before the first build).
     private(set) var activeProjectID: UUID?
     /// Per-phase timings of the latest build.
@@ -127,6 +128,7 @@ final class ProjectBuildModel {
             projectID: projectID, buildNumber: buildNumber,
             progress: { phase in Task { @MainActor [weak self] in self?.phaseReached(phase); onPhase?(phase) } },
             packageProgress: { step in Task { @MainActor [weak self] in self?.packageStepReached(step) } },
+            downloading: { isOn in Task { @MainActor [weak self] in self?.downloadingChanged(isOn) } },
             log: { line in Task { @MainActor [weak self] in self?.appendLog(line) } })
         finish(outcome)
         launchEligibility.attemptFinished(succeeded: outcome.succeeded)
@@ -152,9 +154,11 @@ final class ProjectBuildModel {
             projectID: projectID, buildNumber: nextBuildNumber(), mode: .tests,
             progress: { phase in Task { @MainActor [weak self] in self?.phaseReached(phase); onPhase?(phase) } },
             packageProgress: { step in Task { @MainActor [weak self] in self?.packageStepReached(step) } },
+            downloading: { isOn in Task { @MainActor [weak self] in self?.downloadingChanged(isOn) } },
             log: { line in Task { @MainActor [weak self] in self?.appendLog(line) } })
         state = .idle
         packageProgress = nil
+        isDownloadingPackages = false
         if outcome.status == .needsRestart { needsRestart = true }
         return outcome
     }
@@ -227,6 +231,10 @@ final class ProjectBuildModel {
         if case .building = state { state = .building(phase) }
     }
 
+    private func downloadingChanged(_ isOn: Bool) {
+        if case .building = state { isDownloadingPackages = isOn }
+    }
+
     private func packageStepReached(_ step: PackageBuildProgress) {
         if case .building = state { packageProgress = step }
     }
@@ -234,6 +242,7 @@ final class ProjectBuildModel {
     private func finish(_ outcome: BuildOutcome) {
         state = .idle
         packageProgress = nil
+        isDownloadingPackages = false
         guard outcome.status != .busy else { buildNotice = outcome.buildMessage; return }
         lastOutcome = outcome
         phaseTimings = outcome.phases

@@ -54,6 +54,7 @@ public final class CacheClearModel {
         report = result.map { .cleared(freed: $0.freed, isComplete: $0.isComplete) } ?? .buildRunning
     }
 
-    /// The build lock was taken or released.
-    public func buildRunningChanged(_ running: Bool) { isBuildRunning = running }
+    /// A build started or ended, or the compiler's lock changed hands. The state is read now, so the order the
+    /// notices arrive in doesn't matter.
+    public func buildStateChanged() { isBuildRunning = toolchain.isBusy() }
 }

@@ -97,13 +97,17 @@ extension BuildPipeline {
 }
 
 extension BuildPipeline {
-    /// Downloads any pinned release whose sources aren't on the device, before the compiler is taken. Nil when the build
-    /// can go on; a project without readable pins is left to `loadPackages`, which says what is wrong.
-    func fetchPinnedPackages(projectID: UUID, buildNumber: Int, setup: PackageSetup) async -> BuildOutcome? {
+    /// Downloads the pinned releases whose sources aren't on the device, before the compiler is taken. Nil when the
+    /// build can go on. `downloading` says when there is something to fetch, and when that ends.
+    func fetchMissingPackages(projectID: UUID, buildNumber: Int, setup: PackageSetup,
+                              downloading: @Sendable (Bool) -> Void) async -> BuildOutcome? {
         let directory = ProjectStore(root: paths.projectsRoot).directory(projectID)
-        guard let resolved = try? PackagesResolved.load(from: directory), !resolved.pins.isEmpty else { return nil }
+        guard let missing = MissingPackages(projectDirectory: directory, store: PackageSourceStore(root: packageSourcesRoot))
+        else { return nil }
+        downloading(true)
+        defer { downloading(false) }
         do {
-            try await PackagePins(setup: setup).ensureAll(in: directory)
+            try await missing.fetch(setup)
             return nil
         } catch is CancellationError {
             return Self.early(.busy, BuildMessage("The build was cancelled before it started."), projectID: projectID, buildNumber: buildNumber)

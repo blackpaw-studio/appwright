@@ -125,9 +125,12 @@ actor BuildService {
     private let slot: BuildSlot
     private let trace: BuildTrace
     private let packageSetup: PackageSetup
+    private let activity: BuildActivity
 
     init(paths: BuildPaths = .live(), target: RunConfig.Target = BuildPaths.target, slot: BuildSlot = BuildSlot(),
-         trace: BuildTrace = .none, packageSetup: PackageSetup? = nil) {
+         trace: BuildTrace = .none, packageSetup: PackageSetup? = nil,
+         activity: BuildActivity = .app) {
+        self.activity = activity
         self.packageSetup = packageSetup ?? AgentAssembly.livePackages(caches: paths.caches.resolvingSymlinksInPath())
         self.paths = paths
         self.target = target
@@ -141,11 +144,17 @@ actor BuildService {
     func build(projectID: UUID, buildNumber: Int, mode: BuildMode = .app,
                progress: @escaping @Sendable (BuildPhase) -> Void = { _ in },
                packageProgress: @escaping @Sendable (PackageBuildProgress) -> Void = { _ in },
+               downloading: @escaping @Sendable (Bool) -> Void = { _ in },
                log: @escaping @Sendable (String) -> Void = { _ in }) async -> BuildOutcome {
         trace.record(mode, .requested)
+        // Counted from here, not from the compiler: Clear Cache must not remove what this build is about to read.
+        guard activity.beginBuild() else {
+            return BuildPipeline.early(.busy, BuildPipeline.compilerBusy, projectID: projectID, buildNumber: buildNumber)
+        }
+        defer { activity.endBuild() }
         let turn = await slot.withSlot(mode.slotKind) {
             await self.runBuild(projectID: projectID, buildNumber: buildNumber, mode: mode, progress: progress,
-                                packageProgress: packageProgress, log: log)
+                                packageProgress: packageProgress, downloading: downloading, log: log)
         }
         switch turn {
         case .ran(let outcome):
@@ -161,19 +170,23 @@ actor BuildService {
     /// The build itself, run while the caller holds the slot.
     private func runBuild(projectID: UUID, buildNumber: Int, mode: BuildMode, progress: @escaping @Sendable (BuildPhase) -> Void,
                           packageProgress: @escaping @Sendable (PackageBuildProgress) -> Void,
+                          downloading: @escaping @Sendable (Bool) -> Void,
                           log: @escaping @Sendable (String) -> Void) async -> BuildOutcome {
         trace.record(mode, .started)
         defer { trace.record(mode, .ended) }
         let pipeline = BuildPipeline(paths: paths, target: target, deviceOS: ProcessInfo.processInfo.operatingSystemVersion)
-        // Caches can be emptied (by Clear Cache or by iOS), so pinned packages are downloaded again first.
-        let fetchFailure = await pipeline.fetchPinnedPackages(projectID: projectID, buildNumber: buildNumber, setup: packageSetup)
+        // Caches can be emptied (by Clear Cache or by iOS), so missing packages are downloaded again first.
+        let fetchFailure = mode.mayDownloadPackages
+            ? await pipeline.fetchMissingPackages(projectID: projectID, buildNumber: buildNumber, setup: packageSetup,
+                                                  downloading: downloading)
+            : nil
         let outcome: BuildOutcome = if let fetchFailure { fetchFailure } else { await withCheckedContinuation { continuation in
             Thread.detachNewThread { [trace] in
                 trace.record(mode, .compiling)
                 let outcome = ToolchainLock.withLock {
                     pipeline.run(projectID: projectID, buildNumber: buildNumber, mode: mode, progress: progress,
                                      packageProgress: packageProgress, log: log)
-                } ?? BuildPipeline.early(.busy, BuildMessage("The compiler is busy (a Lab run is in progress)."),
+                } ?? BuildPipeline.early(.busy, BuildPipeline.compilerBusy,
                                          projectID: projectID, buildNumber: buildNumber)
                 continuation.resume(returning: outcome)
             }
@@ -191,6 +204,8 @@ struct BuildPipeline: Sendable {
     /// The phone's iOS (the runtime's on the simulator), resolved with the SDK into the deployment target for each build.
     let deviceOS: OperatingSystemVersion
 
+    /// Whatever holds the compiler's lock: a Lab run, an SDK delete or a cache clear.
+    static var compilerBusy: BuildMessage { BuildMessage("The compiler is busy. Try again in a moment.") }
     static var relink: BuildMessage { BuildMessage("Restart the app to build again.") }
     /// `relink` for the screen.
     static var relinkMessage: String { relink.user }

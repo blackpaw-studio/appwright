@@ -97,4 +97,42 @@ import Testing
         #expect(fixture.cache().clear().freed == 9)
         #expect(!fixture.exists("Packages/owner"))
     }
+
+    static let release = "Packages/owner/repo/1.0.0"
+
+    /// As if the app were killed after the first removal inside the release.
+    @Test func aReleaseLosesItsMarkerBeforeAnythingElse() throws {
+        let fixture = try CacheFixture()
+        try fixture.file("\(Self.release)/.complete", bytes: 3)
+        try fixture.file("\(Self.release)/Sources/a.swift", bytes: 5)
+        let result = fixture.cache(files: RefusingCacheFiles(refused: "1.0.0")).clear()
+        #expect(result == CacheClearResult(freed: 3, isComplete: false))
+        #expect(!fixture.exists("\(Self.release)/.complete"))
+        #expect(fixture.exists("\(Self.release)/Sources/a.swift"))
+    }
+
+    @Test func aReleaseWhoseMarkerStaysIsLeftAlone() throws {
+        let fixture = try CacheFixture()
+        try fixture.file("\(Self.release)/.complete", bytes: 3)
+        try fixture.file("\(Self.release)/Sources/a.swift", bytes: 5)
+        try fixture.file("Build/other", bytes: 7)
+        let result = fixture.cache(files: RefusingCacheFiles(refused: ".complete")).clear()
+        #expect(result == CacheClearResult(freed: 7, isComplete: false))
+        #expect(fixture.exists("\(Self.release)/Sources/a.swift"))
+        #expect(fixture.exists("\(Self.release)/.complete"))
+    }
+
+    @Test func theMarkerIsNotLookedForThroughALink() throws {
+        let fixture = try CacheFixture()
+        try fixture.file("Outside/.complete", bytes: 3, in: fixture.root)
+        try FileManager.default.createDirectory(at: fixture.caches, withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: fixture.caches.appendingPathComponent("Build"),
+                                                   withDestinationURL: fixture.root.appendingPathComponent("Outside"))
+        try FileManager.default.createDirectory(at: fixture.caches.appendingPathComponent("Packages/owner/repo"),
+                                                withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: fixture.caches.appendingPathComponent(Self.release),
+                                                   withDestinationURL: fixture.root.appendingPathComponent("Outside"))
+        #expect(fixture.cache().clear().isComplete)
+        #expect(FileManager.default.fileExists(atPath: fixture.root.appendingPathComponent("Outside/.complete").path))
+    }
 }

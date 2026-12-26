@@ -50,9 +50,11 @@ import Testing
         try fixture.file("Build/a")
         let model = model()
         await model.refresh()
-        model.buildRunningChanged(true)
+        lock.isHeld = true
+        model.buildStateChanged()
         #expect(!model.canClear)
-        model.buildRunningChanged(false)
+        lock.isHeld = false
+        model.buildStateChanged()
         #expect(model.canClear)
     }
 
@@ -62,6 +64,23 @@ import Testing
         let model = model()
         await model.refresh()
         #expect(!model.canClear)
+    }
+
+    /// A build holds its slot while it downloads packages, before it takes the compiler.
+    @Test func aBuildThatHasNotReachedTheCompilerStillKeepsTheCache() async throws {
+        try fixture.file("Build/a")
+        let activity = BuildActivity()
+        let model = CacheClearModel(cache: fixture.cache(), toolchain: activity.gate(over: lock.gate))
+        await model.refresh()
+        #expect(activity.beginBuild())
+        model.buildStateChanged()
+        #expect(!model.canClear)
+        await model.clear()
+        #expect(model.report == .buildRunning)
+        #expect(fixture.exists("Build/a"))
+        activity.endBuild()
+        model.buildStateChanged()
+        #expect(model.canClear)
     }
 
     @Test func clearingSaysWhatWasFreedAndUpdatesTheSize() async throws {

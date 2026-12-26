@@ -69,9 +69,10 @@ struct OnDeviceSwiftApp: App {
         ToolchainLock.onChange { held in
             Task { @MainActor in
                 sdkSetup.buildRunningChanged(held)
-                cacheClear.buildRunningChanged(held)
+                cacheClear.buildStateChanged()
             }
         }
+        BuildActivity.app.onChange { Task { @MainActor in cacheClear.buildStateChanged() } }
     }
 
     /// The live model, and whether it is the live one; screenshot scenes state their own.

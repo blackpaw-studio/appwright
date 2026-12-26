@@ -19,6 +19,8 @@ public struct AppCache: Sendable {
     private static let folderPrefixes = ["ModuleCache-", "PackageBuilds-"]
     private static let packages = "Packages"
     private static let downloads = ".tmp"
+    /// What `PackageSourceStore` writes last in a release, and reads as "complete".
+    private static let marker = ".complete"
 
     private let caches: URL
     private let launchedAt: Date
@@ -42,6 +44,11 @@ public struct AppCache: Sendable {
 
     private func remove(_ url: URL) -> CacheClearResult {
         let before = size(of: url)
+        // The marker goes first, so a release half removed (the app killed, say) is never taken for a whole one.
+        let marker = url.appendingPathComponent(Self.marker)
+        if isFolder(url), files.info(of: marker) != nil {
+            do { try files.remove(marker) } catch { return CacheClearResult(freed: 0, isComplete: false) }
+        }
         do {
             try files.remove(url)
             return CacheClearResult(freed: before, isComplete: true)

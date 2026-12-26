@@ -388,7 +388,8 @@ struct ProjectView: View {
 
     private func activity(alignment: HorizontalAlignment) -> some View {
         BuildActivityView(title: model.project.name, isBuilding: model.isBuilding, phase: model.phase,
-                          report: model.lastReport, packageProgress: env.builder.packageProgress, alignment: alignment)
+                          report: model.lastReport, packageProgress: env.builder.packageProgress,
+                          isDownloadingPackages: env.builder.isDownloadingPackages, alignment: alignment)
     }
 
     private var isCompact: Bool { widthClass == .compact }
@@ -633,6 +634,7 @@ struct BuildActivityView: View {
     let phase: BuildPhase?
     let report: BuildReport?
     var packageProgress: PackageBuildProgress?
+    var isDownloadingPackages = false
     var alignment = HorizontalAlignment.center
 
     var body: some View {
@@ -653,7 +655,9 @@ struct BuildActivityView: View {
 
     @ViewBuilder private var status: some View {
         if isBuilding {
-            if let packageProgress, phase == .frontend {
+            if isDownloadingPackages {
+                Text("Downloading packages…")
+            } else if let packageProgress, phase == .frontend {
                 Text("Compiling \(packageProgress.package) (\(packageProgress.index) of \(packageProgress.total))…")
             } else if let phase {
                 Text("\(phase.title)… \(phase.step) of \(BuildPhase.allCases.count)")

@@ -49,3 +49,20 @@ struct StuckCacheFiles: CacheFiles {
         try live.remove(url)
     }
 }
+
+/// Fails to remove anything named `refused`, and removes nothing of it.
+struct RefusingCacheFiles: CacheFiles {
+    let refused: String
+    private let live = LiveCacheFiles()
+    struct Refused: Error {}
+
+    init(refused: String) { self.refused = refused }
+    func contents(of directory: URL) -> [URL] { live.contents(of: directory) }
+    func info(of url: URL) -> CacheFileInfo? { live.info(of: url) }
+    func removeEmptyDirectory(_ url: URL) { live.removeEmptyDirectory(url) }
+
+    func remove(_ url: URL) throws {
+        if url.lastPathComponent == refused { throw Refused() }
+        try live.remove(url)
+    }
+}

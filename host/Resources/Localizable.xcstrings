@@ -2045,6 +2045,9 @@
         }
       }
     },
+    "Downloading packages…" : {
+
+    },
     "Downloading the iOS %@ SDK…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5327,12 +5330,12 @@
     "The color and symbol below are used if you remove the image." : {
 
     },
-    "The compiler is busy (a Lab run is in progress)." : {
+    "The compiler is busy. Try again in a moment." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "编译器忙碌中（Lab 正在运行）。"
+            "value" : "编译器忙碌中。"
           }
         }
       }
