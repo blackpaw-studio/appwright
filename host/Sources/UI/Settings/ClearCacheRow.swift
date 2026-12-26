@@ -7,11 +7,15 @@ struct ClearCacheRow: View {
     @Bindable var model: CacheClearModel
     @State private var isConfirming = false
 
+    /// The row's icon and title don't dim by themselves when disabled. Full strength while the spinner shows.
+    private var looksOff: Bool { model.size != nil && !model.canClear && !model.isClearing }
+
     var body: some View {
         Button { isConfirming = true } label: {
             SettingsRow(icon: .clearCache, title: "Clear Cache",
                         status: model.isClearing ? RowStatus(text: String(localized: "Clearing…"), isBusy: true) : nil,
                         value: model.size.map(Self.text))
+                .opacity(looksOff ? Self.offOpacity : 1)
         }
         .tint(.primary)
         .disabled(!model.canClear)
@@ -47,6 +51,9 @@ struct ClearCacheRow: View {
         case .cleared(let freed, isComplete: false): Text("Freed \(Self.text(freed)). Some files couldn't be removed.")
         }
     }
+
+    /// The dimming the Apps screen uses for a tile that can't be tapped yet.
+    private static let offOpacity = 0.55
 
     private static func text(_ bytes: Int64) -> String { bytes.formatted(.byteCount(style: .file, spellsOutZero: false)) }
 }
