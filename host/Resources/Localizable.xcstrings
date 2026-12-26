@@ -462,6 +462,9 @@
         }
       }
     },
+    "A Build Is Running" : {
+
+    },
     "A build can't start right now." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1148,6 +1151,12 @@
         }
       }
     },
+    "Cache Cleared" : {
+
+    },
+    "Cache Partly Cleared" : {
+
+    },
     "Can't Use This Image" : {
 
     },
@@ -1280,6 +1289,9 @@
         }
       }
     },
+    "Clear Cache" : {
+
+    },
     "Clear Notes" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1290,6 +1302,9 @@
         }
       }
     },
+    "Clear the cache?" : {
+
+    },
     "Clear the notes?" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1299,6 +1314,9 @@
           }
         }
       }
+    },
+    "Clearing…" : {
+
     },
     "Close" : {
       "localizations" : {
@@ -2267,6 +2285,12 @@
           }
         }
       }
+    },
+    "Freed %@." : {
+
+    },
+    "Freed %@. Some files couldn't be removed." : {
+
     },
     "From %@" : {
       "comment" : "The imported file that a project file was made from"
@@ -3493,6 +3517,9 @@
           }
         }
       }
+    },
+    "Nothing was removed. Try again when the build finishes." : {
+
     },
     "Notice" : {
       "comment" : "Noun: a license's NOTICE file",
@@ -5888,6 +5915,9 @@
           }
         }
       }
+    },
+    "Your next build will be slower, and packages will download again. Projects aren't affected." : {
+
     },
     "Your unsaved edits couldn't be saved, so no checkpoint was made. Fix the problem shown in the editor and try again." : {
       "localizations" : {

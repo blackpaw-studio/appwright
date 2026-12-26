@@ -18,6 +18,7 @@ struct OnDeviceSwiftApp: App {
     @State private var notificationDelegate: AgentNotificationDelegate
     /// Getting the iOS SDK; gates building app-wide.
     @State private var sdkSetup: SDKLibrary
+    @State private var cacheClear: CacheClearModel
     /// The live SDK model, which launch may offer; screenshot scenes state theirs.
     private let isSDKSetupLive: Bool
 
@@ -63,7 +64,14 @@ struct OnDeviceSwiftApp: App {
         // The editor root decides between the welcome flow and this sheet; the Lab has no welcome flow.
         if isLive, Self.isLabLaunch(DebugLaunch.arguments) { sdkSetup.offerSetupIfNeeded() }
         sdkSetup.emptyTrashIfIdle()
-        ToolchainLock.onChange { held in Task { @MainActor in sdkSetup.buildRunningChanged(held) } }
+        let cacheClear = CacheClearModel.live()
+        _cacheClear = State(initialValue: cacheClear)
+        ToolchainLock.onChange { held in
+            Task { @MainActor in
+                sdkSetup.buildRunningChanged(held)
+                cacheClear.buildRunningChanged(held)
+            }
+        }
     }
 
     /// The live model, and whether it is the live one; screenshot scenes state their own.
@@ -128,6 +136,7 @@ struct OnDeviceSwiftApp: App {
             }
             .environment(runtime)
             .environment(sdkSetup)
+            .environment(cacheClear)
             .environment(incomingP12)
             .sheet(isPresented: Bindable(sdkSetup).isPresentingSetup) { SDKSetupSheet().environment(sdkSetup) }
             // SideStore's and AltStore's certificate export calls back with appwright://certificate?cert=…&password=….

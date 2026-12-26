@@ -1,4 +1,3 @@
-
 import AgentKit
 import AgentKitUI
 import EditRunKit
@@ -14,44 +13,41 @@ struct SettingsRootView: View {
     /// Bumped by the unlocking tap: drives the haptic and the toast.
     @State private var unlocks = 0
     @State private var isShowingUnlockToast = false
+    @Environment(CacheClearModel.self) private var cacheClear
 
     private static let toastDuration: Duration = .seconds(2)
 
     var body: some View {
-        VStack {
-            Form {
-                modelSection
-                providersSection
-                toolsSection
-                importSection
-                deviceSection
-                aboutSection
+        Form {
+            modelSection
+            providersSection
+            toolsSection
+            importSection
+            deviceSection
+            aboutSection
+        }
+        .settingsAccessibilityLayout()
+        .listSectionSpacing(.compact)
+        .overlay(alignment: .bottom) {
+            if isShowingUnlockToast {
+                DeveloperUnlockedToast()
+                    .padding(.bottom, 24)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
             }
-            .settingsAccessibilityLayout()
-            .listSectionSpacing(.compact)
-            .overlay(alignment: .bottom) {
-                if isShowingUnlockToast {
-                    DeveloperUnlockedToast()
-                        .padding(.bottom, 24)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
-            }
-            .animation(.spring(duration: 0.35), value: isShowingUnlockToast)
-            .animation(.default, value: developer?.developerTools.isVisible)
-            .sensoryFeedback(.success, trigger: unlocks)
-            .task(id: unlocks) {
-                guard unlocks > 0 else { return }
-                isShowingUnlockToast = true
-                try? await Task.sleep(for: Self.toastDuration)
-                isShowingUnlockToast = false
-            }
-            .navigationTitle("Settings")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    SheetCloseButton()
-                }
-            }
+        }
+        .animation(.spring(duration: 0.35), value: isShowingUnlockToast)
+        .animation(.default, value: developer?.developerTools.isVisible)
+        .sensoryFeedback(.success, trigger: unlocks)
+        .task(id: unlocks) {
+            guard unlocks > 0 else { return }
+            isShowingUnlockToast = true
+            try? await Task.sleep(for: Self.toastDuration)
+            isShowingUnlockToast = false
+        }
+        .navigationTitle("Settings")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) { SheetCloseButton() }
         }
     }
 
@@ -122,8 +118,7 @@ struct SettingsRootView: View {
             NavigationLink(value: SettingsDestination.signingRuntime) {
                 SettingsRow(icon: .signing, title: "Signing & Runtime", status: signing.status)
             }
-
-            CacheCleanerButton()
+            ClearCacheRow(model: cacheClear)
         }
     }
 
