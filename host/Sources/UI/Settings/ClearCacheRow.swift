@@ -48,5 +48,5 @@ struct ClearCacheRow: View {
         }
     }
 
-    private static func text(_ bytes: Int64) -> String { bytes.formatted(.byteCount(style: .file)) }
+    private static func text(_ bytes: Int64) -> String { bytes.formatted(.byteCount(style: .file, spellsOutZero: false)) }
 }
