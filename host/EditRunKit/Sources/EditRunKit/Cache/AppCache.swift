@@ -16,7 +16,8 @@ public struct CacheClearResult: Equatable, Sendable {
 /// abandoned and go too.
 public struct AppCache: Sendable {
     private static let folders: Set<String> = ["Build", "Packages", "WebPages", "AppleDocs"]
-    private static let folderPrefixes = ["ModuleCache-", "PackageBuilds-"]
+    private static let packageBuilds = "PackageBuilds-"
+    private static let folderPrefixes = ["ModuleCache-", packageBuilds]
     private static let packages = "Packages"
     private static let downloads = ".tmp"
     /// What `PackageSourceStore` writes last in a release, and reads as "complete".
@@ -39,6 +40,7 @@ public struct AppCache: Sendable {
     public func clear() -> CacheClearResult {
         let results = removable().map(remove)
         prunePackageFolders()
+        prunePackageBuildFolders()
         return CacheClearResult(freed: results.reduce(0) { $0 + $1.freed }, isComplete: results.allSatisfy(\.isComplete))
     }
 
@@ -68,17 +70,20 @@ public struct AppCache: Sendable {
         }
     }
 
-    /// What one clear removes, each as a whole.
+    /// What one clear removes, each as a whole. Releases and package modules are removed one by one, so each loses its
+    /// marker first.
     private func removable() -> [URL] {
         files.contents(of: caches).flatMap { url -> [URL] in
             let name = url.lastPathComponent
             guard Self.folders.contains(name) || Self.folderPrefixes.contains(where: name.hasPrefix),
                   let kind = files.info(of: url)?.kind, kind != .link else { return [] }
-            return name == Self.packages && kind == .directory ? removablePackages(in: url) : [url]
+            guard kind == .directory else { return [url] }
+            if name == Self.packages { return removablePackages(in: url) }
+            return name.hasPrefix(Self.packageBuilds) ? files.contents(of: url) : [url]
         }
     }
 
-    /// Releases are removed one by one, so nothing removed as a whole can hold a download in progress.
+    /// Nothing removed as a whole here can hold a download in progress.
     private func removablePackages(in root: URL) -> [URL] {
         files.contents(of: root).flatMap { owner -> [URL] in
             guard isFolder(owner) else { return [owner] }
@@ -102,6 +107,12 @@ public struct AppCache: Sendable {
             files.removeEmptyDirectory(owner)
         }
         files.removeEmptyDirectory(root)
+    }
+
+    private func prunePackageBuildFolders() {
+        for url in files.contents(of: caches) where url.lastPathComponent.hasPrefix(Self.packageBuilds) && isFolder(url) {
+            files.removeEmptyDirectory(url)
+        }
     }
 
     private func isFolder(_ url: URL) -> Bool { files.info(of: url)?.kind == .directory }

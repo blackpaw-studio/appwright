@@ -135,4 +135,25 @@ import Testing
         #expect(fixture.cache().clear().isComplete)
         #expect(FileManager.default.fileExists(atPath: fixture.root.appendingPathComponent("Outside/.complete").path))
     }
+
+    /// `PackageBuildRunner` reuses a module on its marker alone.
+    @Test func eachPackageModuleLosesItsMarkerBeforeAnythingElse() throws {
+        let fixture = try CacheFixture()
+        try fixture.file("PackageBuilds-ios/stuck/.complete", bytes: 3)
+        try fixture.file("PackageBuilds-ios/stuck/A.o", bytes: 5)
+        try fixture.file("PackageBuilds-ios/other/.complete", bytes: 2)
+        try fixture.file("PackageBuilds-ios/other/B.o", bytes: 4)
+        let result = fixture.cache(files: RefusingCacheFiles(refused: "stuck")).clear()
+        #expect(result == CacheClearResult(freed: 9, isComplete: false))
+        #expect(!fixture.exists("PackageBuilds-ios/stuck/.complete"))
+        #expect(fixture.exists("PackageBuilds-ios/stuck/A.o"))
+        #expect(!fixture.exists("PackageBuilds-ios/other"))
+    }
+
+    @Test func anEmptiedPackageBuildsFolderGoesToo() throws {
+        let fixture = try CacheFixture()
+        try fixture.file("PackageBuilds-sim/key/.complete")
+        _ = fixture.cache().clear()
+        #expect(!fixture.exists("PackageBuilds-sim"))
+    }
 }
